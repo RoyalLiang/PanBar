@@ -10,9 +10,33 @@ struct ReviewSelection: Equatable, Sendable {
 /// Compare disjoint windows of actual close observations in one market.
 /// Missing sessions are never filled. A partial window cannot set a baseline.
 struct PeriodReview {
+    struct Drawdown {
+        let peak: String?
+        let trough: String
+        let recovery: String?
+        let atEnd: Double
+        var gainToPeak: Double? {
+            guard atEnd > 0, atEnd < 1 else { return nil }
+            return atEnd / (1 - atEnd)
+        }
+
+        init?(_ curve: PerformanceCurve) {
+            let points = curve.points
+            // A return to the same compounded value can differ by a few ulps.
+            let tolerance = 1e-12
+            guard let bottom = points.firstIndex(where: { $0.drawdown == curve.maxDrawdown }),
+                  curve.maxDrawdown > tolerance, let last = points.last else { return nil }
+            peak = points[..<bottom].last { $0.drawdown <= tolerance }?.id
+            trough = points[bottom].id
+            recovery = points.dropFirst(bottom + 1).first { $0.drawdown <= tolerance }?.id
+            atEnd = last.drawdown <= tolerance ? 0 : last.drawdown
+        }
+    }
+
     struct Window {
         let rows: [SessionReturn]
         let curve: PerformanceCurve
+        let drawdown: Drawdown?
         var gain: Double? { curve.points.last?.cumulative }
         var excess: Double? {
             guard let point = curve.points.last, let reference = point.benchmark else { return nil }
@@ -30,6 +54,7 @@ struct PeriodReview {
         init(_ rows: ArraySlice<SessionReturn>, benchmark: String) {
             self.rows = Array(rows)
             curve = PerformanceCurve(self.rows, benchmark: benchmark)
+            drawdown = Drawdown(curve)
         }
     }
 

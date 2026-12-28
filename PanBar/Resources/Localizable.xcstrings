@@ -1,6 +1,66 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "period.path" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Deepest drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最大回撤过程" } }
+      }
+    },
+    "period.open" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrecovered" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未修复" } }
+      }
+    },
+    "period.closed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recovered" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已修复" } }
+      }
+    },
+    "period.peak" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prior high" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "回撤前高点" } }
+      }
+    },
+    "period.baseline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Opening value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "期初净值" } }
+      }
+    },
+    "period.trough" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trough" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "回撤低点" } }
+      }
+    },
+    "period.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "First recovery" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "首次回到前高" } }
+      }
+    },
+    "period.endLoss" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ending drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "期末回撤" } }
+      }
+    },
+    "period.toPeak" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Gain to regain peak" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从期末回到峰值所需涨幅" } }
+      }
+    },
+    "period.pathHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only observed closes count. A new dip can follow a recovery. The gain to the running peak is an arithmetic calculation." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按区间内实际收盘记录计算。最大回撤修复后可能再次回落，期末回撤按当时峰值计算。所需涨幅是数学换算。" } }
+      }
+    },
     "ai.destination" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Processing" } },

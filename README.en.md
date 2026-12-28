@@ -22,11 +22,11 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Review your portfolio
 
-The development branch contains changes through 1.0. Check which version your download contains. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+Remote analysis and period comparisons require version 1.1 or a build from this development branch. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
 
 1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
-2. Open **Settings → Performance** to compare compounded returns and drawdown for observed trading sessions. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
-3. In **AI analysis**, choose a topic and click **Prepare preview**. Review the numbered statistics before choosing **Generate on this Mac**. Apple’s on-device model requires macOS 26 with Apple Intelligence enabled. Alternatively, run a trusted local Ollama server and install a listed model such as `qwen2.5:3b`. The preview works without a model.
+2. Open **Settings → Performance** to compare linked returns, benchmark spreads and drawdown across two consecutive windows of recorded closes. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
+3. In **AI analysis**, choose a topic and click **Prepare preview**. Review the numbered statistics before choosing **Generate on this Mac**. Apple’s on-device model requires macOS 26 with Apple Intelligence enabled. Alternatively, run a trusted local Ollama server and install a listed model such as `qwen2.5:3b`. The preview works without a model. You can also add OpenAI-compatible Chat Completions or Anthropic Messages endpoints under **Remote service**. Profiles stay in Keychain. Select the facts to include, review the destination and confirm each request. The provider may bill you and retain data.
 4. Arrange menu bar widgets and save layouts in ticker settings. **Device sync** lets two Macs share data manually through a trusted folder. Inspect changes before merging. Copies are plain text.
 
 ## Features
@@ -45,7 +45,7 @@ Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup befor
 
 ```bash
 brew install xcodegen
-git clone --branch feature/panbar-1.0 https://github.com/RoyalLiang/PanBar.git
+git clone --branch feature/panbar-1.1 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # build & launch
 ```

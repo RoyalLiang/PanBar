@@ -71,6 +71,7 @@ struct InsightRequest: Sendable {
     let timestamp: Date
     private(set) var facts: [InsightFact]
     private(set) var focus: AnalysisFocus = .highlights
+    private(set) var localRange: String?
     let topic: InsightTopic
     let chinese: Bool
 
@@ -92,6 +93,7 @@ struct InsightRequest: Sendable {
         case .period:
             let review = PeriodReview(sessions, scope: snapshot.portfolioID, selection: period, asOf: snapshot.asOf)
             let current = review.current
+            localRange = current.range
             let n = current.rows.count
             let market = period.market.rawValue.uppercased()
             func rate(_ amount: Double) -> String { String(format: "%.2f%%", amount * 100) }
@@ -104,6 +106,12 @@ struct InsightRequest: Sendable {
                 if let high = current.best, let low = current.worst, n > 1 {
                     add(nil, "期间最高单日收益率 \(rate(high.rate))，最低 \(rate(low.rate))。",
                         "Best observed return \(rate(high.rate)), worst \(rate(low.rate)).")
+                }
+                if let drop = current.drawdown {
+                    let recovered = drop.recovery != nil
+                    let text = rate(drop.atEnd)
+                    add(nil, "本期最大回撤\(recovered ? "已修复" : "尚未修复")，期末相对期内峰值仍有 \(text) 的回撤。",
+                        "Deepest drawdown \(recovered ? "recovered" : "unrecovered"). End drawdown from the running peak is \(text).")
                 }
                 if let excess = current.excess {
                     add(nil, "同期组合累计收益率减基准累计收益率为 \(points(excess)) 个百分点。",

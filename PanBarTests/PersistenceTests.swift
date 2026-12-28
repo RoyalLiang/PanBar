@@ -45,6 +45,29 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(saved.costPrice, Decimal(string: "91.4567"))
     }
 
+    func testBoundedHistoryUsesMarketDayAndSkipsUnrelatedPayloads() async throws {
+        let scope = UUID()
+        func session(_ day: Int, _ market: Market, _ id: UUID?) -> SessionReturn {
+            SessionReturn(portfolioID: id, market: market, day: "2026-06-\(day)",
+                          profit: 5, capital: 100, benchmarks: [:])
+        }
+        let cutoff = ISO8601DateFormatter().date(from: "2026-06-11T17:00:00Z")!
+        try await store.recordSessions([session(10, .us, scope), session(11, .us, scope), session(12, .us, scope),
+                                        session(10, .a, scope), session(11, .a, scope), session(12, .a, scope),
+                                        session(11, .us, nil)])
+        // A corrupt unrelated payload should be outside the indexed read.
+        try await pool.write { db in
+            try db.execute(sql: "INSERT INTO journal(kind, key, payload) VALUES(?, ?, ?)",
+                           arguments: [SessionReturn.kind,"all.hk.2026-06-10",Data("invalid".utf8)])
+        }
+        let recent = try await store.recentSessions(scope: scope, markets: [.us, .a, .a], through: cutoff, limit: 1)
+        XCTAssertEqual(Set(recent.map(\.id)), [session(11, .us, scope).id, session(12, .a, scope).id])
+        let single = try await store.recentSessions(scope: scope, markets: [.us], through: cutoff, limit: 2)
+        XCTAssertEqual(single.map(\.day), ["2026-06-11", "2026-06-10"])
+        let combined = try await store.recentSessions(scope: nil, markets: [.us], through: cutoff, limit: 2)
+        XCTAssertEqual(combined, [session(11, .us, nil)])
+    }
+
     func testAccountSelectionAndInclusion() throws {
         let account = Portfolio(name: "B", baseCurrency: .usd, included: false)
         try store.save(account)

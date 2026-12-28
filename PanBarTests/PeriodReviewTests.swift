@@ -36,6 +36,31 @@ final class PeriodReviewTests: XCTestCase {
         XCTAssertEqual(current.worst?.day, "2026-06-09")
     }
 
+    func testRecoveryIsSeparateFromAnUnrelatedLaterDip() throws {
+        let rows = [sample(1, 10),sample(2, -20),sample(3, 25),sample(4, 1),sample(5, -10)]
+        let report = PeriodReview(rows, scope: scope, selection: selection, asOf: now)
+        let loss = try XCTUnwrap(report.current.drawdown)
+        XCTAssertEqual(loss.peak, "2026-06-01")
+        XCTAssertEqual(loss.trough, "2026-06-02")
+        XCTAssertEqual(loss.recovery, "2026-06-03")
+        XCTAssertEqual(loss.atEnd, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(try XCTUnwrap(loss.gainToPeak), 1.0 / 9, accuracy: 1e-9)
+    }
+
+    func testOpeningLossAndTotalLoss() throws {
+        let open = try XCTUnwrap(PeriodReview([sample(1, -20)], scope: scope, selection: selection, asOf: now)
+            .current.drawdown)
+        XCTAssertNil(open.peak)
+        XCTAssertNil(open.recovery)
+        XCTAssertEqual(try XCTUnwrap(open.gainToPeak), 0.25, accuracy: 1e-9)
+        let loss = try XCTUnwrap(PeriodReview([sample(1, -100)], scope: scope, selection: selection, asOf: now)
+            .current.drawdown)
+        XCTAssertEqual(loss.atEnd, 1)
+        XCTAssertNil(loss.gainToPeak)
+        XCTAssertNil(PeriodReview([sample(1, 0), sample(2, 9)], scope: scope, selection: selection, asOf: now)
+            .current.drawdown)
+    }
+
     func testPartialAndMissingIndexNeverPretendToBeZero() {
         let incomplete = [sample(8, 10),sample(9, -20, nil)]
         let report = PeriodReview(incomplete, scope: scope, selection: selection, asOf: now)
@@ -63,6 +88,8 @@ final class PeriodReviewTests: XCTestCase {
                                          todayPnL: 0, todayPnLPct: 0, allTimePnL: 0, allTimePnLPct: 0,
                                          positions: [], allQuotes: [:], asOf: now, portfolioID: scope)
         let analysis = InsightRequest(snapshot: snapshot, topic: .period, chinese: true, sessions: sessions, period: selection)
+        XCTAssertEqual(analysis.localRange, "2026-06-08 – 2026-06-12")
+        XCTAssertTrue(analysis.prompt.contains("尚未修复"))
         for part in ["-12.00%", "-14.00 个百分点", "-7.00 个百分点", "+15.00 个百分点"] {
             XCTAssertTrue(analysis.prompt.contains(part), part)
         }

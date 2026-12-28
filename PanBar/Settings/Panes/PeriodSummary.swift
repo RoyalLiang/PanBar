@@ -46,6 +46,7 @@ struct PeriodSummary: View {
                 LabeledContent(L("period.best"), value: best.day + "  ·  " + percent(best.rate))
                 LabeledContent(L("period.worst"), value: worst.day + "  ·  " + percent(worst.rate))
             }
+            if let drop = window.drawdown { drawdownDetail(drop) }
             DisclosureGroup(L("period.detail")) {
                 LazyVStack(spacing: 6) {
                     ForEach(window.rows.reversed()) { row in
@@ -64,6 +65,19 @@ struct PeriodSummary: View {
             } label: {
                 Label(L("period.explain"), systemImage: "sparkles")
             }
+        }
+    }
+
+    private func drawdownDetail(_ drop: PeriodReview.Drawdown) -> some View {
+        DisclosureGroup(L("period.path") + " · " + (drop.recovery == nil ? L("period.open") : L("period.closed"))) {
+            LabeledContent(L("period.peak"), value: drop.peak ?? L("period.baseline"))
+            LabeledContent(L("period.trough"), value: drop.trough)
+            LabeledContent(L("period.recovery"), value: drop.recovery ?? L("period.open"))
+            LabeledContent(L("period.endLoss"), value: percent(drop.atEnd))
+            if let required = drop.gainToPeak {
+                LabeledContent(L("period.toPeak"), value: percent(required))
+            }
+            Text(L("period.pathHint")).font(.caption).foregroundColor(.secondary)
         }
     }
 

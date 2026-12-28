@@ -8,7 +8,10 @@ struct SessionReturn: Codable, Identifiable, Sendable, Equatable {
     let profit: Decimal
     let capital: Decimal
     var benchmarks: [String: Double]
-    var id: String { [portfolioID?.uuidString ?? "all", market.rawValue, day].joined(separator: ".") }
+    static func prefix(scope: UUID?, market: Market) -> String {
+        (scope?.uuidString ?? "all") + "." + market.rawValue + "."
+    }
+    var id: String { Self.prefix(scope: portfolioID, market: market) + day }
     var rate: Double { capital > 0 ? NSDecimalNumber(decimal: profit / capital).doubleValue : 0 }
     var valid: Bool {
         capital > 0 && rate.isFinite && rate >= -1 &&

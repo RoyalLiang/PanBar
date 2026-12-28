@@ -25,7 +25,6 @@ struct AnalysisPane: View {
     @State private var generation = UUID()
     @State private var approval: RemoteApproval?
     @State private var scope: UUID?
-    @State private var range: String?
 
     var body: some View {
         Form {
@@ -95,7 +94,7 @@ struct AnalysisPane: View {
     private func preview(_ source: InsightRequest) -> some View {
         let input = source.selecting(chosen, focus: focus)
         return Section(L("ai.snapshot") + " · " + source.timestamp.formatted()) {
-            if let range { Text(range).font(.caption).foregroundColor(.secondary) }
+            if let range = source.localRange { Text(range).font(.caption).foregroundColor(.secondary) }
             Picker(L("ai.focus"), selection: $focus) {
                 ForEach(AnalysisFocus.allCases) { Text($0.title).tag($0) }
             }.pickerStyle(.segmented)
@@ -186,7 +185,6 @@ struct AnalysisPane: View {
         clearResponse()
         request = nil
         scope = nil
-        range = nil
         chosen = []
     }
 
@@ -203,17 +201,22 @@ struct AnalysisPane: View {
             do {
                 let activity = selection == .activity ? try await repo.activities(for: snap.portfolioID) : []
                 let alerts = selection == .activity ? try await repo.latestAlerts() : []
-                let sessions: [SessionReturn] = selection == .risk || selection == .period
-                    ? try await Task.detached { try repo.list(SessionReturn.self) }.value : []
+                let sessions: [SessionReturn]
+                switch selection {
+                case .period:
+                    sessions = try await repo.recentSessions(scope: snap.portfolioID, markets: [period.market],
+                                                             through: snap.asOf, limit: 2 * period.length)
+                case .risk:
+                    sessions = try await repo.recentSessions(scope: snap.portfolioID, markets: Market.allCases,
+                                                             through: snap.asOf, limit: 30)
+                default: sessions = []
+                }
                 guard token == generation, !Task.isCancelled, !refresher.privacyHidden else { return }
                 let value = InsightRequest(snapshot: snap, topic: selection, chinese: chinese,
                                            activity: activity, triggers: alerts, sessions: sessions, period: period)
                 guard !value.facts.isEmpty else {
                     problem = selection == .period ? L("performance.empty") : AnalysisFailure.noEvidence.localizedDescription
                     return
-                }
-                if selection == .period {
-                    range = PeriodReview(sessions, scope: snap.portfolioID, selection: period, asOf: snap.asOf).current.range
                 }
                 scope = snap.portfolioID
                 chosen = Set(value.facts.map(\.id))

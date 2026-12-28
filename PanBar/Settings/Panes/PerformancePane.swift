@@ -4,27 +4,39 @@ import Charts
 struct PerformancePane: View {
     @Environment(\.container) private var container
     @EnvironmentObject private var refresher: QuoteRefresher
-    @State private var sessions: [SessionReturn] = []
+    private struct ReviewKey: Equatable {
+        let scope: UUID?
+        let selection: ReviewSelection
+        let day: String
+        let revision: Int
+    }
+    @State private var loaded: ReviewKey?
+    @State private var report: PeriodReview?
     @EnvironmentObject private var navigation: SettingsNavigation
     @State private var issue: String?
 
     private var snapshot: PortfolioSnapshot { refresher.snapshot }
 
     var body: some View {
-        let review = PeriodReview(sessions, scope: snapshot.portfolioID, selection: navigation.reviewSelection,
-                                  asOf: snapshot.asOf)
+        let now = snapshot.asOf
+        let selection = navigation.reviewSelection
+        let key = ReviewKey(scope: snapshot.portfolioID, selection: selection,
+                            day: MarketClock.dateString(now, tz: selection.market.timeZone),
+                            revision: refresher.performanceRevision)
+        let review = loaded == key ? report : nil
         Form {
             Section(L("performance.title")) {
-                if let issue { Text(issue).foregroundColor(.red) }
+                if loaded == key, let issue { Text(issue).foregroundColor(.red) }
                 LabeledContent(L("performance.scope")) {
                     Text(snapshot.portfolioName ?? L("portfolio.all"))
                     if let container { PortfolioSelector(container: container) }
                 }
                 PeriodControls(selection: $navigation.reviewSelection)
-                series(review.current.curve)
+                if let review { series(review.current.curve) }
+                else if loaded != key { ProgressView().controlSize(.small) }
                 Text(L("performance.explain")).font(.caption).foregroundColor(.secondary)
             }
-            if !review.current.rows.isEmpty {
+            if let review, !review.current.rows.isEmpty {
                 PeriodSummary(review: review, selection: navigation.reviewSelection)
             }
             Section(L("performance.sectors") + " · " + snapshot.baseCurrency.rawValue) {
@@ -39,12 +51,20 @@ struct PerformancePane: View {
             }
         }
         .formStyle(.grouped)
-        .task(id: refresher.performanceRevision) {
+        .task(id: key) {
             guard let repo = container?.portfolios else { return }
             do {
-                sessions = try await Task.detached { try repo.list(SessionReturn.self) }.value
+                let rows = try await repo.recentSessions(scope: key.scope, markets: [selection.market],
+                                                         through: now, limit: 2 * selection.length)
+                guard !Task.isCancelled else { return }
+                report = PeriodReview(rows, scope: key.scope, selection: selection, asOf: now)
                 issue = nil
-            } catch { issue = error.localizedDescription }
+            } catch {
+                guard !Task.isCancelled else { return }
+                report = nil
+                issue = error.localizedDescription
+            }
+            loaded = key
         }
     }
 

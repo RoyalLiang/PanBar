@@ -10,8 +10,10 @@ JSON 备份是明文，包含组合、交易、历史数据、持仓、自选、
 
 ## AI 分析与设备同步
 
-- 点击「准备分析数据」只读取本机记录。点击「在本机生成解读」才会把指令和带编号的指标交给 Apple 设备端模型或本机 127.0.0.1 端口 11434 的 Ollama。指标可能包括市场、收益占比、持仓权重、回撤、涨跌幅、预警与采样中断次数。模型输入省略股票代码和名称、组合名、备注、交易明细、绝对金额和密钥。百分比仍可能泄露投资偏好。
-- PanBar 不保存模型对话，也不自动切换到云端。第三方本机服务的日志和网络行为由该服务控制。请确认服务可信，下载模型时遵循提供方条款。离开分析页、切换组合或开启隐私模式会清除本页结果。
+- 点击「准备分析数据」只读取本机记录。默认使用 Apple 设备端模型或本机 127.0.0.1 端口 11434 的 Ollama。模型不可用时不会自动切换到远端。第三方本机服务的日志和网络行为由该服务控制。
+- 选择远端服务后，接口地址、模型 ID、协议和密钥保存在本机 macOS 钥匙串的独立条目中，排除在数据库、备份和设备副本之外。保存配置不会发送请求。「测试连接」会发送认证信息、模型 ID 和固定测试语句，不包含组合统计，也可能产生费用。
+- 每次确认发送后，所选 HTTPS 服务会收到 API 密钥、模型 ID、指令和勾选的统计，还会看到 IP 地址和常规请求信息。应用拒绝重定向。统计可能含市场、收益与费用占比、权重、回撤、涨跌幅、样本数量、预警与采样中断次数。提示词省略股票代码和名称、组合名、备注、交易明细、具体日期、绝对金额和密钥。比例仍可能反映投资偏好。
+- PanBar 不保存对话。切换组合、离开分析页、关闭设置或开启隐私模式会清空预览和解读。取消不能撤回已经发出的内容。远端服务的留存、训练用途和计费受服务商条款约束。要移除远端配置，请在「AI 分析 → 远端服务」逐个删除模型，并在服务商处按需撤销密钥和删除数据。
 - 「发送本机副本」会将明文文件写入所选目录下的 PanBar-Sync 文件夹。副本包含持仓、组合、交易、调整记录、行业、自选、预警与触发记录、日市值和收益历史。行情缓存、异动采样、模型输出、设备设置和密钥不随副本发送。目录的同步服务可能将文件上传至其他设备或云端。断开连接后文件仍保留，请按需在共享目录和提供方的版本历史中删除副本。
 
 ## 网络和系统服务
@@ -20,7 +22,7 @@ JSON 备份是明文，包含组合、交易、历史数据、持仓、自选、
 - 即使没有持仓，应用也可向东方财富和腾讯请求预设指数，并向东方财富请求外汇报价。个股优先级只控制个股请求。网络服务可以看到 IP 地址、请求时间和常规 HTTP 元数据。请求不包含持股数量、成本、交易记录或预警阈值。
 - 正式版启动时和手动检查更新时会查询 GitHub Releases。打开外部行情、发布或问题反馈链接会交给默认浏览器。
 - 共享检测在本机检查屏幕上的窗口元数据，不存储窗口标题或截图。它可能漏报或误报。隐私模式会遮蔽菜单栏、浮窗、敏感设置页和新通知的详情。已送达通知、外部窗口和导出文件仍可能显示内容。共享前请先手动隐藏并确认画面。
-- 如需清除数据，请在设置中清空并保存 Finnhub 密钥，退出应用后移除相应的应用支持目录、应用偏好和自行保存的文件。macOS 通知由系统管理。
+- 如需清除数据，请先删除所有远端模型，在设置中清空并保存 Finnhub 密钥，退出应用后移除相应的应用支持目录、应用偏好和自行保存的文件。macOS 通知由系统管理。
 
 ## Privacy in English
 
@@ -28,7 +30,13 @@ PanBar stores portfolios, trades, valuations, alerts, history, preferences and c
 
 Finnhub keys use macOS Keychain. During migration, PanBar preserves an existing Keychain value or verifies a new write before removing the old database entry. If access fails, the legacy key can remain in SQLite. Older exports may contain credentials. Current plain-text JSON backups omit the key and ignore imported keys. CSV files and the latest automatic before-import.json snapshot beside the database are also plain text.
 
-Preparing an AI preview reads local records. Only the generate button passes instructions and numbered statistics to Apple’s on-device model or an Ollama server on 127.0.0.1 port 11434. Percentages, market identifiers, drawdown, move sizes and counts can reveal financial information. The prompt omits symbols, names, free text, trades, absolute amounts and credentials. PanBar keeps no conversation log and never switches to a cloud model. Only use a trusted local server. It controls its own logs and network behavior.
+AI previews are prepared locally. The default options are Apple’s on-device model and Ollama on 127.0.0.1 port 11434. There is no automatic fallback to a remote provider. Use a trusted local server, which controls its own logs and network behavior.
+
+Remote endpoints, protocols, model IDs and keys are stored separately in this Mac’s Keychain and excluded from the database, backups and device copies. Saving a profile does not make an API request. A connection test sends authentication, a model ID and a fixed test prompt without portfolio facts. It may incur charges.
+
+After each confirmation, the selected HTTPS endpoint receives the API key, model ID, instructions and checked statistics. It also sees normal request metadata and your IP address. Redirects are blocked. Market identifiers, percentages, drawdowns, sampling and alert counts can reveal investment preferences. Prompts exclude tickers, names, notes, trade details, exact dates, monetary amounts and keys.
+
+PanBar keeps no conversation history. Switching portfolios, leaving analysis, closing settings or enabling privacy mode clears the preview and interpretation. Cancelling cannot recall submitted data. Provider terms govern retention, training and billing. To remove credentials, delete each profile in AI analysis → Remote service. Revoke keys and request deletion with the provider as needed.
 
 Sending a device copy writes a plain-text file under PanBar-Sync in your chosen folder. It includes holdings, industries, portfolios, trades, adjustments, watchlists, alerts and triggers, daily values and returns. It excludes device settings, credentials, price caches, sampled moves and AI outputs. Your storage provider can upload and retain these files. Disconnecting leaves files in place. Delete them and any retained versions separately.
 
@@ -36,6 +44,6 @@ Enabled stock feeds receive requested tickers, including symbols tracked only by
 
 Screen sharing detection checks local window metadata and can miss sessions. PanBar does not retain window titles or screenshots. Privacy mode masks the ticker, popover, sensitive settings pages and new notification details. Existing notifications, other windows and exported files may still be visible. Check your screen before sharing.
 
-To remove local data, save a blank Finnhub key, quit the app and remove the corresponding application support directory, preferences and exported files. macOS controls delivered notifications.
+To remove local data, delete all remote profiles, save a blank Finnhub key, quit the app and remove the corresponding application support directory, preferences and exported files. macOS controls delivered notifications.
 
 [问题反馈 / Contact](https://github.com/RoyalLiang/PanBar/issues)
