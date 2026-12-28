@@ -6,7 +6,9 @@
 
 Finnhub 密钥保存在 macOS 钥匙串。升级时，旧数据库中的密钥在钥匙串写入并回读成功后移除。如果钥匙串已有密钥，优先保留它。访问失败时界面会提示错误，旧值可能仍在数据库中。旧版备份可能包含密钥，请妥善保管。
 
-JSON 备份是明文，包含组合、交易、历史数据、持仓、自选、预警及设置，排除 Finnhub 密钥。导入时不会读取旧备份中的密钥。导入前会覆盖数据库同目录下的 before-import.json。CSV 同样为明文。请自行保护和删除导出的文件以及系统备份。
+JSON 备份是明文，包含组合、交易、收盘数据及修订记录、组合风险规则与事件、持仓、自选、预警及设置，排除 Finnhub 密钥。导入时不会读取旧备份中的密钥。导入前会覆盖数据库同目录下的 before-import.json。CSV 同样为明文。请自行保护和删除导出的文件以及系统备份。
+
+收盘缺报原因和复盘笔记保存在本机。笔记包括写下判断时的指标、来源、复查时间和结果，不会放进组合 JSON、设备副本或 AI 请求。替换组合数据会保留笔记。请在「复盘笔记」勾选所有组合，按需单独删除。系统级备份仍可能包含数据库。
 
 ## AI 分析与设备同步
 
@@ -14,7 +16,7 @@ JSON 备份是明文，包含组合、交易、历史数据、持仓、自选、
 - 选择远端服务后，接口地址、模型 ID、协议和密钥保存在本机 macOS 钥匙串的独立条目中，排除在数据库、备份和设备副本之外。保存配置不会发送请求。「测试连接」会发送认证信息、模型 ID 和固定测试语句，不包含组合统计，也可能产生费用。
 - 每次确认发送后，所选 HTTPS 服务会收到 API 密钥、模型 ID、指令和勾选的统计，还会看到 IP 地址和常规请求信息。应用拒绝重定向。统计可能含市场、收益与费用占比、权重、回撤、涨跌幅、样本数量、预警与采样中断次数。提示词省略股票代码和名称、组合名、备注、交易明细、具体日期、绝对金额和密钥。比例仍可能反映投资偏好。
 - PanBar 不保存对话。切换组合、离开分析页、关闭设置或开启隐私模式会清空预览和解读。取消不能撤回已经发出的内容。远端服务的留存、训练用途和计费受服务商条款约束。要移除远端配置，请在「AI 分析 → 远端服务」逐个删除模型，并在服务商处按需撤销密钥和删除数据。
-- 「发送本机副本」会将明文文件写入所选目录下的 PanBar-Sync 文件夹。副本包含持仓、组合、交易、调整记录、行业、自选、预警与触发记录、日市值和收益历史。行情缓存、异动采样、模型输出、设备设置和密钥不随副本发送。目录的同步服务可能将文件上传至其他设备或云端。断开连接后文件仍保留，请按需在共享目录和提供方的版本历史中删除副本。
+- 「发送本机副本」会将明文文件写入所选目录下的 PanBar-Sync 文件夹。副本包含持仓、组合、交易、调整记录、行业、自选、预警与触发记录、日市值、带修订记录的收益历史、组合风险规则和事件。行情缓存、异动采样、模型输出、设备设置和密钥不随副本发送。目录的同步服务可能将文件上传至其他设备或云端。断开连接后文件仍保留，请按需在共享目录和提供方的版本历史中删除副本。
 
 ## 网络和系统服务
 
@@ -29,6 +31,8 @@ JSON 备份是明文，包含组合、交易、历史数据、持仓、自选、
 PanBar stores portfolios, trades, valuations, alerts, history, preferences and caches locally in SQLite and UserDefaults. Debug and release builds have separate storage. PanBar has no advertising, telemetry or automatic cloud sync.
 
 Finnhub keys use macOS Keychain. During migration, PanBar preserves an existing Keychain value or verifies a new write before removing the old database entry. If access fails, the legacy key can remain in SQLite. Older exports may contain credentials. Current plain-text JSON backups omit the key and ignore imported keys. CSV files and the latest automatic before-import.json snapshot beside the database are also plain text.
+
+Close diagnostics and review notes stay on this Mac. Notes include evidence, follow-up dates and outcomes. Portfolio backups, device copies and AI requests exclude them. Replacing portfolios preserves notes. Choose all portfolios under Review notes to delete individual entries. System backups can still contain the local database. Portfolio JSON backups and device copies include close corrections, portfolio alert rules and their event histories.
 
 AI previews are prepared locally. The default options are Apple’s on-device model and Ollama on 127.0.0.1 port 11434. There is no automatic fallback to a remote provider. Use a trusted local server, which controls its own logs and network behavior.
 

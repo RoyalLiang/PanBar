@@ -58,7 +58,7 @@ struct BackupBundle: Codable {
                   ($0.kind != .dividend || $0.price >= $0.fee) }),
               (events ?? []).allSatisfy({ $0.symbol.isValid && $0.price > 0 && $0.changePct.isFinite }),
               (daily ?? []).allSatisfy({ ids.contains($0.account ?? Portfolio.defaultID) && $0.value >= 0 &&
-                  $0.day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil })
+                  StatementDay.ordinal($0.day) != nil })
         else { throw StoreError.invalidRecord }
     }
 }

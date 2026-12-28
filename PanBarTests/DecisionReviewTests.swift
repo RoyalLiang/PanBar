@@ -80,6 +80,9 @@ final class DecisionReviewTests: XCTestCase {
         let snapshot = PortfolioSnapshot(baseCurrency: .usd, totalAssets: 0, totalCost: 0,
             todayPnL: 0, todayPnLPct: 0, allTimePnL: 0, allTimePnLPct: 0, positions: [], allQuotes: [:], asOf: now)
         let request = InsightRequest(snapshot: snapshot, topic: .period, chinese: true, sessions: gap, period: week)
+        let subset = request.selecting(["F2"], focus: .highlights)
+        XCTAssertEqual(subset.facts.count, 1)
+        XCTAssertTrue(subset.instructions.contains("覆盖限制"))
         XCTAssertTrue(request.prompt.contains("上个自然周"))
         XCTAssertTrue(request.prompt.contains("区间不完整"))
         XCTAssertFalse(request.prompt.contains("2026-06-01"))

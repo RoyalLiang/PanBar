@@ -72,6 +72,7 @@ struct InsightRequest: Sendable {
     private(set) var facts: [InsightFact]
     private(set) var focus: AnalysisFocus = .highlights
     private(set) var localRange: String?
+    private(set) var partialPeriod = false
     let topic: InsightTopic
     let chinese: Bool
 
@@ -102,6 +103,7 @@ struct InsightRequest: Sendable {
                 let zhWindow = period.interval == .week ? "上个自然周" : (period.interval == .month ? "上个自然月" : "最近")
                 let enWindow = period.interval == .week ? "last calendar week" : (period.interval == .month ? "last calendar month" : "recent")
                 let incomplete = review.coverage.map { !$0.complete(current.rows) } ?? false
+                partialPeriod = incomplete
                 let zhLimit = incomplete ? "区间不完整或日历待核实，仅代表可用样本。" : ""
                 let enLimit = incomplete ? "Partial or unverified coverage. Observations only. " : ""
                 add(nil, zhLimit + "\(market) 市场\(zhWindow) \(n) 个有效收盘记录的累计收益率为 \(rate(gain))，最大回撤为 \(rate(current.curve.maxDrawdown))。",
@@ -208,7 +210,9 @@ struct InsightRequest: Sendable {
     }
 
     var instructions: String {
-        let emphasis = focus.instruction(chinese: chinese)
+        let coverage = chinese ? "统计可能缺少交易日，只能描述已有样本，必须说明覆盖限制。" :
+            "Some trading days may be missing. Discuss recorded observations only and state this coverage limitation. "
+        let emphasis = (partialPeriod ? coverage : "") + focus.instruction(chinese: chinese)
         if chinese {
             return emphasis + "只分析提供的本地统计，按重要性选择一至三条。每行格式为 F编号|简短中文解释，必须引用已有编号。只做定性解读，解释中不重复数字，不猜测新闻、原因或未来走势，不提供交易建议。不输出其他文字。"
         }

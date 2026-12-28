@@ -95,6 +95,7 @@ struct AnalysisPane: View {
         let input = source.selecting(chosen, focus: focus)
         return Section(L("ai.snapshot") + " · " + source.timestamp.formatted()) {
             if let range = source.localRange { Text(range).font(.caption).foregroundColor(.secondary) }
+            if source.partialPeriod { Text(L("report.partial")).font(.caption).foregroundColor(.orange) }
             Picker(L("ai.focus"), selection: $focus) {
                 ForEach(AnalysisFocus.allCases) { Text($0.title).tag($0) }
             }.pickerStyle(.segmented)

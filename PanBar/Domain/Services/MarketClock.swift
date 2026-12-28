@@ -76,7 +76,7 @@ final class MarketClock: Sendable {
     }
 
     /// A valid number may still be from a prior session. A lunch break uses
-    /// the morning close. A closed weekend uses the most recent weekday.
+    /// the morning close. Closed days use the most recent scheduled trading session.
     func referenceClose(_ market: Market, at now: Date) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = market.timeZone

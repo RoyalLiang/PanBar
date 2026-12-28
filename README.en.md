@@ -22,18 +22,20 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Review your portfolio
 
-Remote analysis and period comparisons require version 1.1 or a build from this development branch. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+This branch contains the 1.4 source. The published 1.0.0-rc.1 DMG has local models only and predates the new review tools. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
 
 1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
 2. Open **Settings → Performance** to compare linked returns, benchmark spreads and drawdown across two consecutive windows of recorded closes. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
 3. In **AI analysis**, choose a topic and click **Prepare preview**. Review the numbered statistics before choosing **Generate on this Mac**. Apple’s on-device model requires macOS 26 with Apple Intelligence enabled. Alternatively, run a trusted local Ollama server and install a listed model such as `qwen2.5:3b`. The preview works without a model. You can also add OpenAI-compatible Chat Completions or Anthropic Messages endpoints under **Remote service**. Profiles stay in Keychain. Select the facts to include, review the destination and confirm each request. The provider may bill you and retain data.
 4. Arrange menu bar widgets and save layouts in ticker settings. **Device sync** lets two Macs share data manually through a trusted folder. Inspect changes before merging. Copies are plain text.
+5. In **Performance**, inspect the close calendar and missing benchmark days. Pick **Last week** or **Last month** to review actual observations. Calendar comparisons require two complete periods.
+6. Enable **Portfolio alerts** for position weight, industry weight or ending drawdown. Use the pencil on an event or **Add note** in a report to keep evidence and plan a follow-up. Review notes stay on this Mac and are excluded from portfolio backups.
 
 ## Features
 
 - **Menu bar** with scrolling, carousel and fixed modes, three presets and optional priority for open markets. The fixed view abbreviates multiple indices. Hover for full values.
 - **Portfolios** with a base currency per portfolio, an optional combined view and conversion between CNY, HKD and USD. Estimated values carry an ≈ sign. Incomplete totals stay blank.
-- **Transactions** covering buys, sales, fees, dividends and splits with weighted average cost. Realized P&L is separate by currency. The chart stores the last complete holdings value of the selected view each local day. Trades change this value. Cash and historical backfill are excluded.
+- **Transactions** covering buys, sales, fees, dividends and splits with weighted average cost. Realized P&L is separate by currency. The chart stores the last complete holdings value of the selected view each local day. Trades change this value. The chart excludes cash. You can enter missing close observations from a statement in Performance.
 - **Alerts** for price, daily change, unrealized return, P&L and position weight. Combine two conditions, require a crossing, limit daily notifications or inspect trigger history. Trading hours follow each symbol’s market. Holidays can be overridden manually.
 - **Quotes** with per-market preferences, partial fallback and diagnostic counts for Tencent, Eastmoney, Yahoo and Finnhub. Indices and FX refresh independently.
 - **Local data** with CSV preview and append, JSON merge or replace, and a pre-import snapshot. Finnhub credentials live in Keychain and are excluded from exports.
@@ -45,7 +47,7 @@ Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup befor
 
 ```bash
 brew install xcodegen
-git clone --branch feature/panbar-1.1 https://github.com/RoyalLiang/PanBar.git
+git clone --branch feature/panbar-1.4 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # build & launch
 ```

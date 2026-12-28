@@ -26,6 +26,14 @@ struct SessionRevision: Codable, Equatable, Sendable {
     let priorProfit: Decimal?
     let priorCapital: Decimal?
     let priorBenchmarks: [String: Double]?
+
+    var valid: Bool {
+        guard let priorProfit, let priorCapital, let priorBenchmarks else {
+            return priorProfit == nil && priorCapital == nil && priorBenchmarks == nil
+        }
+        return priorCapital > 0 && priorProfit >= -priorCapital &&
+            priorBenchmarks.values.allSatisfy { $0.isFinite && $0 >= -1 }
+    }
 }
 
 struct CloseHistory {

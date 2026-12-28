@@ -67,6 +67,19 @@ final class CloseHistoryTests: XCTestCase {
                             capital: capital, benchmarkPercent: "1.25", expected: old)
     }
 
+    func testCalendarDateAndRevisionIntegrity() throws {
+        for invalid in ["0000-01-01", "2026-00-01", "2026-02-29", "2026-04-31", "2026/06/09",
+                        "2026-11-00", "2026-10-2", "1900-02-29", "2026-01-01 "] {
+            XCTAssertNil(StatementDay.ordinal(invalid), invalid)
+        }
+        XCTAssertEqual(try XCTUnwrap(StatementDay.ordinal("2000-03-01")) -
+                       XCTUnwrap(StatementDay.ordinal("2000-02-28")), 2)
+        var row = try edit("4").replacement
+        XCTAssertTrue(row.valid)
+        row.revisions = [SessionRevision(changedAt: Date(), priorProfit: 3, priorCapital: nil, priorBenchmarks: nil)]
+        XCTAssertFalse(row.valid)
+    }
+
     func testStatementValidation() throws {
         XCTAssertThrowsError(try edit("1", capital: "0"))
         XCTAssertThrowsError(try edit("-101"))

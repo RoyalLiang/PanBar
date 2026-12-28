@@ -17,7 +17,7 @@ struct SessionReturn: Codable, Identifiable, Sendable, Equatable {
     var rate: Double { capital > 0 ? NSDecimalNumber(decimal: profit / capital).doubleValue : 0 }
     var valid: Bool {
         capital > 0 && rate.isFinite && rate >= -1 &&
-        day.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil &&
+        StatementDay.ordinal(day) != nil && (revisions ?? []).allSatisfy(\.valid) &&
         benchmarks.allSatisfy { $0.value.isFinite && $0.value >= -1 }
     }
 

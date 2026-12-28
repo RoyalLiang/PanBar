@@ -48,8 +48,7 @@ struct PerformancePane: View {
                         if !coverage.verified { Text(L("history.unknown")).foregroundColor(.orange) }
                     }
                     series(review.current.curve)
-                }
-                else if loaded != key { ProgressView().controlSize(.small) }
+                } else if loaded != key { ProgressView().controlSize(.small) }
                 Text(L("performance.explain")).font(.caption).foregroundColor(.secondary)
             }
             if let review, !review.current.rows.isEmpty {
