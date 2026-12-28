@@ -339,6 +339,7 @@ private struct HoldingEditorSheet: View {
     @State private var name: String = ""
     @State private var quantity: String = ""
     @State private var costPrice: String = ""
+    @State private var assetClass = AssetClass.other
     @State private var industry = ""
     @State private var error: String?
 
@@ -368,6 +369,9 @@ private struct HoldingEditorSheet: View {
                     .textFieldStyle(.roundedBorder)
                 TextField(L("col.name", comment: ""), text: $name)
                     .textFieldStyle(.roundedBorder)
+                Picker(L("assets.class"), selection: $assetClass) {
+                    ForEach(AssetClass.securities) { Text($0.title).tag($0) }
+                }
                 TextField(L("performance.industry"), text: $industry)
                 TextField(L("col.qty", comment: ""), text: $quantity)
                     .textFieldStyle(.roundedBorder)
@@ -403,6 +407,7 @@ private struct HoldingEditorSheet: View {
         name = h.name
         quantity = "\(h.quantity)"
         costPrice = "\(h.costPrice)"
+        assetClass = h.assetClass ?? .other
         industry = h.industry ?? ""
     }
 
@@ -437,6 +442,7 @@ private struct HoldingEditorSheet: View {
         do {
             var updated = holding
             let label = industry.trimmingCharacters(in: .whitespacesAndNewlines)
+            updated.assetClass = assetClass == .other ? nil : assetClass
             updated.industry = label.isEmpty ? nil : String(label.prefix(40))
             try container?.holdingsRepo.upsert(updated, editing: initial)
             onSaved()

@@ -14,6 +14,10 @@ struct AnalysisPane: View {
     @EnvironmentObject private var refresher: QuoteRefresher
     @EnvironmentObject private var navigation: SettingsNavigation
     @State private var cashCurrency: Currency?
+    @State private var source = AllocationSource.live
+    @State private var categories = Set(AssetClass.allCases)
+    @State private var mark: AllocationMark?
+    @State private var statusText: String?
     @State private var remote = false
     @State private var profile: RemoteProfile?
     @State private var model: LocalModel = .system
@@ -30,6 +34,7 @@ struct AnalysisPane: View {
     var body: some View {
         Form {
             options
+            preferences
             if remote {
                 RemoteModelSettings(selection: $profile).disabled(job != nil)
             }
@@ -49,10 +54,18 @@ struct AnalysisPane: View {
         }
         .formStyle(.grouped)
         .alert(item: $approval, content: confirmation)
-        .onChange(of: refresher.snapshot.portfolioID) { _ in reset() }
+        .onChange(of: refresher.snapshot.portfolioID) { _ in
+            close()
+            focus = .highlights
+            cashCurrency = nil
+            source = .live
+            categories = Set(AssetClass.allCases)
+        }
         .onChange(of: refresher.privacyHidden) { _ in close() }
         .onChange(of: navigation.analysisTopic) { _ in reset() }
         .onChange(of: navigation.reviewSelection) { _ in reset() }
+        .onChange(of: source) { _ in reset() }
+        .onChange(of: categories) { _ in reset() }
         .onChange(of: cashCurrency) { _ in reset() }
         .onChange(of: remote) { enabled in
             if !enabled { profile = nil }
@@ -76,6 +89,7 @@ struct AnalysisPane: View {
                 ForEach(InsightTopic.allCases) { Text($0.title).tag($0) }
             }
             if navigation.analysisTopic == .period { PeriodControls(selection: $navigation.reviewSelection) }
+            if navigation.analysisTopic == .allocation { allocationControls }
             if navigation.analysisTopic == .cash {
                 Picker(L("cash.currency"), selection: Binding(get: {
                     cashCurrency ?? refresher.snapshot.baseCurrency
@@ -101,10 +115,70 @@ struct AnalysisPane: View {
         }
     }
 
+    private var prefs: ReviewPreferences { ReviewPreferences(scope: refresher.snapshot.portfolioID) }
+
+    private var allocationControls: some View {
+        Group {
+            Picker(L("review.source"), selection: $source) {
+                Text(L("assets.live")).tag(AllocationSource.live)
+                Text(L("assets.statement")).tag(AllocationSource.statement)
+            }.pickerStyle(.segmented)
+            DisclosureGroup(L("assets.class")) {
+                ForEach(AssetClass.allCases) { kind in
+                    Toggle(kind.title, isOn: Binding(get: { categories.contains(kind) }, set: {
+                        if $0 { categories.insert(kind) } else { categories.remove(kind) }
+                    })).toggleStyle(.checkbox)
+                }
+            }
+            if let previous = prefs.mark(source) {
+                LabeledContent(L("review.last"), value: previous.when.formatted())
+            }
+            Text(L("review.markHint")).font(.caption).foregroundColor(.secondary)
+        }
+    }
+
+    private var preferences: some View {
+        Section(L("review.preset")) {
+            HStack {
+                Button(L("review.save")) {
+                    do {
+                        try prefs.save(ReviewPreset(topic: navigation.analysisTopic, period: navigation.reviewSelection,
+                            focus: focus, currency: cashCurrency, source: source, categories: categories))
+                        statusText = L("review.saved")
+                    } catch { problem = error.localizedDescription }
+                }
+                Button(L("review.apply")) {
+                    guard let preset = prefs.preset else { return }
+                    close()
+                    navigation.analysisTopic = preset.topic
+                    navigation.reviewSelection = preset.period
+                    focus = preset.focus
+                    cashCurrency = preset.currency
+                    source = preset.source
+                    categories = preset.categories
+                }.disabled(prefs.preset == nil)
+                Button(L("review.clear")) {
+                    prefs.clear()
+                    reset()
+                }.disabled(prefs.preset == nil && prefs.mark(.live) == nil && prefs.mark(.statement) == nil)
+            }
+            if let statusText { Text(statusText).font(.caption) }
+            Text(L("review.local")).font(.caption).foregroundColor(.secondary)
+        }.disabled(job != nil)
+    }
+
     private func preview(_ source: InsightRequest) -> some View {
         let input = source.selecting(chosen, focus: focus)
         return Section(L("ai.snapshot") + " · " + source.timestamp.formatted()) {
             if let range = source.localRange { Text(range).font(.caption).foregroundColor(.secondary) }
+            if let mark {
+                Button(L("review.pin")) {
+                    do {
+                        try prefs.save(mark)
+                        statusText = L("review.markSaved")
+                    } catch { problem = error.localizedDescription }
+                }
+            }
             if source.partialPeriod { Text(L("report.partial")).font(.caption).foregroundColor(.orange) }
             Picker(L("ai.focus"), selection: $focus) {
                 ForEach(AnalysisFocus.allCases) { Text($0.title).tag($0) }
@@ -195,6 +269,8 @@ struct AnalysisPane: View {
         job = nil
         clearResponse()
         request = nil
+        mark = nil
+        statusText = nil
         scope = nil
         chosen = []
     }
@@ -207,6 +283,7 @@ struct AnalysisPane: View {
         let chinese = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true
         let selection = navigation.analysisTopic
         let period = navigation.reviewSelection
+        let origin = source
         let currency = cashCurrency ?? snap.baseCurrency
         job = Task { @MainActor in
             defer { if token == generation { job = nil } }
@@ -216,7 +293,16 @@ struct AnalysisPane: View {
                 let alerts = selection == .activity ? try await repo.latestAlerts() : []
                 let sessions: [SessionReturn]
                 var cash: CashReport?
+                var allocation: AllocationMark?
                 switch selection {
+                case .allocation:
+                    var assets: AssetReport?
+                    if origin == .statement {
+                        guard let id = snap.portfolioID else { problem = L("cash.select"); return }
+                        assets = try await repo.assetReport(account: id, base: snap.baseCurrency)
+                    }
+                    allocation = AllocationMark(snapshot: snap, source: origin, report: assets, now: Date())
+                    sessions = []
                 case .cash:
                     guard let account = snap.portfolioID else { problem = L("cash.select"); return }
                     let ledger = try await repo.cashLedger(account: account, currency: currency)
@@ -232,13 +318,16 @@ struct AnalysisPane: View {
                 }
                 guard token == generation, !Task.isCancelled, !refresher.privacyHidden else { return }
                 let value = InsightRequest(snapshot: snap, topic: selection, chinese: chinese,
-                                           activity: activity, triggers: alerts, sessions: sessions, period: period, cash: cash)
+                                           activity: activity, triggers: alerts, sessions: sessions, period: period, cash: cash,
+                                           allocation: allocation, baseline: prefs.mark(origin), categories: categories)
                 guard !value.facts.isEmpty else {
-                    if selection == .cash { problem = L("cash.aiMissing") }
+                    if selection == .allocation { problem = L("review.missing") }
+                    else if selection == .cash { problem = L("cash.aiMissing") }
                     else if selection == .period { problem = L("performance.empty") }
                     else { problem = AnalysisFailure.noEvidence.localizedDescription }
                     return
                 }
+                mark = allocation
                 scope = snap.portfolioID
                 chosen = Set(value.facts.map(\.id))
                 request = value

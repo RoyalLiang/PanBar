@@ -55,6 +55,13 @@ enum CSVPortfolioIO {
 
     /// Parse logical records. Quoted newlines and escaped double quotes survive a round trip.
     static func rows(_ text: String, header: [String], required: Int, maxRecords: Int = .max) throws -> [[String]] {
+        let rows = try table(text, separator: ",", maxColumns: header.count, maxRecords: maxRecords)
+        guard let first = rows.first, first.count >= required,
+              first.map({ $0.lowercased() }) == Array(header.prefix(first.count)) else { throw CSVFailure(row: 1) }
+        return Array(rows.dropFirst())
+    }
+
+    static func table(_ text: String, separator: Character, maxColumns: Int, maxRecords: Int) throws -> [[String]] {
         enum State { case start, plain, quoted, closed }
         var state = State.start
         var rows: [[String]] = []
@@ -69,9 +76,9 @@ enum CSVPortfolioIO {
                 state = .quoted
             } else if c == "\"" && state == .start {
                 state = .quoted
-            } else if c == "," || c.isNewline {
+            } else if c == separator || c.isNewline {
                 row.append(value)
-                guard row.count <= header.count else { throw CSVFailure(row: rows.count + 1) }
+                guard row.count <= maxColumns else { throw CSVFailure(row: rows.count + 1) }
                 if c.isNewline {
                     if row != [""] {
                         guard rows.count < maxRecords else { throw CSVFailure(row: rows.count + 1) }
@@ -89,11 +96,11 @@ enum CSVPortfolioIO {
         }
         guard state != .quoted else { throw CSVFailure(row: rows.count + 1) }
         if !row.isEmpty || !value.isEmpty { rows.append(row + [value]) }
-        guard let first = rows.first, first.count >= required, first.map({ $0.lowercased() }) == Array(header.prefix(first.count)),
-              rows.count > 1 else { throw CSVFailure(row: 1) }
+        guard let first = rows.first, first.count <= maxColumns, rows.count > 1 else { throw CSVFailure(row: 1) }
+        guard rows.count <= maxRecords else { throw CSVFailure(row: rows.count) }
         for (i, item) in rows.enumerated().dropFirst() where item.count != first.count {
             throw CSVFailure(row: i + 1)
         }
-        return Array(rows.dropFirst())
+        return rows
     }
 }

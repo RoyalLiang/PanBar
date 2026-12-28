@@ -193,7 +193,7 @@ final class CashLedgerTests: XCTestCase {
         XCTAssertEqual(bundle.cashCount, 10)
         XCTAssertEqual(bundle.holdings.count, 0)
         XCTAssertEqual(bundle.trades?.count, 0)
-        XCTAssertEqual(bundle.schemaVersion, 3)
+        XCTAssertEqual(bundle.schemaVersion, 4)
         var broken = bundle
         broken.cashLedgers = nil
         XCTAssertThrowsError(try store.restore(broken, merge: false))

@@ -15,6 +15,7 @@ struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
     var currency: String
     var note: String?
     var industry: String? = nil
+    var assetClass: String? = nil
     var inTicker: Bool
     var sortOrder: Int
     var createdAt: Date
@@ -33,7 +34,7 @@ struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
             quantity: quantity,
             costPrice: cost,
             currency: currency,
-            note: note, industry: industry,
+            note: note, industry: industry, assetClass: assetClass.flatMap(AssetClass.init(rawValue:)),
             inTicker: inTicker,
             sortOrder: sortOrder,
             createdAt: createdAt
@@ -50,7 +51,7 @@ struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
             quantity: "\(h.quantity)",
             costPrice: "\(h.costPrice)",
             currency: h.currency.rawValue,
-            note: h.note, industry: h.industry,
+            note: h.note, industry: h.industry, assetClass: h.assetClass?.rawValue,
             inTicker: h.inTicker,
             sortOrder: h.sortOrder,
             createdAt: h.createdAt
@@ -75,7 +76,7 @@ struct HoldingsRepository {
             let old = try HoldingRecord.fetchOne(db, key: holding.id.uuidString)?.toDomain()
             // A stale sheet must never reopen a closed lot or override a newer trade.
             if let expected, expected != old { throw StoreError.changed }
-            guard holding.symbol.isValid, holding.quantity > 0, holding.costPrice > 0,
+            guard holding.assetClass != .cash, holding.symbol.isValid, holding.quantity > 0, holding.costPrice > 0,
                   holding.currency == holding.symbol.market.defaultCurrency,
                   try PortfolioRepository.accounts(in: db, base: .cny).contains(where: { $0.id == holding.account })
             else { throw StoreError.invalidRecord }

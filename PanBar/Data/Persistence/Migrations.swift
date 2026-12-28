@@ -142,6 +142,10 @@ enum Migrations {
             }
         }
 
+        migrator.registerMigration("v11_asset_classes") { db in
+            try db.alter(table: "holding") { t in t.add(column: "assetClass", .text) }
+        }
+
         return migrator
     }
 }

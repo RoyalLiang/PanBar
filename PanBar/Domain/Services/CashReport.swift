@@ -92,7 +92,7 @@ struct CashReport: Sendable {
     /// Money-weighted return over the actual period, without annualizing.
     /// Aggregate same-day flows before testing sign changes. Only solve a
     /// conventional series, which has exactly one positive gross factor.
-    private static func moneyReturn(initial: Decimal, terminal: Decimal, start: String, end: String,
+    static func moneyReturn(initial: Decimal, terminal: Decimal, start: String, end: String,
                                     flows: [String: Decimal]) -> Double? {
         guard initial > 0, let first = StatementDay.ordinal(start),
               let last = StatementDay.ordinal(end), last > first else { return nil }

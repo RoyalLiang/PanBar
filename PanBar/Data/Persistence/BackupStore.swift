@@ -35,7 +35,7 @@ struct BackupBundle: Codable {
     var cashLedgers: [CashLedger]? = nil
     var cashCount: Int { (cashLedgers ?? []).reduce(0) { $0 + $1.lines.count } }
 
-    static let currentSchemaVersion = 3
+    static let currentSchemaVersion = 4
     static let legacyKey = "finnhub_api_key"
 
     func validate() throws {
@@ -53,7 +53,7 @@ struct BackupBundle: Codable {
               unique(trades ?? []), unique(daily ?? []), unique(events ?? []), unique(adjustments ?? []),
               (adjustments ?? []).allSatisfy({ ids.contains($0.account) && $0.symbol.isValid }),
               (portfolios ?? []).allSatisfy({ !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
-              holdings.allSatisfy({ ids.contains($0.account) && $0.symbol.isValid && $0.quantity > 0 &&
+              holdings.allSatisfy({ $0.assetClass != .cash && ids.contains($0.account) && $0.symbol.isValid && $0.quantity > 0 &&
                   $0.costPrice > 0 && $0.currency == $0.symbol.market.defaultCurrency }),
               watchlist.allSatisfy({ $0.symbol.isValid }),
               alerts.allSatisfy({ $0.symbol.isValid && $0.cooldownSeconds >= 0 && ($0.maxTriggersPerDay ?? 1) > 0 &&

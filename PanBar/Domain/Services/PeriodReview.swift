@@ -1,6 +1,6 @@
 import Foundation
 
-struct ReviewSelection: Equatable, Sendable {
+struct ReviewSelection: Codable, Equatable, Sendable {
     static let lengths = [5, 7, 20, 30, 60, 90, 365]
     var market: Market = .a
     var benchmark = "SH000300"

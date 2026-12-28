@@ -23,6 +23,8 @@ struct CashLedgerSheet: View {
     @State private var display: CashDisplay?
     @State private var adding = false
     @State private var pending: CashImport?
+    @State private var broker: BrokerTable?
+    @State private var annotating: CashLine?
     @State private var removing: CashLine?
     @State private var busy = false
     @State private var problem: String?
@@ -44,6 +46,7 @@ struct CashLedgerSheet: View {
                 HStack {
                     Button(L("cash.add")) { adding = true }
                     Button(L("cash.import")) { choose(display.ledger) }
+                    Button(L("broker.title")) { choose(display.ledger, mapping: true) }
                     Button(L("cash.template")) { saveExample() }
                     Spacer()
                     if busy { ProgressView().controlSize(.small) }
@@ -52,6 +55,11 @@ struct CashLedgerSheet: View {
                 List(display.rows) { line in
                     HStack {
                         CashLineView(line: line)
+                        if line.action == .balance || (currency != account.baseCurrency && line.external != 0 && !line.isExchange) {
+                            Button { annotating = line } label: {
+                                Image(systemName: line.fx != nil || line.classes != nil ? "chart.pie.fill" : "chart.pie")
+                            }.help(L("assets.detail")).accessibilityLabel(L("assets.detail")).disabled(busy)
+                        }
                         Button(role: .destructive) { removing = line } label: {
                             Image(systemName: "trash")
                         }.disabled(busy).accessibilityLabel(L("action.delete"))
@@ -70,6 +78,22 @@ struct CashLedgerSheet: View {
                 CashEntryEditor(ledger: ledger) { result in
                     adding = false
                     persist(result, replacing: ledger)
+                }
+            }
+        }
+        .sheet(item: $annotating) { line in
+            if let ledger = display?.ledger {
+                StatementDetailEditor(line: line, ledger: ledger, base: account.baseCurrency) { next in
+                    annotating = nil
+                    persist(next, replacing: ledger)
+                }
+            }
+        }
+        .sheet(item: $broker) { table in
+            if let ledger = display?.ledger {
+                BrokerMappingView(table: table, ledger: ledger, account: account.name, mapping: table.suggested) { item in
+                    broker = nil
+                    persist(item.result, replacing: item.original)
                 }
             }
         }
@@ -116,9 +140,9 @@ struct CashLedgerSheet: View {
         }
     }
 
-    private func choose(_ ledger: CashLedger) {
+    private func choose(_ ledger: CashLedger, mapping: Bool = false) {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.commaSeparatedText]
+        panel.allowedContentTypes = mapping ? [.commaSeparatedText, .tabSeparatedText, .plainText] : [.commaSeparatedText]
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url, !refresher.privacyHidden else { return }
         busy = true
@@ -126,16 +150,18 @@ struct CashLedgerSheet: View {
         Task { @MainActor in
             defer { busy = false }
             do {
-                let batch = try await Task.detached {
+                let batch = try await Task.detached { () throws -> (BrokerTable?, CashImport?) in
                     let access = url.startAccessingSecurityScopedResource()
                     defer { if access { url.stopAccessingSecurityScopedResource() } }
                     let file = try FileHandle(forReadingFrom: url)
                     defer { try? file.close() }
                     let bytes = try file.read(upToCount: CashImport.limit + 1) ?? Data()
-                    return try CashImport.parse(bytes, ledger: ledger)
+                    if mapping { return (try BrokerTable(bytes), nil) }
+                    return (nil, try CashImport.parse(bytes, ledger: ledger))
                 }.value
                 guard !refresher.privacyHidden else { return }
-                pending = batch
+                broker = batch.0
+                pending = batch.1
             } catch { problem = error.localizedDescription }
         }
     }
@@ -215,7 +241,7 @@ private struct CashLineView: View {
     }
 }
 
-private struct CashPreview: View {
+struct CashPreview: View {
     let item: CashImport
     let account: String
     let save: () -> Void
@@ -227,6 +253,9 @@ private struct CashPreview: View {
             Text(L("cash.import") + " · " + account + " · " + item.original.currency.rawValue)
                 .font(.title2.bold()).lineLimit(1)
             Text(String(format: L("cash.preview"), item.additions.count, item.skipped))
+            if item.ignored > 0 {
+                Text(String(format: L("broker.ignored"), item.ignored)).foregroundColor(.orange)
+            }
             if let gap = item.gap {
                 Text(String(format: L("cash.gap"), gap.day, String(describing: gap.difference)))
                     .font(.caption).foregroundColor(.orange)

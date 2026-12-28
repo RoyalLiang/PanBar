@@ -1,9 +1,10 @@
 import Foundation
 
 enum CashFailure: LocalizedError {
-    case duplicate, balance, tooLarge, invalid, row(Int)
+    case duplicate, balance, tooLarge, invalid, mapping, row(Int)
     var errorDescription: String? {
         switch self {
+        case .mapping: return L("broker.mappingError")
         case .duplicate: return L("cash.duplicate")
         case .balance: return L("cash.oneBalance")
         case .tooLarge: return L("cash.limit")
@@ -17,10 +18,12 @@ enum CashFailure: LocalizedError {
 /// trades against holdings or adds a second copy of a settlement from Trade.
 struct CashLine: Identifiable, Equatable, Sendable, Codable {
     enum Action: String, CaseIterable, Codable, Sendable {
-        case balance, deposit, withdrawal, buy, sell, dividend, interest, fee, tax
+        case balance, deposit, withdrawal, buy, sell, dividend, interest, fee, tax, exchangeIn, exchangeOut
 
         var title: String {
             switch self {
+            case .exchangeIn: return L("assets.in")
+            case .exchangeOut: return L("assets.out")
             case .balance: return L("cash.balance")
             case .deposit: return L("cash.deposit")
             case .withdrawal: return L("cash.withdrawal")
@@ -39,13 +42,16 @@ struct CashLine: Identifiable, Equatable, Sendable, Codable {
     let action: Action
     let amount: Decimal
     let equity: Decimal?
+    var fx: HistoricRate? = nil
+    var classes: [AssetClass:Decimal]? = nil
 
-    var external: Decimal { action == .deposit || action == .withdrawal ? delta : 0 }
+    var external: Decimal { action == .deposit || action == .withdrawal || isExchange ? delta : 0 }
+    var isExchange: Bool { action == .exchangeIn || action == .exchangeOut }
     var delta: Decimal {
         switch action {
         case .balance: return 0
-        case .withdrawal, .buy, .fee, .tax: return -amount
-        case .deposit, .sell, .dividend, .interest: return amount
+        case .exchangeOut, .withdrawal, .buy, .fee, .tax: return -amount
+        case .exchangeIn, .deposit, .sell, .dividend, .interest: return amount
         }
     }
 
@@ -59,11 +65,15 @@ struct CashLine: Identifiable, Equatable, Sendable, Codable {
     var valid: Bool {
         guard StatementDay.ordinal(day) != nil, Self.inRange(amount), id.utf8.count <= 80,
               id.range(of: #"\A[A-Za-z0-9][A-Za-z0-9._:/-]*\z"#, options: .regularExpression) != nil else { return false }
+        if let fx, !fx.valid || !(action == .balance || action == .deposit || action == .withdrawal) { return false }
         if action == .balance {
             guard let equity, Self.inRange(equity) else { return false }
-            return equity >= 0 && equity >= amount
+            let values = classes ?? [:]
+            return equity >= 0 && equity >= amount &&
+                values.allSatisfy { $0.key != .cash && Self.inRange($0.value) && $0.value >= 0 } &&
+                values.values.reduce(0, +) <= equity - amount
         }
-        return amount > 0 && equity == nil
+        return amount > 0 && equity == nil && classes == nil
     }
 
     static func make(id: String, day: String, action: Action, amount: String, equity: String) throws -> Self {
@@ -113,6 +123,15 @@ struct CashLedger: Codable, Sendable, Identifiable, Equatable {
         return next
     }
 
+    func annotating(_ line: CashLine, fx: HistoricRate?, classes: [AssetClass: Decimal]?) throws -> Self {
+        guard let index = lines.firstIndex(of: line) else { throw CashFailure.invalid }
+        var next = self
+        next.lines[index].fx = fx
+        next.lines[index].classes = classes
+        guard next.lines[index].valid else { throw CashFailure.invalid }
+        return next
+    }
+
     func adding(_ rows: [CashLine]) throws -> Self {
         guard valid else { throw CashFailure.invalid }
         var byID = Dictionary(uniqueKeysWithValues: lines.map { ($0.id, $0) })
@@ -121,7 +140,10 @@ struct CashLedger: Codable, Sendable, Identifiable, Equatable {
         for row in rows {
             guard row.valid else { throw CashFailure.invalid }
             if let existing = byID[row.id] {
-                guard existing == row else { throw CashFailure.duplicate }
+                var combined = row
+                combined.fx = row.fx ?? existing.fx
+                combined.classes = row.classes ?? existing.classes
+                guard existing == combined else { throw CashFailure.duplicate }
                 continue
             }
             if row.action == .balance && !balances.insert(row.day).inserted { throw CashFailure.balance }
@@ -137,11 +159,13 @@ struct CashImport: Identifiable, Sendable {
     let id = UUID()
     let original: CashLedger
     let result: CashLedger
+    let ignored: Int
     let skipped: Int
     let gap: CashReport.Gap?
     var additions: ArraySlice<CashLine> { result.lines.dropFirst(original.lines.count) }
 
-    init(rows: [CashLine], ledger: CashLedger) throws {
+    init(rows: [CashLine], ledger: CashLedger, ignored: Int = 0) throws {
+        self.ignored = ignored
         original = ledger
         result = try ledger.adding(rows)
         skipped = rows.count - (result.lines.count - ledger.lines.count)
@@ -177,7 +201,7 @@ struct CashImport: Identifiable, Sendable {
         guard records.count <= CashLedger.maxLines else { throw CashFailure.tooLarge }
         let lines = try records.enumerated().map { offset, fields -> CashLine in
             guard fields[2].uppercased() == ledger.currency.rawValue,
-                  let action = CashLine.Action(rawValue: fields[3].lowercased()),
+                  let action = CashLine.Action.allCases.first(where: { $0.rawValue.lowercased() == fields[3].lowercased() }),
                   let line = try? CashLine.make(id: fields[0], day: fields[1], action: action,
                                                 amount: fields[4], equity: fields[5]) else {
                 throw CashFailure.row(offset + 2)

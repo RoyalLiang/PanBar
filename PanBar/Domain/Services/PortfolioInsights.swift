@@ -1,7 +1,7 @@
 import Foundation
 
-enum InsightTopic: String, CaseIterable, Identifiable, Sendable {
-    case profit, risk, activity, period, cash
+enum InsightTopic: String, Codable, CaseIterable, Identifiable, Sendable {
+    case profit, risk, activity, period, cash, allocation
     var id: Self { self }
     var title: String {
         switch self {
@@ -10,11 +10,12 @@ enum InsightTopic: String, CaseIterable, Identifiable, Sendable {
         case .activity: return L("ai.activity")
         case .period: return L("period.title")
         case .cash: return L("cash.title")
+        case .allocation: return L("review.mix")
         }
     }
 }
 
-enum AnalysisFocus: String, CaseIterable, Identifiable, Sendable {
+enum AnalysisFocus: String, Codable, CaseIterable, Identifiable, Sendable {
     case highlights, risk, verify
     var id: Self { self }
     var title: String {
@@ -79,7 +80,8 @@ struct InsightRequest: Sendable {
 
     init(snapshot: PortfolioSnapshot, topic: InsightTopic, chinese: Bool, activity: [MarketActivity] = [],
          triggers: [AlertEvent] = [], sessions: [SessionReturn] = [], period: ReviewSelection = ReviewSelection(),
-         cash: CashReport? = nil) {
+         cash: CashReport? = nil, allocation: AllocationMark? = nil, baseline: AllocationMark? = nil,
+         categories: Set<AssetClass> = Set(AssetClass.allCases)) {
         self.topic = topic
         self.chinese = chinese
         timestamp = snapshot.asOf
@@ -93,6 +95,27 @@ struct InsightRequest: Sendable {
         }
         let report = snapshot.attribution
         switch topic {
+        case .allocation:
+            guard let mark = allocation, mark.scope == snapshot.portfolioID,
+                  mark.base == snapshot.baseCurrency else { break }
+            let prior = baseline.flatMap { mark.comparable(to: $0) ? $0 : nil }
+            let zh = mark.source == .live ? "实时证券" : "日末资产"
+            let en = mark.source == .live ? "Live securities" : "Statement assets"
+            localRange = mark.statementDay ?? mark.when.formatted()
+            if let prior { localRange = (prior.statementDay ?? prior.when.formatted()) + " → " + (localRange ?? "") }
+            func metric(_ value: Double, _ old: Double?, _ name: String, _ english: String) {
+                let amount = String(format: "%.2f%%", value * 100)
+                let delta = old.map { String(format: "%+.2f", (value - $0) * 100) }
+                let change = delta.map { "，比上次保存时变化 \($0) 个百分点" } ?? ""
+                let shift = delta.map { ", a change of \($0) percentage points since the saved review" } ?? ""
+                add(nil, "\(zh)中\(name)占比 \(amount)\(change)。", "\(en), \(english) weight \(amount)\(shift).")
+            }
+            for kind in AssetClass.allCases where categories.contains(kind) {
+                guard mark.shares[kind] != nil || prior?.shares[kind] != nil else { continue }
+                let label = kind == .cash ? "现金" : kind.title
+                metric(mark.shares[kind] ?? 0, prior.map { $0.shares[kind] ?? 0 }, label, kind.rawValue)
+            }
+            if let top = mark.top { metric(top, prior?.top, "最大单一标的", "largest security") }
         case .cash:
             guard let cash, cash.account == snapshot.portfolioID, cash.gain != nil, let range = cash.range else { break }
             localRange = range + " · " + cash.currency.rawValue

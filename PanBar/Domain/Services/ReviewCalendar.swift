@@ -1,6 +1,6 @@
 import Foundation
 
-enum ReviewInterval: String, CaseIterable, Identifiable, Sendable {
+enum ReviewInterval: String, Codable, CaseIterable, Identifiable, Sendable {
     case samples, week, month
     var id: Self { self }
     var label: String {

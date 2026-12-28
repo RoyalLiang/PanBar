@@ -1,6 +1,270 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "broker.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Broker file" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "券商流水" } }
+      }
+    },
+    "broker.amount" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settlement amount" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "发生金额" } }
+      }
+    },
+    "broker.instructions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check each column against the first record. Prefer settlement dates. The first five fields are required, plus equity for balances. Only cash is imported." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请按首行样本核对列映射，优先选结算日期。前五项必选，余额行还要选总权益。仅导入资金流水。" } }
+      }
+    },
+    "broker.gross" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Gross amount, apply selected charges" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "金额是成交毛额，另计所选税费" } }
+      }
+    },
+    "broker.filter" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Skip other supported currencies" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅导入当前币种，跳过其他已知币种" } }
+      }
+    },
+    "broker.ignored" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Skipped %ld entries in other currencies." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "另跳过其他币种 %ld 条。" } }
+      }
+    },
+    "broker.charges" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Net amounts already include charges. Gross mode adds charges to purchases and deducts them from sales or income. Do not import those charges separately." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "默认按净结算额，不再扣税费。毛额模式下买入加税费、卖出和收入减税费。同一费用不要再单独导入。" } }
+      }
+    },
+    "broker.mappingError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check required columns, duplicate mappings and selected currency." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请检查必选列、重复映射及当前币种。" } }
+      }
+    },
+    "assets.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Assets" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "多资产总览" } }
+      }
+    },
+    "assets.class" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Asset class" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资产类别" } }
+      }
+    },
+    "assets.stock" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stocks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "股票" } }
+      }
+    },
+    "assets.fund" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Funds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "基金" } }
+      }
+    },
+    "assets.bond" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Bonds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "债券" } }
+      }
+    },
+    "assets.other" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Other or unclassified" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "其他或未分类" } }
+      }
+    },
+    "assets.in" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "FX received" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "换汇转入" } }
+      }
+    },
+    "assets.out" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "FX paid" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "换汇转出" } }
+      }
+    },
+    "assets.live" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Live securities" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "实时证券" } }
+      }
+    },
+    "assets.statement" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Statement assets" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日末资产" } }
+      }
+    },
+    "assets.help" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a currency. Use the pie icon to enter asset values and historical rates. Match FX legs by reference and settlement day." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "点币种查看流水。用饼图按钮填写日末资产分类和历史汇率。换汇两端需使用同一编号和结算日。" } }
+      }
+    },
+    "assets.scope" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Includes recorded currency ledgers only. Returns span shared closing dates without annualization. FX legs are transfers per currency and cancel in the combined view." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅汇总已录入的币种账本，按共同期初和期末日计算，未年化。换汇在单币种中计为转账，合并时抵消。" } }
+      }
+    },
+    "assets.liveHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Requires complete securities prices. Set classes when editing holdings. This view is separate from statement balances." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅展示完整的证券估值，在编辑持仓时设置类别。与日末对账单分开计算。" } }
+      }
+    },
+    "assets.balances" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Returns need at least two closing balances." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计算收益需至少两天日末余额。" } }
+      }
+    },
+    "assets.gap" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reconcile the cash difference first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先核对现金差额。" } }
+      }
+    },
+    "assets.dates" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Opening or closing dates differ across currencies." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "各币种的期初或期末日期不一致。" } }
+      }
+    },
+    "assets.pair" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Match both sides of the FX transfer by reference, date and direction." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请核对换汇两端的编号、日期和方向。" } }
+      }
+    },
+    "assets.fxMissing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter the historical conversion rate for this date." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "需要此日的本位币汇率。" } }
+      }
+    },
+    "assets.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allocation and historical rate" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分类和历史汇率" } }
+      }
+    },
+    "assets.oldFX" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Previous reporting currency" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此前使用的本位币" } }
+      }
+    },
+    "assets.nonCash" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Non-cash value in native currency" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "非现金资产原币市值" } }
+      }
+    },
+    "assets.detailHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter native values. The remainder is unclassified. Use reporting currency per native unit on this date. Leave blank to omit conversion." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "填原币市值，余数归入其他。汇率按该日每单位原币可换多少本位币填写，留空不折算。" } }
+      }
+    },
+    "assets.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the rate and nonnegative amounts. Their sum cannot exceed non-cash assets." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请检查汇率和非负分类金额，合计不能超过非现金资产。" } }
+      }
+    },
+    "review.mix" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allocation changes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资产配置变化" } }
+      }
+    },
+    "review.source" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Data source" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据来源" } }
+      }
+    },
+    "review.last" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last checkpoint" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次保存对照" } }
+      }
+    },
+    "review.markHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save weights for the next preview with this portfolio, source and base currency. Live reviews also show the largest position." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存后，下次准备数据时会比较同一组合、来源和本位币的占比。实时证券另列最大单一标的。" } }
+      }
+    },
+    "review.preset" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio preferences" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本组合的分析偏好" } }
+      }
+    },
+    "review.save" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save preferences" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存偏好" } }
+      }
+    },
+    "review.apply" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apply" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "应用偏好" } }
+      }
+    },
+    "review.clear" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear preferences and weights" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除偏好与对照" } }
+      }
+    },
+    "review.saved" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved on this Mac." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已在本机保存。" } }
+      }
+    },
+    "review.local" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saves topic, focus, period, currency and classes. Applying preferences resets to local mode. Review the facts before generating." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存主题、侧重、区间、币种和类别。应用偏好会回到本机模式，每次生成需重新核对统计。" } }
+      }
+    },
+    "review.pin" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save weights for comparison" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存本次占比供下次对比" } }
+      }
+    },
+    "review.markSaved" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Comparison saved. Prepare a new preview to use it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已替换本机对照，下一次准备数据时生效。" } }
+      }
+    },
+    "review.missing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check selected classes, prices, closing balances and rates. Negative cash or zero equity prevents weight analysis." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请核对所选类别、证券估值或日末余额和汇率。负现金和零权益暂不计算占比。" } }
+      }
+    },
     "cash.csvRow" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid statement CSV record %ld. Check header, reference, date, selected currency, type, amount and equity." } },

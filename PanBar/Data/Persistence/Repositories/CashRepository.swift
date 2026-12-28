@@ -17,6 +17,13 @@ extension PortfolioRepository {
         try await dbPool.read { db in try Self.cashLedger(account: account, currency: currency, in: db) }
     }
 
+    func assetReport(account: UUID, base: Currency) async throws -> AssetReport {
+        try await dbPool.read { db in
+            let ledgers = try Currency.allCases.map { try Self.cashLedger(account: account, currency: $0, in: db) }
+            return AssetReport(account: account, base: base, ledgers: ledgers)
+        }
+    }
+
     func saveLedger(_ ledger: CashLedger, replacing old: CashLedger) async throws {
         guard ledger.id == old.id, ledger.valid else { throw StoreError.invalidRecord }
         try await dbPool.write { db in

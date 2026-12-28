@@ -113,7 +113,7 @@ extension EnvironmentValues {
 
 struct SettingsRootView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, ticker, portfolio, accounts, performance, risk, notes, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
+        case general, ticker, portfolio, accounts, assets, performance, risk, notes, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
         #if DEBUG
         case debug
         #endif
@@ -128,6 +128,7 @@ struct SettingsRootView: View {
             case .notes:       return L("notes.title")
             case .risk:        return L("risk.title")
             case .performance: return L("performance.title")
+            case .assets:      return L("assets.title")
             case .accounts:    return L("portfolio.accounts")
             case .portfolio:   return L("settings.portfolio", comment: "")
             case .watchlist:   return L("settings.watchlist", comment: "")
@@ -150,6 +151,7 @@ struct SettingsRootView: View {
             case .notes:       return "note.text"
             case .risk:        return "shield.lefthalf.filled"
             case .performance: return "chart.line.uptrend.xyaxis"
+            case .assets:      return "chart.pie"
             case .accounts:    return "chart.xyaxis.line"
             case .portfolio:   return "briefcase"
             case .watchlist:   return "star"
@@ -175,7 +177,7 @@ struct SettingsRootView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
         } detail: {
-            if refresher.privacyHidden && [Pane.accounts, .analysis, .notes, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
+            if refresher.privacyHidden && [Pane.accounts, .assets, .analysis, .notes, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
                 Label(L("privacy.hidden"), systemImage: "eye.slash")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -192,6 +194,7 @@ struct SettingsRootView: View {
         case .ticker:      TickerPane()
         case .portfolio:   PortfolioPane()
         case .accounts:    AccountsPane()
+        case .assets:      AssetsPane().id((refresher.snapshot.portfolioID?.uuidString ?? "all") + refresher.snapshot.baseCurrency.rawValue)
         case .notes:       NotesPane().id(refresher.snapshot.portfolioID)
         case .risk:        RiskPane().id(refresher.snapshot.portfolioID)
         case .performance: PerformancePane()
