@@ -42,16 +42,12 @@ struct ResearchChart: View {
                     }
                     let slot = visible[index]
                     if let bar = slot.bar {
-                        Text(
-                            verbatim: bar.day + " · O " + number(bar.open) + "   H " + number(bar.high) + "   L "
-                                + number(bar.low) + "   C " + number(bar.close)
-                        )
-                        .font(.caption.monospacedDigit()).textSelection(.enabled)
-                        Text(
-                            "V " + number(bar.volume) + " · " + L("lab.location") + " "
-                                + (bar.location.map(ResearchSignal.pct) ?? "—")
-                        )
-                        .font(.caption.monospacedDigit())
+                        let rangeText = bar.location.map(ResearchSignal.pct) ?? "—"
+                        let prices = "O \(number(bar.open))   H \(number(bar.high))   L \(number(bar.low))   C \(number(bar.close))"
+                        Text(verbatim: "\(bar.day) · \(prices)")
+                            .font(.caption.monospacedDigit()).textSelection(.enabled)
+                        Text(verbatim: "V \(number(bar.volume)) · \(L("lab.location")) \(rangeText)")
+                            .font(.caption.monospacedDigit())
                     } else {
                         Text(slot.day + " · " + L("lab.gap")).foregroundColor(.orange)
                     }
@@ -145,10 +141,12 @@ struct TradeFlowView: View {
         let f = tape.flow(minimum: Decimal(minimum))
         let high = tape.flow(minimum: Decimal(minimum) * 2)
         VStack(alignment: .leading, spacing: 6) {
-            Text(tape.day + " · " + (tape.trades.first?.time ?? "") + " – " + (tape.trades.last?.time ?? ""))
-            Text(
-                L("lab.sample") + " \(f.count) / \(tape.trades.count) · " + L("lab.coverage") + " "
-                    + (f.coverage.map(ResearchSignal.pct) ?? "—"))
+            let start = tape.trades.first?.time ?? "—"
+            let end = tape.trades.last?.time ?? "—"
+            let coverage = f.coverage.map(ResearchSignal.pct) ?? "—"
+            let count = "\(f.count) / \(tape.trades.count)"
+            Text(verbatim: "\(tape.day) · \(start) – \(end)")
+            Text(verbatim: "\(L("lab.sample")) \(count) · \(L("lab.coverage")) \(coverage)")
             LabeledContent(L("lab.purchase"), value: currency.format(f.buy))
             LabeledContent(L("lab.sale"), value: currency.format(f.sell))
             LabeledContent(L("lab.unknown"), value: currency.format(f.unknown))
@@ -172,13 +170,11 @@ struct AnalystView: View {
             if !consensus.latest.isEmpty {
                 Text(L("lab.posNeg") + " \(consensus.positive) / \(consensus.negative)")
                 Text(L("lab.upDown") + " \(consensus.upgrades) / \(consensus.downgrades)")
-                Text(
-                    L("lab.median") + " " + number(consensus.median) + " " + symbol.market.defaultCurrency.rawValue
-                        + " · n=\(consensus.targets.count)")
+                let median = "\(number(consensus.median)) \(symbol.market.defaultCurrency.rawValue)"
+                Text(verbatim: "\(L("lab.median")) \(median) · n=\(consensus.targets.count)")
                 ForEach(consensus.latest.prefix(10), id: \.source) { item in
-                    Text(
-                        verbatim: item.day + " · " + item.source + " · " + item.rating.rawValue + " · "
-                            + number(item.target))
+                    let rating = "\(item.rating.rawValue) · \(number(item.target))"
+                    Text(verbatim: "\(item.day) · \(item.source) · \(rating)")
                 }
             }
             Text(L("lab.explainRating")).foregroundColor(.secondary)

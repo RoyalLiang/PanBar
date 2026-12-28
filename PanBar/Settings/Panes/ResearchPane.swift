@@ -112,7 +112,9 @@ struct ResearchDesk: View {
                 if let statusText { Text(statusText).font(.caption) }
                 if stale { Text(L("lab.stale")).foregroundColor(.orange) }
                 HStack {
-                    Text((book.yahoo ? "Yahoo" : "CSV") + " · \(book.rows.count) · " + (book.rows.last?.day ?? "—"))
+                    let source = book.yahoo ? "Yahoo" : "CSV"
+                    let through = book.rows.last?.day ?? "—"
+                    Text(verbatim: "\(source) · \(book.rows.count) · \(through)")
                     Spacer()
                     Button(L("lab.reload")) { perform(.load) }
                 }.font(.caption)
@@ -166,17 +168,13 @@ struct ResearchDesk: View {
             Section(L("lab.brief")) {
                 Picker(L("lab.record"), selection: Binding(get: { card.id }, set: { selectedID = $0 })) {
                     ForEach(book.cards) { item in
-                        Text(
-                            item.day + " · " + (item.cadence == .weekly ? L("lab.week") : L("lab.day"))
-                                + " · v\(item.revision)"
-                        ).tag(item.id)
+                        let cadence = item.cadence == .weekly ? L("lab.week") : L("lab.day")
+                        Text(verbatim: "\(item.day) · \(cadence) · v\(item.revision)").tag(item.id)
                     }
                 }
-                Text(
-                    "\(card.received) / \(card.expected) " + L("lab.sessions") + " · "
-                        + (card.adjusted ? L("lab.adjusted") : L("lab.raw"))
-                )
-                .font(.caption)
+                let basis = card.adjusted ? L("lab.adjusted") : L("lab.raw")
+                Text(verbatim: "\(card.received) / \(card.expected) \(L("lab.sessions")) · \(basis)")
+                    .font(.caption)
                 if !card.verified {
                     Text(L("history.unknown")).foregroundColor(.orange)
                 } else if !card.complete {

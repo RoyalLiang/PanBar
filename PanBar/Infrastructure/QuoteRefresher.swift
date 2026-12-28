@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import AppKit
+import UserNotifications
 
 /// 全局行情刷新泵。根据当前可见性 / 系统休眠 / 市场状态切换不同刷新频率。
 @MainActor
