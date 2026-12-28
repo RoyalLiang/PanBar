@@ -349,12 +349,8 @@ struct ResearchDesk: View {
                     changed(false)
                     refresher.reviewScheduleChanged()
                 case .fetch:
-                    let prices = try await YahooHistory().history(current.symbol, calendar: calendar)
-                    guard prices.last?.day == calendar.last else { throw ResearchError.noHistory }
-                    item.rows = prices
-                    item.yahoo = true
-                    item.failed = false
-                    item.attempted = now
+                    item = try await current.refreshing([.yahoo], now: now, calendar: calendar,
+                                                       feed: MarketResearchFeed(), manual: true)
                 case .file, .web:
                     let batch = try await Task.detached { () throws -> ResearchImport in
                         let data: Data

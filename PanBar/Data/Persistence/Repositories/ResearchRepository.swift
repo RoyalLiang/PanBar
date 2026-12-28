@@ -63,7 +63,7 @@ struct ResearchRunner: Sendable {
     let repository: PortfolioRepository
     let clock: MarketClock
 
-    func run(_ key: String, now: Date, online: Bool, provider: any HistoricalBarProvider = YahooHistory())
+    func run(_ key: String, now: Date, online: Bool, provider: any ResearchFeed = MarketResearchFeed())
         async throws -> Bool
     {
         try Task.checkCancellation()
@@ -71,19 +71,8 @@ struct ResearchRunner: Sendable {
         var next = old
         let calendar = ResearchCalendar(market: old.symbol.market, now: now, clock: clock)
         guard let day = calendar.last else { return false }
-        let elapsed = now.timeIntervalSince(old.attempted ?? .distantPast)
-        if old.online && online && !calendar.uncertain.contains(day)
-            && (elapsed >= 21600 || (old.rows.last?.day != day && elapsed >= 1800))
-        {
-            try Task.checkCancellation()
-            next.attempted = now
-            do {
-                let bars = try await provider.history(old.symbol, calendar: calendar)
-                guard bars.last?.day == day else { throw ResearchError.noHistory }
-                next.rows = bars
-                next.yahoo = true
-                next.failed = false
-            } catch { next.failed = true }
+        if online && !calendar.uncertain.contains(day) {
+            next = try await old.refreshing(old.selectedSources, now: now, calendar: calendar, feed: provider)
         }
         try Task.checkCancellation()
         next = try await repository.researchReview(next, calendar: calendar, now: now)

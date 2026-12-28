@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "feed.qfq" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tencent adjusted" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "腾讯前复权" } }
+      }
+    },
     "feed.yahoo" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Yahoo · one year of bars" } },

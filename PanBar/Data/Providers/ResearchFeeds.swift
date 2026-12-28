@@ -4,22 +4,7 @@ import Foundation
 import FoundationNetworking
 #endif
 
-protocol HistoricalBarProvider: Sendable {
-    func history(_ symbol: SymbolID, calendar: ResearchCalendar) async throws -> [PriceBar]
-}
-
-struct YahooHistory: HistoricalBarProvider {
-    func history(_ symbol: SymbolID, calendar: ResearchCalendar) async throws -> [PriceBar] {
-        guard symbol.isValid, let code = SymbolEncoder.yahoo(symbol),
-            let url = URL(
-                string:
-                    "https://query1.finance.yahoo.com/v8/finance/chart/\(code)?interval=1d&range=1y&includePrePost=false&events=div%2Csplits"
-            )
-        else { throw ResearchError.noHistory }
-        let data = try await HTTPClient().fetchData(url: url, timeout: 15)
-        return try Self.decode(data, symbol: symbol, calendar: calendar)
-    }
-
+enum YahooHistory {
     private struct Envelope: Decodable {
         let chart: Chart
         struct Chart: Decodable { let result: [Result]? }

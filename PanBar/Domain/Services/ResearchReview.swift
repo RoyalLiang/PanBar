@@ -154,7 +154,8 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
                     facts.append(.excess(calendar.market, gain - matched, dates.count))
                 }
             }
-            if !weekly, let tape = book.tape, tape.day == day {
+            let sample = book.tape?.day == day ? book.tape : book.pastSamples?.first { $0.day == day }
+            if !weekly, let tape = sample {
                 let flow = tape.flow(minimum: Decimal(book.minimum))
                 if let coverage = flow.coverage {
                     let high = tape.flow(minimum: Decimal(book.minimum) * 2)
@@ -193,25 +194,38 @@ struct ResearchBook: Codable, Sendable, Equatable, Identifiable {
     var notified: String?
     var ranked: String?
     var cards: [ResearchCard] = []
+    // Optional additions decode 2.5 payloads without enabling any new network access.
+    var schedule: ResearchPlan?
+    var feeds: [String: FeedStatus]?
+    var pastSamples: [TradeSample]?
     var stamp: UUID?
     var latest: ResearchCard? { cards.first { $0.cadence == .daily } }
 
     mutating func apply(_ value: ResearchImport) {
         switch value {
         case .bars(let items):
+            feeds?[ResearchFile.bars.rawValue] = nil
             rows = items
             yahoo = false
             online = false
             attempted = nil
             failed = false
-        case .prints(let sample): tape = sample
-        case .reports(let items): papers = items
+        case .prints(let sample):
+            plan.trades = false
+            feeds?[ResearchFile.prints.rawValue] = nil
+            pastSamples = nil
+            tape = sample
+        case .reports(let items):
+            plan.ratings = false
+            feeds?[ResearchFile.reports.rawValue] = nil
+            papers = items
         }
     }
 
     mutating func rebuild(calendar: ResearchCalendar, sessions: [SessionReturn]) {
         var result = [ResearchCard]()
         var covered = Set(calendar.days.suffix(21))
+        pastSamples = pastSamples?.filter { covered.contains($0.day) }
         // A user may have imported an older file. Keep a separate report for
         // its end date without treating it as the latest session.
         for day in [rows.last?.day, tape?.day].compactMap({ $0 }) where calendar.days.contains(day) {

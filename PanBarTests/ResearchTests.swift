@@ -290,13 +290,13 @@ final class ResearchTests: XCTestCase {
 }
 
 #if canImport(GRDB)
-private actor TestHistoricalFeed: HistoricalBarProvider {
+private actor TestHistoricalFeed: ResearchFeed {
     var calls = 0
     let bars: [PriceBar]
     init(_ bars: [PriceBar]) { self.bars = bars }
-    func history(_ symbol: SymbolID, calendar: ResearchCalendar) async throws -> [PriceBar] {
+    func fetch(_ source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) async throws -> FeedBatch {
         calls += 1
-        return bars
+        return FeedBatch(.bars(bars))
     }
 }
 final class ResearchDatabaseTests: XCTestCase {

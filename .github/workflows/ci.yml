@@ -18,9 +18,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check-localizations.py
-      - run: swift test -j 4
+      - name: Test Swift core and optionally check public research sources
         env:
           PANBAR_LIVE_SMOKE: ${{ inputs.market_smoke && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/swift-test.log"
+          if ! swift test -j 4 2>&1 | tee "$log"; then
+            awk '/error:|Test Case .* failed|Fatal error|Signal [0-9]+/ && !seen[$0]++ {
+              gsub(/%/, "%25")
+              print "::error::" substr($0, 1, 750)
+              if (++n == 12) exit
+            }' "$log"
+            exit 1
+          fi
 
   build:
     name: Debug Build
