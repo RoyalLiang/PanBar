@@ -24,8 +24,14 @@ jobs:
         run: |
           set -euo pipefail
           log="$RUNNER_TEMP/swift-test.log"
-          if ! swift test -j 4 2>&1 | tee "$log"; then
-            awk '/error:|Test Case .* failed|Fatal error|Signal [0-9]+/ && !seen[$0]++ {
+          test_core() {
+            swift test -j 4 --skip LiveSourceTests || return 1
+            if [[ "$PANBAR_LIVE_SMOKE" == 1 ]]; then
+              stdbuf -oL -eL swift test --skip-build --filter LiveSourceTests
+            fi
+          }
+          if ! test_core 2>&1 | tee "$log"; then
+            awk '/error:|Test Case .* failed|[Ff]atal|[Aa]bort|[Cc]rash|[Ss]ignal|[Aa]ssert|terminate|double free|Could not cast|[Tt]rap|[Ee]xception|[Cc]onflict/ && !seen[$0]++ {
               gsub(/%/, "%25")
               print "::error::" substr($0, 1, 750)
               if (++n == 12) exit

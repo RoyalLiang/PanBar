@@ -13,6 +13,8 @@ final class LiveSourceTests: XCTestCase {
         for source in ResearchSource.allCases {
             let symbol = source == .yahoo ? SymbolID(code: "AAPL", market: .us) : SymbolID(code: "600519", market: .a)
             let calendar = ResearchCalendar(market: symbol.market, now: now, clock: MarketClock())
+            print("::notice::Checking public contract \(source.rawValue)")
+            fflush(stdout)
             do {
                 let batch = try await MarketResearchFeed().fetch(source, symbol: symbol, calendar: calendar)
                 XCTAssertGreaterThan(batch.value.count, 0)
