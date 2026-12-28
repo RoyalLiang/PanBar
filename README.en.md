@@ -20,6 +20,15 @@ Open the menu bar popover and choose **Indices**. The eight built-in rows includ
 
 The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney responses. If both feeds fail, PanBar labels cached readings and keeps placeholders for missing indices. Click the footer to retry. A retrieval timestamp can be later than the underlying market quote.
 
+## Review your portfolio
+
+The development branch contains changes through 1.0. Check which version your download contains. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+
+1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
+2. Open **Settings → Performance** to compare compounded returns and drawdown for observed trading sessions. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
+3. In **AI analysis**, choose a topic and click **Prepare preview**. Review the numbered statistics before choosing **Generate on this Mac**. Apple’s on-device model requires macOS 26 with Apple Intelligence enabled. Alternatively, run a trusted local Ollama server and install a listed model such as `qwen2.5:3b`. The preview works without a model.
+4. Arrange menu bar widgets and save layouts in ticker settings. **Device sync** lets two Macs share data manually through a trusted folder. Inspect changes before merging. Copies are plain text.
+
 ## Features
 
 - **Menu bar** with scrolling, carousel and fixed modes, three presets and optional priority for open markets. The fixed view abbreviates multiple indices. Hover for full values.
@@ -36,7 +45,7 @@ Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup befor
 
 ```bash
 brew install xcodegen
-git clone https://github.com/RoyalLiang/PanBar.git
+git clone --branch feature/panbar-1.0 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # build & launch
 ```

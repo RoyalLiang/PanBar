@@ -8,6 +8,12 @@ Finnhub 密钥保存在 macOS 钥匙串。升级时，旧数据库中的密钥�
 
 JSON 备份是明文，包含组合、交易、历史数据、持仓、自选、预警及设置，排除 Finnhub 密钥。导入时不会读取旧备份中的密钥。导入前会覆盖数据库同目录下的 before-import.json。CSV 同样为明文。请自行保护和删除导出的文件以及系统备份。
 
+## AI 分析与设备同步
+
+- 点击「准备分析数据」只读取本机记录。点击「在本机生成解读」才会把指令和带编号的指标交给 Apple 设备端模型或本机 127.0.0.1 端口 11434 的 Ollama。指标可能包括市场、收益占比、持仓权重、回撤、涨跌幅、预警与采样中断次数。模型输入省略股票代码和名称、组合名、备注、交易明细、绝对金额和密钥。百分比仍可能泄露投资偏好。
+- PanBar 不保存模型对话，也不自动切换到云端。第三方本机服务的日志和网络行为由该服务控制。请确认服务可信，下载模型时遵循提供方条款。离开分析页、切换组合或开启隐私模式会清除本页结果。
+- 「发送本机副本」会将明文文件写入所选目录下的 PanBar-Sync 文件夹。副本包含持仓、组合、交易、调整记录、行业、自选、预警与触发记录、日市值和收益历史。行情缓存、异动采样、模型输出、设备设置和密钥不随副本发送。目录的同步服务可能将文件上传至其他设备或云端。断开连接后文件仍保留，请按需在共享目录和提供方的版本历史中删除副本。
+
 ## 网络和系统服务
 
 - 获取个股行情时，启用的腾讯财经、东方财富、Yahoo Finance 或 Finnhub 会收到请求的代码，包括仅用于预警的代码。搜索框把查询词发送到腾讯 smartbox。Finnhub 通过 HTTPS 请求头接收你提供的密钥。
@@ -22,7 +28,11 @@ PanBar stores portfolios, trades, valuations, alerts, history, preferences and c
 
 Finnhub keys use macOS Keychain. During migration, PanBar preserves an existing Keychain value or verifies a new write before removing the old database entry. If access fails, the legacy key can remain in SQLite. Older exports may contain credentials. Current plain-text JSON backups omit the key and ignore imported keys. CSV files and the latest automatic before-import.json snapshot beside the database are also plain text.
 
-Enabled stock feeds receive requested tickers, including symbols tracked only by alerts. Tencent receives search queries. Finnhub receives the key in an HTTPS header. Index requests use Eastmoney and Tencent independently of stock settings. Eastmoney provides FX quotes. GitHub receives release checks on release builds at startup and on manual checks. Services can see your IP address and normal request metadata. PanBar does not send position sizes, costs, transactions or alert thresholds. External links open in your browser.
+Preparing an AI preview reads local records. Only the generate button passes instructions and numbered statistics to Apple’s on-device model or an Ollama server on 127.0.0.1 port 11434. Percentages, market identifiers, drawdown, move sizes and counts can reveal financial information. The prompt omits symbols, names, free text, trades, absolute amounts and credentials. PanBar keeps no conversation log and never switches to a cloud model. Only use a trusted local server. It controls its own logs and network behavior.
+
+Sending a device copy writes a plain-text file under PanBar-Sync in your chosen folder. It includes holdings, industries, portfolios, trades, adjustments, watchlists, alerts and triggers, daily values and returns. It excludes device settings, credentials, price caches, sampled moves and AI outputs. Your storage provider can upload and retain these files. Disconnecting leaves files in place. Delete them and any retained versions separately.
+
+Enabled stock feeds receive requested tickers, including symbols tracked only by alerts. Tencent receives search queries. Finnhub receives the key in an HTTPS header. Index requests use Eastmoney and Tencent independently of stock settings. Eastmoney provides FX quotes. GitHub receives release checks on release builds at startup and on manual checks. Services can see your IP address and normal request metadata. Market data requests omit position sizes, costs, transactions and alert thresholds. External links open in your browser.
 
 Screen sharing detection checks local window metadata and can miss sessions. PanBar does not retain window titles or screenshots. Privacy mode masks the ticker, popover, sensitive settings pages and new notification details. Existing notifications, other windows and exported files may still be visible. Check your screen before sharing.
 
