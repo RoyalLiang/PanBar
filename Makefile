@@ -15,7 +15,7 @@ APP_NAME := PanBar
 DEV_APP_NAME := PanBar-Dev
 DEV_BUNDLE_ID := app.panbar.PanBar.debug
 DEV_APP_PATH := $(DERIVED)/Build/Products/Debug/$(DEV_APP_NAME).app
-VERSION ?= 0.1.0
+VERSION ?= 0.4.0
 BUILD_DIR := build/Release
 APP_PATH := $(BUILD_DIR)/$(APP_NAME).app
 DMG_PATH := build/$(APP_NAME)-$(VERSION).dmg
@@ -123,19 +123,7 @@ zip:
 .PHONY: dmg
 dmg:
 	@test -d "$(APP_PATH)" || (echo "✗ $(APP_PATH) not found — run 'make release-build' first" && exit 1)
-	@command -v create-dmg >/dev/null || (echo "✗ create-dmg not installed. brew install create-dmg" && exit 1)
-	rm -f $(DMG_PATH)
-	create-dmg \
-		--volname "$(APP_NAME) $(VERSION)" \
-		--window-pos 200 120 \
-		--window-size 540 380 \
-		--icon-size 100 \
-		--icon "$(APP_NAME).app" 140 190 \
-		--app-drop-link 400 190 \
-		--no-internet-enable \
-		$(DMG_PATH) \
-		$(APP_PATH)
-	@echo "✓ DMG at $(DMG_PATH)"
+	scripts/package-dmg.sh "$(VERSION)" "$(APP_PATH)" "$(DMG_PATH)"
 
 .PHONY: test-core
 test-core:

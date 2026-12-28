@@ -12,5 +12,11 @@ enum AppVersion {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
     }
 
-    static var displayShort: String { "v" + short }
+    static var releaseTag: String {
+        guard let tag = Bundle.main.object(forInfoDictionaryKey: "PanBarReleaseTag") as? String,
+              tag.hasPrefix(short + "-rc.") else { return short }
+        return tag
+    }
+
+    static var displayShort: String { "v" + releaseTag }
 }

@@ -2,46 +2,94 @@ name: Release
 
 on:
   push:
-    tags:
-      - '*.*.*'
+    branches: ['release/*.*.*']
+    tags: ['*.*.*']
   workflow_dispatch:
     inputs:
       version:
-        description: Version (e.g. 0.1.0)
+        description: 'X.Y.Z for a notarized release, X.Y.Z-rc.N for an ad hoc prerelease'
         required: true
+        type: string
 
 permissions:
-  # gh release create 需要写仓库内容
-  contents: write
+  contents: read
 
 jobs:
   build:
-    name: Build, Notarize & Publish
-    runs-on: macos-15
+    name: Test and package macOS app
+    runs-on: macos-latest
     timeout-minutes: 45
+    outputs:
+      tag: ${{ steps.ver.outputs.tag }}
+      stable: ${{ steps.ver.outputs.stable }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Resolve version
+      - name: Resolve version and signing mode
         id: ver
+        env:
+          REQUESTED: ${{ inputs.version }}
+          CAN_SIGN: >-
+            ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 != '' &&
+                secrets.MAC_DEVELOPER_ID_P12_PASSWORD != '' &&
+                secrets.MAC_KEYCHAIN_PASSWORD != '' && secrets.APPLE_TEAM_ID != '' &&
+                secrets.APPLE_ID != '' && secrets.APPLE_APP_SPECIFIC_PASSWORD != '' }}
         run: |
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            tag="$REQUESTED"
+          elif [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            tag="${GITHUB_REF_NAME#release/}-rc.1"
           else
-            echo "version=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
+            tag="$GITHUB_REF_NAME"
+          fi
+          [[ "$tag" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[1-9][0-9]*)?$ ]] || exit 1
+          stable=true
+          if [[ "$tag" == *-rc.* ]]; then stable=false; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag%%-*}" >> "$GITHUB_OUTPUT"
+          echo "stable=$stable" >> "$GITHUB_OUTPUT"
+          if [[ "$CAN_SIGN" != true ]]; then
+            echo "::notice::Apple distribution credentials are incomplete."
+            if [[ "$stable" == true ]]; then
+              echo "::error::A stable release requires Developer ID signing and notarization."
+              exit 1
+            fi
+          else
+            echo "::notice::Apple distribution credentials are configured."
           fi
 
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app && xcodebuild -version
-
-      - name: Install xcodegen
-        run: brew install xcodegen create-dmg
-
       - name: Generate project
-        run: xcodegen generate
+        run: |
+          xcodebuild -version
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Test the macOS application
+        run: |
+          xcodebuild -project PanBar.xcodeproj -scheme PanBar -configuration Debug \
+            -destination 'platform=macOS' -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO test
+
+      - name: Build an ad hoc release candidate
+        if: steps.ver.outputs.stable == 'false'
+        env:
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          xcodebuild -project PanBar.xcodeproj -scheme PanBar -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/dd \
+            MARKETING_VERSION="$VERSION" PANBAR_RELEASE_TAG="$TAG" CURRENT_PROJECT_VERSION="$(date +%s)" \
+            ONLY_ACTIVE_ARCH=NO ARCHS='arm64 x86_64' CODE_SIGNING_ALLOWED=NO build
+          mkdir -p build/Release
+          ditto build/dd/Build/Products/Release/PanBar.app build/Release/PanBar.app
+          codesign --force --sign - --timestamp=none --options runtime \
+            --entitlements PanBar/Resources/PanBar.entitlements build/Release/PanBar.app
 
       - name: Import signing certificate
+        if: steps.ver.outputs.stable == 'true'
         env:
           CERT_P12_BASE64: ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 }}
           CERT_PASSWORD: ${{ secrets.MAC_DEVELOPER_ID_P12_PASSWORD }}
@@ -66,6 +114,7 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
 
       - name: Archive & export
+        if: steps.ver.outputs.stable == 'true'
         env:
           VERSION: ${{ steps.ver.outputs.version }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
@@ -78,6 +127,7 @@ jobs:
             -scheme PanBar \
             -configuration Release \
             -archivePath build/PanBar.xcarchive \
+            ONLY_ACTIVE_ARCH=NO ARCHS='arm64 x86_64' \
             MARKETING_VERSION=$VERSION \
             CURRENT_PROJECT_VERSION=$(date +%s) \
             DEVELOPMENT_TEAM=$TEAM_ID \
@@ -91,6 +141,7 @@ jobs:
             -exportPath build/Release
 
       - name: Notarize & staple
+        if: steps.ver.outputs.stable == 'true'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
@@ -98,9 +149,9 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           cd build/Release
-          ditto -c -k --keepParent --sequesterRsrc PanBar.app ../PanBar-$VERSION.zip
+          ditto -c -k --keepParent --sequesterRsrc PanBar.app "$RUNNER_TEMP/PanBar-notary.zip"
           cd ../..
-          xcrun notarytool submit build/PanBar-$VERSION.zip \
+          xcrun notarytool submit "$RUNNER_TEMP/PanBar-notary.zip" \
             --apple-id "$APPLE_ID" \
             --password "$APPLE_PASSWORD" \
             --team-id "$TEAM_ID" \
@@ -108,52 +159,52 @@ jobs:
           xcrun stapler staple build/Release/PanBar.app
           xcrun stapler validate build/Release/PanBar.app
 
-      - name: Package DMG
+      - name: Package and verify the DMG
         env:
           VERSION: ${{ steps.ver.outputs.version }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          REQUIRE_NOTARIZATION: ${{ steps.ver.outputs.stable == 'true' && '1' || '0' }}
         run: |
-          create-dmg \
-            --volname "PanBar $VERSION" \
-            --window-pos 200 120 \
-            --window-size 540 380 \
-            --icon-size 100 \
-            --icon "PanBar.app" 140 190 \
-            --app-drop-link 400 190 \
-            --no-internet-enable \
-            build/PanBar-$VERSION.dmg \
-            build/Release/PanBar.app
+          scripts/package-dmg.sh "$VERSION" build/Release/PanBar.app "build/PanBar-$TAG.dmg"
+          cd build
+          ditto -c -k --keepParent --sequesterRsrc Release/PanBar.app "PanBar-$TAG.zip"
+          shasum -a 256 "PanBar-$TAG.dmg" "PanBar-$TAG.zip" | tee SHA256SUMS
 
-      - name: Re-zip stapled .app for Sparkle
-        env:
-          VERSION: ${{ steps.ver.outputs.version }}
-        run: |
-          rm -f build/PanBar-$VERSION.zip
-          cd build/Release
-          ditto -c -k --keepParent --sequesterRsrc PanBar.app ../PanBar-$VERSION.zip
-
-      - name: Upload artifacts
+      - name: Upload verified artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PanBar-${{ steps.ver.outputs.version }}
+          name: PanBar-${{ steps.ver.outputs.tag }}
+          if-no-files-found: error
           path: |
             build/PanBar-*.dmg
             build/PanBar-*.zip
+            build/SHA256SUMS
 
-      - name: Create GitHub Release
+  publish:
+    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PanBar-${{ needs.build.outputs.tag }}
+      - name: Publish verified packages to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.ver.outputs.version }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.build.outputs.tag }}
+          STABLE: ${{ needs.build.outputs.stable }}
         run: |
-          if [[ "${{ github.event_name }}" == "push" ]]; then
-            TAG=${GITHUB_REF_NAME}
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          flags=(--target "$GITHUB_SHA")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then flags+=(--verify-tag); fi
+          if [[ "$STABLE" == true ]]; then
+            flags+=(--generate-notes)
           else
-            TAG=$VERSION
-            git tag $TAG
-            git push origin $TAG
+            flags+=(--prerelease --latest=false --notes "测试版，使用本地临时签名，未经 Apple 公证。macOS 可能阻止打开。升级前请备份本地数据。支持 macOS 13 及以上的 Apple 芯片和 Intel Mac。")
           fi
-          gh release create "$TAG" \
-            --title "PanBar $VERSION" \
-            --generate-notes \
-            build/PanBar-$VERSION.dmg \
-            build/PanBar-$VERSION.zip
-
+          gh release create "$TAG" --title "PanBar $TAG" "${flags[@]}" \
+            "PanBar-$TAG.dmg" "PanBar-$TAG.zip" SHA256SUMS

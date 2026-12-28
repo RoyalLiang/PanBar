@@ -80,7 +80,8 @@ final class Updater: NSObject, ObservableObject {
     private func handleResult(release: GitHubRelease, silent: Bool) {
         let latest = release.tagName.trimmingCharacters(in: .whitespacesAndNewlines)
         let current = AppVersion.short
-        if compareSemver(current, latest) >= 0 {
+        let comparison = compareSemver(current, latest)
+        if comparison > 0 || (comparison == 0 && AppVersion.releaseTag == current) {
             // 已是最新或更新(开发版可能比 release 高),静默检查不打扰
             if !silent {
                 showAlreadyLatest(current: current)

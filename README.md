@@ -35,23 +35,13 @@
 需要 macOS 13 或更高版本。[发布页](https://github.com/RoyalLiang/PanBar/releases)有安装包时，可下载对应的 DMG 并将应用拖入 Applications。也可安装 Xcode 后从源码构建。
 
 ```bash
-brew install xcodegen create-dmg
+brew install xcodegen
 git clone https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # 一键构建 + 启动
 ```
 
 Linux 和 macOS 均可运行 **swift test -j 4** 验证核心逻辑。数据库迁移和界面验证见[开发与验收](docs/VALIDATION.md)。
-
-## 💝 捐赠支持
-
-PanBar 完全免费开源,**无广告无付费功能**。如果觉得有用,请作者喝杯咖啡 ☕ 支持持续开发。
-
-[![PayPal](https://img.shields.io/badge/PayPal-Donate-0070BA?logo=paypal&logoColor=white&style=for-the-badge)](https://paypal.me/sunxiaoyes)
-
-完整捐赠方式(支付宝 / 微信 / USDT / 币安):**[💝 捐赠页](https://github.com/TNT-Likely/BeeCount/blob/main/docs/donate/README_ZH.md)**
-
-> 这个链接复用同作者另一开源项目 [BeeCount](https://github.com/TNT-Likely/BeeCount) 的捐赠页,所有渠道实时维护。
 
 ## License
 

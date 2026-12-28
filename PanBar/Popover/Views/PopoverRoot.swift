@@ -209,14 +209,6 @@ struct PopoverRoot: View {
             }
             .buttonStyle(.plain)
             .help(L("footer.github.tooltip", comment: ""))
-
-            Button(action: openDonate) {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 12))
-                    .foregroundColor(.pink.opacity(0.85))
-            }
-            .buttonStyle(.plain)
-            .help(L("footer.donate.tooltip", comment: ""))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -224,16 +216,6 @@ struct PopoverRoot: View {
 
     private func openGitHub() {
         NSWorkspace.shared.open(AppVersion.homepage)
-    }
-
-    private func openDonate() {
-        let isChinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
-        let urlString = isChinese
-            ? "https://github.com/TNT-Likely/BeeCount/blob/main/docs/donate/README_ZH.md"
-            : "https://github.com/TNT-Likely/BeeCount/blob/main/docs/donate/README_EN.md"
-        if let url = URL(string: urlString) {
-            NSWorkspace.shared.open(url)
-        }
     }
 
     private var isBusy: Bool {

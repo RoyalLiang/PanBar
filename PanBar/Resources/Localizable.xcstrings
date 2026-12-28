@@ -584,12 +584,6 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "项目主页 (GitHub)" } }
       }
     },
-    "footer.donate.tooltip" : {
-      "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Buy me a coffee" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "捐赠支持开发" } }
-      }
-    },
     "ticker.displayMode" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Display mode" } },
