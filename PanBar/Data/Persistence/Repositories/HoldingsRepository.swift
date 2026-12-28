@@ -14,6 +14,7 @@ struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
     var costPrice: String
     var currency: String
     var note: String?
+    var industry: String? = nil
     var inTicker: Bool
     var sortOrder: Int
     var createdAt: Date
@@ -32,7 +33,7 @@ struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
             quantity: quantity,
             costPrice: cost,
             currency: currency,
-            note: note,
+            note: note, industry: industry,
             inTicker: inTicker,
             sortOrder: sortOrder,
             createdAt: createdAt
@@ -49,7 +50,7 @@ struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
             quantity: "\(h.quantity)",
             costPrice: "\(h.costPrice)",
             currency: h.currency.rawValue,
-            note: h.note,
+            note: h.note, industry: h.industry,
             inTicker: h.inTicker,
             sortOrder: h.sortOrder,
             createdAt: h.createdAt

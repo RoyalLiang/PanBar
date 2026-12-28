@@ -89,7 +89,7 @@ struct TencentProvider: QuoteProvider {
         return result
     }
 
-    private func parseTencentTime(_ s: String?, market: Market) -> Date? {
+    func parseTencentTime(_ s: String?, market: Market) -> Date? {
         guard let s = s, s.count >= 14 else { return nil }
         let fmt = DateFormatter()
         fmt.locale = Locale(identifier: "en_US_POSIX")

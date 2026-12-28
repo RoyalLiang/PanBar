@@ -130,6 +130,10 @@ enum Migrations {
                 """)
         }
 
+        migrator.registerMigration("v9_holding_industry") { db in
+            try db.alter(table: "holding") { t in t.add(column: "industry", .text) }
+        }
+
         return migrator
     }
 }

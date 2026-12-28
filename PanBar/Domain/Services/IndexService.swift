@@ -46,7 +46,8 @@ struct EastMoneyIndices: IndexProviding {
             let change = prices.current - prices.previous
             let ratio = row.number("f3").map { $0 / 100 } ?? (change / prices.previous)
             return IndexQuote(descriptor: desc, price: prices.current, prevClose: prices.previous,
-                              change: change, changePct: NSDecimalNumber(decimal: ratio).doubleValue, source: .eastmoney)
+                              change: change, changePct: NSDecimalNumber(decimal: ratio).doubleValue, source: .eastmoney,
+                              quotedAt: row.number("f124").map { Date(timeIntervalSince1970: NSDecimalNumber(decimal: $0).doubleValue) })
         }
     }
 }
@@ -79,7 +80,8 @@ struct TencentIndices: IndexProviding {
                   let prev = MarketNumber.parse(String(fields[4])), prev > 0 else { return nil }
             let change = price - prev
             return IndexQuote(descriptor: desc, price: price, prevClose: prev, change: change,
-                              changePct: NSDecimalNumber(decimal: change / prev).doubleValue, source: .tencent)
+                              changePct: NSDecimalNumber(decimal: change / prev).doubleValue, source: .tencent,
+                              quotedAt: TencentProvider().parseTencentTime(fields.count > 30 ? String(fields[30]) : nil, market: desc.market))
         }
     }
 }

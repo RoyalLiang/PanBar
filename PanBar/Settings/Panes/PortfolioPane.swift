@@ -339,6 +339,7 @@ private struct HoldingEditorSheet: View {
     @State private var name: String = ""
     @State private var quantity: String = ""
     @State private var costPrice: String = ""
+    @State private var industry = ""
     @State private var error: String?
 
     @StateObject private var searchVM = SymbolSearchViewModel()
@@ -367,6 +368,7 @@ private struct HoldingEditorSheet: View {
                     .textFieldStyle(.roundedBorder)
                 TextField(L("col.name", comment: ""), text: $name)
                     .textFieldStyle(.roundedBorder)
+                TextField(L("performance.industry"), text: $industry)
                 TextField(L("col.qty", comment: ""), text: $quantity)
                     .textFieldStyle(.roundedBorder)
                 TextField(L("col.cost", comment: ""), text: $costPrice)
@@ -401,6 +403,7 @@ private struct HoldingEditorSheet: View {
         name = h.name
         quantity = "\(h.quantity)"
         costPrice = "\(h.costPrice)"
+        industry = h.industry ?? ""
     }
 
     private func save() {
@@ -432,7 +435,10 @@ private struct HoldingEditorSheet: View {
             )
         }
         do {
-            try container?.holdingsRepo.upsert(holding)
+            var updated = holding
+            let label = industry.trimmingCharacters(in: .whitespacesAndNewlines)
+            updated.industry = label.isEmpty ? nil : String(label.prefix(40))
+            try container?.holdingsRepo.upsert(updated)
             onSaved()
         } catch {
             self.error = "\(error)"

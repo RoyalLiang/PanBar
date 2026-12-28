@@ -51,6 +51,7 @@ struct IndexQuote: Codable, Identifiable, Equatable, Sendable {
     var fetchedAt = Date()
     var isCached = false
     var source: ProviderID?
+    var quotedAt: Date? = nil
 }
 
 extension IndexDescriptor {

@@ -1,6 +1,90 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "performance.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Performance" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收益与风险" } }
+      }
+    },
+    "performance.industry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Industry (optional)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "行业（可选）" } }
+      }
+    },
+    "performance.unassigned" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unclassified" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未分类" } }
+      }
+    },
+    "performance.sectors" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Industry exposure · current portfolio" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "行业分布 · 当前组合" } }
+      }
+    },
+    "performance.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit holdings to assign industries. Exposure uses complete, unestimated values in the base currency." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编辑持仓可填写行业。按本位币市值统计，行情不完整或为估算时暂停显示。" } }
+      }
+    },
+    "performance.market" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Market" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "统计市场" } }
+      }
+    },
+    "performance.days" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recorded sessions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近交易记录" } }
+      }
+    },
+    "performance.benchmark" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Benchmark" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对照指数" } }
+      }
+    },
+    "performance.return" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Linked return" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "累计收益率" } }
+      }
+    },
+    "performance.drawdown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Max drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最大回撤" } }
+      }
+    },
+    "performance.scope" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合" } }
+      }
+    },
+    "performance.coverage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Benchmark covers %ld of %ld sessions. Comparison requires complete coverage." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "基准覆盖 %ld / %ld 个交易日，缺数时暂停对比。" } }
+      }
+    },
+    "performance.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No complete closes yet. Open this portfolio and refresh after market close." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚无该市场的完整收盘记录。收盘后请打开对应组合并刷新。" } }
+      }
+    },
+    "performance.explain" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only observed sessions are linked. Each return uses session profit divided by opening value plus purchases. Drawdown starts at 1. Missing days are omitted. Index returns use matching sessions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只复合本机记录到的交易日。单日收益率按当日盈亏除以期初市值与当日买入额之和估算，最大回撤从初始净值 1 开始计算。缺失日期不补零，指数按同日涨跌对比。" } }
+      }
+    },
     "rule.waiting" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for a current quote" } },

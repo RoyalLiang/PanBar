@@ -29,6 +29,7 @@ struct BackupBundle: Codable {
     var daily: [DailyValue]?
     var events: [AlertEvent]?
     var adjustments: [PositionAdjustment]? = nil
+    var sessions: [SessionReturn]? = nil
 
     static let currentSchemaVersion = 2
     static let legacyKey = "finnhub_api_key"
@@ -40,6 +41,7 @@ struct BackupBundle: Codable {
         func unique<T: Identifiable>(_ rows: [T]) -> Bool { Set(rows.map(\.id)).count == rows.count }
         let ids = Set((portfolios ?? []).map(\.id)).union([Portfolio.defaultID])
         guard schemaVersion == 1 || (portfolios != nil && trades != nil && daily != nil && events != nil),
+              unique(sessions ?? []), (sessions ?? []).allSatisfy({ $0.valid && ids.contains($0.portfolioID ?? Portfolio.defaultID) }),
               unique(holdings), unique(watchlist), unique(alerts), unique(portfolios ?? []),
               unique(trades ?? []), unique(daily ?? []), unique(events ?? []), unique(adjustments ?? []),
               (adjustments ?? []).allSatisfy({ ids.contains($0.account) && $0.symbol.isValid }),
@@ -88,7 +90,8 @@ struct BackupStore {
                 trades: try Journal.list(Trade.self, in: db),
                 daily: try Journal.list(DailyValue.self, in: db),
                 events: try Journal.list(AlertEvent.self, in: db),
-                adjustments: try Journal.list(PositionAdjustment.self, in: db))
+                adjustments: try Journal.list(PositionAdjustment.self, in: db),
+                sessions: try Journal.list(SessionReturn.self, in: db))
             try result.validate()
             return result
         }
@@ -160,7 +163,10 @@ struct BackupStore {
             let blocked = merge ? try conflicts(bundle, in: db) : []
             try add((bundle.adjustments ?? []).filter { !blocked.contains($0.id) })
             try add((bundle.trades ?? []).filter { !blocked.contains($0.holdingID) })
-            if blocked.isEmpty { try add(bundle.daily ?? []) }
+            if blocked.isEmpty {
+                try add(bundle.daily ?? [])
+                try add(bundle.sessions ?? [])
+            }
             try add(bundle.events ?? [])
             for h in bundle.holdings where !blocked.contains(h.id) {
                 if merge, try HoldingRecord.exists(db, key: h.id.uuidString) { continue }

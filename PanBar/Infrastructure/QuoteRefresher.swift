@@ -49,6 +49,8 @@ final class QuoteRefresher: ObservableObject {
     @Published private(set) var ruleStatuses: [UUID: RuleStatus] = [:]
     @Published private(set) var activityRevision = 0
     private var recorder = ActivityRecorder()
+    @Published private(set) var performanceRevision = 0
+    private var lastSessions: [String: SessionReturn] = [:]
     private var lastPersisted: [SymbolID: Quote] = [:]
     private var revision = 0
     private var refreshPending = false
@@ -122,6 +124,8 @@ final class QuoteRefresher: ObservableObject {
         lastError = nil
         alertEngine?.reset()
         recorder = ActivityRecorder()
+        lastSessions = [:]
+        performanceRevision &+= 1
         activityRevision &+= 1
         ruleStatuses = [:]
         portfolioDidChange()
@@ -281,8 +285,22 @@ final class QuoteRefresher: ObservableObject {
             indexLastUpdated = Date()
             if let data = try? JSONEncoder().encode(indexQuotes) {
                 UserDefaults.standard.set(data, forKey: Self.indexCacheKey)
+                do { try await recordSessions(snapshot) }
+                catch { storageError = error.localizedDescription }
             }
         }
+    }
+
+    private func recordSessions(_ snap: PortfolioSnapshot) async throws {
+        let records = SessionReturn.observations(snap, indices: indexQuotes, clock: clock)
+            .filter { lastSessions[$0.id] != $0 }
+        guard !records.isEmpty else { return }
+        let version = revision
+        try await portfolios.recordSessions(records)
+        guard version == revision else { return }
+        if lastSessions.count > 60 { lastSessions.removeAll() }
+        for item in records { lastSessions[item.id] = item }
+        performanceRevision &+= 1
     }
 
     /// Coalesce refreshes while preserving edits made during an in-flight request.
@@ -319,6 +337,8 @@ final class QuoteRefresher: ObservableObject {
                     guard revision == version else { return }
                 }
                 recorder = next
+                try await recordSessions(snap)
+                guard revision == version else { return }
                 if !events.isEmpty || !fired.isEmpty { activityRevision &+= 1 }
                 if !snap.freshSymbols.isEmpty {
                     lastUpdated = Date()
