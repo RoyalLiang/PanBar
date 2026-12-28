@@ -64,6 +64,7 @@ struct AnalysisPane: View {
         .onChange(of: refresher.privacyHidden) { _ in close() }
         .onChange(of: navigation.analysisTopic) { _ in reset() }
         .onChange(of: navigation.reviewSelection) { _ in reset() }
+        .onChange(of: refresher.snapshot.baseCurrency) { _ in reset() }
         .onChange(of: source) { _ in reset() }
         .onChange(of: categories) { _ in reset() }
         .onChange(of: cashCurrency) { _ in reset() }
@@ -160,6 +161,7 @@ struct AnalysisPane: View {
                 Button(L("review.clear")) {
                     prefs.clear()
                     reset()
+                    statusText = L("review.cleared")
                 }.disabled(prefs.preset == nil && prefs.mark(.live) == nil && prefs.mark(.statement) == nil)
             }
             if let statusText { Text(statusText).font(.caption) }

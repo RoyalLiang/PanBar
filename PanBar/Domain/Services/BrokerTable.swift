@@ -124,6 +124,12 @@ struct BrokerTable: Identifiable, Sendable {
             }
             guard let kind = Self.action(read(.action)), let raw = Self.number(read(.amount)) else { throw failure }
             var day = read(.date).replacingOccurrences(of: "/", with: "-")
+            let parts = day.split(separator: "-", omittingEmptySubsequences: false)
+            if parts.count == 3, parts[0].count == 4, (1...2).contains(parts[1].count),
+               (1...2).contains(parts[2].count), day.allSatisfy({ $0.isNumber || $0 == "-" }),
+               let m = Int(parts[1]), let d = Int(parts[2]) {
+                day = String(parts[0]) + String(format: "-%02d-%02d", m, d)
+            }
             if day.utf8.count == 8 && day.allSatisfy(\.isNumber) {
                 day = "\(day.prefix(4))-\(day.dropFirst(4).prefix(2))-\(day.suffix(2))"
             }

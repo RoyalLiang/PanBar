@@ -22,7 +22,7 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Review your portfolio
 
-This branch contains the 1.5 source. The published 1.0.0-rc.1 DMG has local models only and predates the new review tools. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+This branch contains the 2.0 source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
 
 1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
 2. Open **Settings → Performance** to compare linked returns, benchmark spreads and drawdown across two consecutive windows of recorded closes. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
@@ -30,7 +30,8 @@ This branch contains the 1.5 source. The published 1.0.0-rc.1 DMG has local mode
 4. Arrange menu bar widgets and save layouts in ticker settings. **Device sync** lets two Macs share data manually through a trusted folder. Inspect changes before merging. Copies are plain text.
 5. In **Performance**, inspect the close calendar and missing benchmark days. Pick **Last week** or **Last month** to review actual observations. Calendar comparisons require two complete periods.
 6. Enable **Portfolio alerts** for position weight, industry weight or ending drawdown. Use the pencil on an event or **Add note** in a report to keep evidence and plan a follow-up. Review notes stay on this Mac and are excluded from portfolio backups.
-7. In **Portfolios → Cash reconciliation**, choose one currency and record closing cash, total equity and settlements. Save a sample CSV to see the [statement format](docs/STATEMENTS.md). Review the preview before importing. Statement entries are separate from holdings and trades. Cash must match at every checkpoint before period returns appear. Money weighting uses actual days and a single sign change. Time weighting requires an equity observation on every net flow day. Both use end-of-day flows without annualization. Backups and device copies include plain-text statements and require 1.5 or later to read.
+7. In **Portfolios → Cash reconciliation**, choose one currency and record closing cash, total equity and settlements. Save a sample CSV to see the [statement format](docs/STATEMENTS.md). Review the preview before importing. Statement entries are separate from holdings and trades. Cash must match at every checkpoint before period returns appear. Money weighting uses actual days and a single sign change. Time weighting requires an equity observation on every net flow day. Both use end-of-day flows without annualization. Backups and device copies include plain-text statements and require 2.0 or later to read the new version 4 format.
+8. **Broker file** maps common English and Chinese columns in UTF-8 CSV, TSV and semicolon files. Review settlement dates, references, currency and amounts. Choose gross only for amounts before fees and taxes. In **Assets**, use the pie icon on each balance to classify stocks, ETFs, funds and bonds. Enter historical rates on foreign balances and external flows. Pair FX legs by reference and date. **Allocation changes** compares weights saved on this Mac. See the [worked example in Chinese](docs/INVESTING.md).
 
 ## Features
 
@@ -48,7 +49,7 @@ Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup befor
 
 ```bash
 brew install xcodegen
-git clone --branch feature/panbar-1.5 https://github.com/RoyalLiang/PanBar.git
+git clone --branch feature/panbar-2.0 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # build & launch
 ```

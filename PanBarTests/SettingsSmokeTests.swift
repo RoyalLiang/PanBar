@@ -1,0 +1,49 @@
+#if canImport(AppKit) && !SWIFT_PACKAGE
+import AppKit
+import SwiftUI
+import XCTest
+@testable import PanBar
+
+final class SettingsSmokeTests: XCTestCase {
+    /// Mount the actual SwiftUI forms with temporary storage and an idle
+    /// refresher. No remote credentials or provider requests are needed.
+    @MainActor func testInvestmentScreensMountWithMigratedStorage() async throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let deps = try DependencyContainer(databasePath: dir.appendingPathComponent("smoke.sqlite").path)
+        let nav = SettingsNavigation()
+        let account = try XCTUnwrap(deps.portfolios.accounts().first)
+        let ledger = CashLedger(account: account.id, currency: account.baseCurrency)
+        let csv = Data(CashImport.example(account.baseCurrency).utf8)
+        let table = try BrokerTable(csv)
+        let preview = try table.preview(table.suggested, ledger: ledger)
+        try await deps.portfolios.saveLedger(preview.result, replacing: ledger)
+        nav.analysisTopic = .allocation
+        let windows = [
+            AnyView(AssetsPane()), AnyView(AnalysisPane()), AnyView(AccountsPane()),
+            AnyView(PerformancePane()), AnyView(RiskPane()), AnyView(NotesPane()),
+            AnyView(CashLedgerSheet(account: account, currency: account.baseCurrency)),
+            AnyView(
+                BrokerMappingView(table: table, ledger: ledger, account: account.name, mapping: table.suggested) {
+                    _ in
+                }),
+            AnyView(CashPreview(item: preview, account: account.name) {}),
+            AnyView(
+                StatementDetailEditor(
+                    line: try XCTUnwrap(preview.result.lines.first),
+                    ledger: preview.result, base: account.baseCurrency
+                ) { _ in }),
+        ]
+        for form in windows {
+            let view = NSHostingView(
+                rootView: form.environmentObject(deps.refresher)
+                    .environmentObject(nav).environment(\.container, deps).frame(width: 720, height: 640))
+            view.frame = NSRect(x: 0, y: 0, width: 720, height: 640)
+            view.layoutSubtreeIfNeeded()
+            XCTAssertGreaterThan(view.fittingSize.height, 0)
+        }
+        XCTAssertEqual(try deps.portfolios.list(CashLedger.self), [preview.result])
+    }
+}
+#endif

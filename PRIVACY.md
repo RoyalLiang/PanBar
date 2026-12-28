@@ -10,6 +10,8 @@ JSON 备份是明文，包含组合、交易、收盘数据及修订记录、组
 
 收盘缺报原因和复盘笔记保存在本机。笔记包括写下判断时的指标、来源、复查时间和结果，不会放进组合 JSON、设备副本或 AI 请求。替换组合数据会保留笔记。请在「复盘笔记」勾选所有组合，按需单独删除。系统级备份仍可能包含数据库。
 
+2.0 的券商文件在本机解析。文件未选列和原始文件不会写入备份。明文 JSON 和设备副本包含导入后的资金记录、持仓类别、日末分类市值、历史汇率、换汇编号。2.0 的分析偏好和占比对照按组合保存在本机 UserDefaults，包含组合标识、分析参数、日期、各类权重与最大标的占比。在「AI 分析」按组合清除。模型可见勾选的类别、来源、占比和百分点变化，不能访问原始文件。
+
 ## AI 分析与设备同步
 
 - 点击「准备分析数据」只读取本机记录。默认使用 Apple 设备端模型或本机 127.0.0.1 端口 11434 的 Ollama。模型不可用时不会自动切换到远端。第三方本机服务的日志和网络行为由该服务控制。
@@ -33,6 +35,8 @@ PanBar stores portfolios, trades, valuations, alerts, history, preferences and c
 Finnhub keys use macOS Keychain. During migration, PanBar preserves an existing Keychain value or verifies a new write before removing the old database entry. If access fails, the legacy key can remain in SQLite. Older exports may contain credentials. Current plain-text JSON backups omit the key and ignore imported keys. CSV files and the latest automatic before-import.json snapshot beside the database are also plain text.
 
 Close diagnostics and review notes stay on this Mac. Notes include evidence, follow-up dates and outcomes. Portfolio backups, device copies and AI requests exclude them. Replacing portfolios preserves notes. Choose all portfolios under Review notes to delete individual entries. System backups can still contain the local database. Portfolio JSON backups and device copies include close corrections, portfolio alert rules and their event histories, and plain-text statement references, cash amounts and equity.
+
+Broker files are parsed locally. Backups and manual device copies contain imported records, FX references, historical rates and classifications. Raw files and unmapped columns are excluded. Portfolio presets and weight comparisons use local UserDefaults, including portfolio IDs, options, dates, class weights and largest position weight. Clear them per portfolio in AI analysis. Selected categories, sources, percentages and percentage point changes can be included in prompts.
 
 AI previews are prepared locally. The default options are Apple’s on-device model and Ollama on 127.0.0.1 port 11434. There is no automatic fallback to a remote provider. Use a trusted local server, which controls its own logs and network behavior.
 

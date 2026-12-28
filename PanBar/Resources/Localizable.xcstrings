@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "review.cleared" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preferences and both comparisons for this portfolio have been cleared." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本组合的偏好和两种对照已清除。" } }
+      }
+    },
     "broker.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Broker file" } },

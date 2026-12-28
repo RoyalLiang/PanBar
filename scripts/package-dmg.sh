@@ -43,6 +43,9 @@ if [[ "${REQUIRE_NOTARIZATION:-0}" == 1 ]]; then
     xcrun stapler validate "$bundle"
     spctl --assess --type execute --verbose=2 "$bundle"
 fi
+if [[ "${GITHUB_ACTIONS:-}" == true ]]; then
+    bash scripts/smoke-package.sh "$bundle" "$temp"
+fi
 hdiutil detach "$mount"
 attached=0
 mv "$temp/PanBar.dmg" "$image"

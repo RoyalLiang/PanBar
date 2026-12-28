@@ -31,7 +31,7 @@ enum AssetClass: String, Codable, Sendable, CaseIterable, Identifiable {
 struct HistoricRate: Codable, Equatable, Sendable {
     let base: Currency
     let value: Decimal
-    var valid: Bool { value > 0 && value <= 100_000 && !value.isNaN }
+    var valid: Bool { !value.isNaN && value >= Decimal(string: "0.00000001")! && value <= 100_000 }
 }
 
 extension CashLine {

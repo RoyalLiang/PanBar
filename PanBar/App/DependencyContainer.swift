@@ -28,8 +28,8 @@ final class DependencyContainer {
     let dataSourcePrefs: DataSourcePreferences
     let appearancePrefs: AppearancePreferences
 
-    init() throws {
-        let dbPath = try Database.defaultPath()
+    init(databasePath: String? = nil) throws {
+        let dbPath = try databasePath ?? Database.defaultPath()
         let database = try Database(path: dbPath)
         self.database = database
         self.holdingsRepo = HoldingsRepository(dbPool: database.dbPool)

@@ -155,7 +155,13 @@ struct CashLedgerSheet: View {
                     defer { if access { url.stopAccessingSecurityScopedResource() } }
                     let file = try FileHandle(forReadingFrom: url)
                     defer { try? file.close() }
+                    let size = try file.seekToEnd()
+                    guard size <= UInt64(CashImport.limit) else { throw CashFailure.tooLarge }
+                    try file.seek(toOffset: 0)
                     let bytes = try file.read(upToCount: CashImport.limit + 1) ?? Data()
+                    guard UInt64(bytes.count) == size, try file.seekToEnd() == size else {
+                        throw StoreError.changed
+                    }
                     if mapping { return (try BrokerTable(bytes), nil) }
                     return (nil, try CashImport.parse(bytes, ledger: ledger))
                 }.value
