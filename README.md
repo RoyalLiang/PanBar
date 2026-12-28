@@ -32,7 +32,7 @@
 
 ## 安装与验证
 
-需要 macOS 13 或更高版本。[发布页](https://github.com/RoyalLiang/PanBar/releases)有安装包时，可下载对应的 DMG 并将应用拖入 Applications。也可安装 Xcode 后从源码构建。
+支持 macOS 13 及以上的 Apple 芯片和 Intel Mac。升级前请导出 JSON 备份。从[发布页](https://github.com/RoyalLiang/PanBar/releases)下载 DMG，[核对 SHA-256](docs/RELEASING.md#3-安装与核验) 后打开，将 PanBar.app 拖入 Applications。标为预发布版的测试包使用临时签名，未经 Apple 公证，macOS 可能阻止打开。也可以用 Xcode 从源码构建。
 
 ```bash
 brew install xcodegen

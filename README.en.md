@@ -32,7 +32,7 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Install and verify
 
-Requires macOS 13 or later. If a DMG is available from [Releases](https://github.com/RoyalLiang/PanBar/releases), open it and drag the app to Applications. To build locally, install Xcode and run the following commands.
+Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup before upgrading. Download the DMG from [Releases](https://github.com/RoyalLiang/PanBar/releases), check its SHA-256 against the published checksum, then open it and drag PanBar.app to Applications. Prereleases are ad hoc signed and have not been notarized by Apple. macOS may block them. To build locally, install Xcode and run the following commands.
 
 ```bash
 brew install xcodegen

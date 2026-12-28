@@ -694,14 +694,14 @@
     },
     "update.uptodate.title" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Already up to date" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已是最新版本" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No newer stable release" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无更新的正式版" } }
       }
     },
     "update.uptodate.body" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "You're on PanBar %@, the latest available." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前 PanBar %@ 已经是最新版。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "You're running PanBar %@. Updates are checked against stable releases." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前版本为 PanBar %@。更新检查仅查询正式版。" } }
       }
     },
     "update.error.title" : {

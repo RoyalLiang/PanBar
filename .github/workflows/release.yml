@@ -70,8 +70,7 @@ jobs:
       - name: Generate project
         run: |
           xcodebuild -version
-          command -v xcodegen || brew install xcodegen
-          xcodegen generate
+          scripts/generate-project-ci.sh
 
       - name: Test the macOS application
         run: |

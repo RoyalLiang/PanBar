@@ -18,6 +18,7 @@ cleanup() {
     rm -rf "$temp"
 }
 trap cleanup EXIT
+trap 'echo "::error::DMG verification failed at line $LINENO" >&2' ERR
 
 mkdir "$temp/staging" "$mount"
 ditto "$app" "$temp/staging/PanBar.app"
@@ -33,6 +34,7 @@ cmp LICENSE "$bundle/Contents/Resources/LICENSE"
 [[ -x "$bundle/Contents/MacOS/PanBar" ]]
 [[ "$(plutil -extract CFBundleIdentifier raw "$bundle/Contents/Info.plist")" == app.panbar.PanBar ]]
 [[ "$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")" == "$version" ]]
+[[ "$(plutil -extract PanBarReleaseTag raw "$bundle/Contents/Info.plist")" == "${TAG:-$version}" ]]
 codesign --verify --deep --strict --verbose=2 "$bundle"
 archs=$(lipo -archs "$bundle/Contents/MacOS/PanBar")
 echo "Architectures $archs"

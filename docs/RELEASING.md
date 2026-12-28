@@ -1,10 +1,10 @@
 # 发布流程 Release Guide
 
-> PanBar 走开源 + 公证签名分发路线。本文档覆盖从打 tag 到用户能装上为止的全部步骤。
+> 正式版必须使用 Developer ID 签名并完成 Apple 公证。测试版使用临时签名，发布时必须标明未经公证，macOS 可能阻止打开。
 
 ---
 
-## 0. 一次性准备
+## 0. 正式版的一次性准备
 
 ### 0.1 Apple Developer 账号
 
@@ -56,7 +56,7 @@ AppVersion.repository 指向 RoyalLiang/PanBar。正式版启动时和手动检�
 
 ```bash
 # 1) 更新版本号(MARKETING_VERSION 在 Makefile 里通过 VERSION 传入)
-VERSION=0.2.0
+VERSION=0.4.0
 
 # 2) Release 构建
 make release-build VERSION=$VERSION
@@ -76,29 +76,28 @@ make zip VERSION=$VERSION
 
 如需手动发布，可将 build 下的 DMG 和 ZIP 上传到对应版本的 GitHub Release。已启用以下 tag 工作流时，让工作流创建 Release 即可。
 
-## 2. 自动发布(推荐)
+## 2. 在 GitHub Actions 发布
 
-把代码 push 到 `main`,然后:
+推送到 `release/X.Y.Z` 分支会运行测试，制作 `X.Y.Z-rc.1` 测试包并将其作为构建产物保存。分支推送不会创建 GitHub Release。
+
+在 Actions → Release → Run workflow 选择已验证的分支，填写尚未使用的版本号。也可从该提交推送同名标签触发发布。每个版本只选一种方式。
+
+| 版本格式 | 示例 | 发布行为 |
+|---|---|---|
+| `X.Y.Z-rc.N` | `0.4.0-rc.1` | 临时签名，在 GitHub 标为预发布版，不作为最新正式版推送 |
+| `X.Y.Z` | `0.4.0` | Developer ID 签名并公证，缺少任一凭据时停止 |
+
+工作流先在 macOS 运行测试，再构建 Apple 芯片和 Intel 通用应用。打包后只读挂载 DMG，检查安装目录、应用标识、版本、架构、许可证和签名。正式版还会检查公证票据和 Gatekeeper。最后核对 SHA-256 并发布 DMG、ZIP 和 `SHA256SUMS`。
+
+## 3. 安装与核验
+
+升级前先导出 JSON 备份。下载同一版本的 DMG 和 `SHA256SUMS`，在下载目录执行以下命令，替换成实际版本号。
 
 ```bash
-git tag 0.2.0
-git push origin 0.2.0
+grep '  PanBar-0.4.0-rc.1.dmg$' SHA256SUMS | shasum -a 256 -c -
 ```
 
-GitHub Actions `.github/workflows/release.yml` 会自动:
-1. 构建 Release
-2. 用 secrets 里的证书签名
-3. 公证 + staple
-4. 打 DMG + ZIP
-5. 创建 GitHub Release 并上传产物
-
-## 3. 用户安装路径
-
-- DMG:用户双击挂载 → 拖 PanBar.app 到 Applications
-- 第一次启动 macOS 可能提示"无法打开",右键 → 打开 → 信任(只需一次)
-- 公证后通常没这一步
-
----
+校验通过后，打开 DMG 并将 PanBar.app 拖入 Applications。未公证的测试版可能被 macOS 拦截。仅在信任下载来源且已核对校验值时安装。
 
 ## 4. 常见问题
 

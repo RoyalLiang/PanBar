@@ -38,8 +38,11 @@ final class Updater: NSObject, ObservableObject {
                 Task { @MainActor [weak self] in self?.isChecking = false }
             }
             do {
-                let release = try await self.fetchLatestRelease()
-                self.handleResult(release: release, silent: silent)
+                if let release = try await self.fetchLatestRelease() {
+                    self.handleResult(release: release, silent: silent)
+                } else if !silent {
+                    self.showAlreadyLatest()
+                }
             } catch {
                 Log.app.warning("update check failed: \(String(describing: error), privacy: .private)")
                 if !silent {
@@ -60,13 +63,17 @@ final class Updater: NSObject, ObservableObject {
         }
     }
 
-    private func fetchLatestRelease() async throws -> GitHubRelease {
+    private func fetchLatestRelease() async throws -> GitHubRelease? {
         let url = URL(string: "https://api.github.com/repos/\(AppVersion.repository)/releases/latest")!
         var req = URLRequest(url: url)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         // 加 timeout,避免用户网络挂时一直转圈
         req.timeoutInterval = 10
         let (data, response) = try await NetworkConfig.sharedSession.data(for: req)
+        // GitHub has no /latest entry until the first non-prerelease is published.
+        if (response as? HTTPURLResponse)?.statusCode == 404, AppVersion.releaseTag != AppVersion.short {
+            return nil
+        }
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw NSError(domain: "Updater", code: code, userInfo: [
@@ -84,11 +91,11 @@ final class Updater: NSObject, ObservableObject {
         if comparison > 0 || (comparison == 0 && AppVersion.releaseTag == current) {
             // 已是最新或更新(开发版可能比 release 高),静默检查不打扰
             if !silent {
-                showAlreadyLatest(current: current)
+                showAlreadyLatest()
             }
             return
         }
-        showUpdateAvailable(current: current, latest: latest, release: release)
+        showUpdateAvailable(current: AppVersion.releaseTag, latest: latest, release: release)
     }
 
     @MainActor
@@ -114,10 +121,10 @@ final class Updater: NSObject, ObservableObject {
     }
 
     @MainActor
-    private func showAlreadyLatest(current: String) {
+    private func showAlreadyLatest() {
         let alert = NSAlert()
         alert.messageText = L("update.uptodate.title", comment: "")
-        alert.informativeText = String(format: L("update.uptodate.body", comment: ""), current)
+        alert.informativeText = String(format: L("update.uptodate.body", comment: ""), AppVersion.releaseTag)
         alert.alertStyle = .informational
         alert.addButton(withTitle: L("action.ok", comment: ""))
         alert.runModal()
