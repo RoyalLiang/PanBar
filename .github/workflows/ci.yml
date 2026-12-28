@@ -29,7 +29,7 @@ jobs:
         run: xcodegen generate
       - name: Build & Test
         run: |
-          xcodebuild \
+          scripts/xcode-ci.sh \
             -project PanBar.xcodeproj \
             -scheme PanBar \
             -configuration Debug \

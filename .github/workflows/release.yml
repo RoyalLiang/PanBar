@@ -15,18 +15,14 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Test and package macOS app
-    runs-on: macos-latest
-    timeout-minutes: 45
+  plan:
+    name: Check release channel and signing requirements
+    runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.ver.outputs.tag }}
+      version: ${{ steps.ver.outputs.version }}
       stable: ${{ steps.ver.outputs.stable }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
       - name: Resolve version and signing mode
         id: ver
         env:
@@ -61,25 +57,35 @@ jobs:
             echo "::notice::Apple distribution credentials are configured."
           fi
 
+  build:
+    name: Test and package macOS app
+    needs: plan
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
       - name: Generate project
         run: |
           xcodebuild -version
-          brew install xcodegen
+          command -v xcodegen || brew install xcodegen
           xcodegen generate
 
       - name: Test the macOS application
         run: |
-          xcodebuild -project PanBar.xcodeproj -scheme PanBar -configuration Debug \
+          scripts/xcode-ci.sh -project PanBar.xcodeproj -scheme PanBar -configuration Debug \
             -destination 'platform=macOS' -derivedDataPath build/dd \
             CODE_SIGNING_ALLOWED=NO test
 
       - name: Build an ad hoc release candidate
-        if: steps.ver.outputs.stable == 'false'
+        if: needs.plan.outputs.stable == 'false'
         env:
-          TAG: ${{ steps.ver.outputs.tag }}
-          VERSION: ${{ steps.ver.outputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          xcodebuild -project PanBar.xcodeproj -scheme PanBar -configuration Release \
+          scripts/xcode-ci.sh -project PanBar.xcodeproj -scheme PanBar -configuration Release \
             -destination 'generic/platform=macOS' -derivedDataPath build/dd \
             MARKETING_VERSION="$VERSION" PANBAR_RELEASE_TAG="$TAG" CURRENT_PROJECT_VERSION="$(date +%s)" \
             ONLY_ACTIVE_ARCH=NO ARCHS='arm64 x86_64' CODE_SIGNING_ALLOWED=NO build
@@ -89,7 +95,7 @@ jobs:
             --entitlements PanBar/Resources/PanBar.entitlements build/Release/PanBar.app
 
       - name: Import signing certificate
-        if: steps.ver.outputs.stable == 'true'
+        if: needs.plan.outputs.stable == 'true'
         env:
           CERT_P12_BASE64: ${{ secrets.MAC_DEVELOPER_ID_P12_BASE64 }}
           CERT_PASSWORD: ${{ secrets.MAC_DEVELOPER_ID_P12_PASSWORD }}
@@ -114,9 +120,9 @@ jobs:
           security find-identity -v -p codesigning "$KEYCHAIN_PATH"
 
       - name: Archive & export
-        if: steps.ver.outputs.stable == 'true'
+        if: needs.plan.outputs.stable == 'true'
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           mkdir -p build/Release
@@ -141,12 +147,12 @@ jobs:
             -exportPath build/Release
 
       - name: Notarize & staple
-        if: steps.ver.outputs.stable == 'true'
+        if: needs.plan.outputs.stable == 'true'
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
           cd build/Release
           ditto -c -k --keepParent --sequesterRsrc PanBar.app "$RUNNER_TEMP/PanBar-notary.zip"
@@ -161,9 +167,9 @@ jobs:
 
       - name: Package and verify the DMG
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
-          TAG: ${{ steps.ver.outputs.tag }}
-          REQUIRE_NOTARIZATION: ${{ steps.ver.outputs.stable == 'true' && '1' || '0' }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          REQUIRE_NOTARIZATION: ${{ needs.plan.outputs.stable == 'true' && '1' || '0' }}
         run: |
           scripts/package-dmg.sh "$VERSION" build/Release/PanBar.app "build/PanBar-$TAG.dmg"
           cd build
@@ -173,7 +179,7 @@ jobs:
       - name: Upload verified artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PanBar-${{ steps.ver.outputs.tag }}
+          name: PanBar-${{ needs.plan.outputs.tag }}
           if-no-files-found: error
           path: |
             build/PanBar-*.dmg
@@ -182,20 +188,20 @@ jobs:
 
   publish:
     if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
-    needs: build
+    needs: [plan, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: PanBar-${{ needs.build.outputs.tag }}
+          name: PanBar-${{ needs.plan.outputs.tag }}
       - name: Publish verified packages to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ needs.build.outputs.tag }}
-          STABLE: ${{ needs.build.outputs.stable }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          STABLE: ${{ needs.plan.outputs.stable }}
         run: |
           set -euo pipefail
           sha256sum --check SHA256SUMS
