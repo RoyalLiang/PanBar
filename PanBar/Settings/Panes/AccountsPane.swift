@@ -236,6 +236,8 @@ private struct TradeEditor: View {
     @State private var quantity = ""
     @State private var price = ""
     @State private var fee = "0"
+    @State private var executed = Date()
+    @State private var preSplit = ""
     @State private var errorMessage: String?
 
     private var candidates: [Holding] { holdings.filter { $0.account == account } }
@@ -245,6 +247,7 @@ private struct TradeEditor: View {
             Picker(L("portfolio.account"), selection: $account) {
                 ForEach(accounts) { Text($0.name).tag($0.id) }
             }.onChange(of: account) { _ in selection = nil }
+            DatePicker(L("trade.executionDate"), selection: $executed, in: ...Date())
             Picker(L("trade.kind"), selection: $kind) {
                 ForEach(Trade.Kind.allCases, id: \.self) { Text(L("trade." + $0.rawValue)).tag($0) }
             }.onChange(of: kind) { next in
@@ -264,6 +267,9 @@ private struct TradeEditor: View {
             }
             if kind != .dividend {
                 TextField(kind == .split ? L("trade.ratio") : L("col.qty"), text: $quantity)
+            }
+            if kind == .split {
+                TextField(L("day.previousClose"), text: $preSplit)
             }
             if kind != .split {
                 TextField(kind == .dividend ? L("trade.gross") : L("trade.price"), text: $price)
@@ -292,9 +298,14 @@ private struct TradeEditor: View {
             errorMessage = L("store.invalid")
             return
         }
-        let trade = Trade(date: Date(), account: account, holdingID: holding.id, symbol: holding.symbol,
+        var trade = Trade(date: executed, account: account, holdingID: holding.id, symbol: holding.symbol,
                           kind: kind, quantity: qty, price: amount, fee: fees)
+        if kind == .split, !preSplit.isEmpty {
+            guard let prior = MarketNumber.parse(preSplit), prior > 0 else { errorMessage = L("store.invalid"); return }
+            trade.splitPreviousClose = prior
+        }
         do { try save(trade, holding); dismiss() }
+        catch Trade.Validation.outOfOrder { errorMessage = L("trade.outOfOrder") }
         catch Trade.Validation.insufficientShares { errorMessage = L("trade.insufficient") }
         catch Trade.Validation.invalid { errorMessage = L("store.invalid") }
         catch { errorMessage = error.localizedDescription }

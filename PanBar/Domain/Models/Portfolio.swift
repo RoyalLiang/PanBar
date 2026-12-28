@@ -45,8 +45,11 @@ struct Trade: Identifiable, Equatable, Codable, Sendable {
     let price: Decimal
     let fee: Decimal
     var realized: Decimal = 0
+    var quantityBefore: Decimal?
+    var recordedAt: Date?
+    var splitPreviousClose: Decimal?
 
-    enum Validation: Error { case invalid, insufficientShares }
+    enum Validation: Error { case invalid, insufficientShares, outOfOrder }
 
     /// Apply in posting order, using average cost. A split uses a ratio,
     /// a dividend uses the total gross cash amount in the native currency.

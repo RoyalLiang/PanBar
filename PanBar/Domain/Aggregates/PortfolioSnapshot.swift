@@ -42,6 +42,7 @@ struct PortfolioSnapshot: Equatable, Sendable {
     var watchlist: [WatchItem] = []
     var portfolioID: UUID?
     var portfolioName: String?
+    var attribution = DayAttribution()
 
     var hasCompleteValuation: Bool {
         missingCurrencies.isEmpty && positions.allSatisfy { $0.quote != nil }

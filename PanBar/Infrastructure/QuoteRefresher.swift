@@ -294,13 +294,9 @@ final class QuoteRefresher: ObservableObject {
         do {
             let version = revision
             let network = fetch && !offline && !sleeping
-            var snap = try await service.computeSnapshot(cached: quotes, fetch: network, openMarkets: openMarkets)
+            let snap = try await service.computeSnapshot(cached: quotes, fetch: network, openMarkets: openMarkets,
+                                                        retainingFresh: fetch ? [] : snapshot.freshSymbols)
             guard !Task.isCancelled, !refreshPending, version == revision else { return }
-            if !fetch {
-                // An FX-only recalculation must not fire rules or discard prior provenance.
-                snap.freshSymbols = snapshot.freshSymbols.intersection(snap.allQuotes.keys)
-                snap.cachedSymbols.subtract(snap.freshSymbols)
-            }
             publish(snap)
             if network {
                 if !snap.freshSymbols.isEmpty {

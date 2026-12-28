@@ -4,13 +4,14 @@ import Combine
 @MainActor
 final class PopoverViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case holdings, watchlist, indices, alerts
+        case holdings, watchlist, indices, alerts, review
         var id: String { rawValue }
         var title: String {
             switch self {
             case .holdings:  return L("tab.holdings", comment: "")
             case .watchlist: return L("tab.watchlist", comment: "")
             case .indices:   return L("tab.indices", comment: "")
+            case .review:    return L("day.review")
             case .alerts:    return L("tab.alerts", comment: "")
             }
         }

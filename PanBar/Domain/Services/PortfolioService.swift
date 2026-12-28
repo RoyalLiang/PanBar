@@ -6,9 +6,19 @@ struct PortfolioInputs: Sendable {
     var alertSymbols: Set<SymbolID>
     var baseCurrency: Currency
     var portfolio: Portfolio? = nil
+    var trades: [Trade] = []
+    var adjustments: [PositionAdjustment] = []
+
+    func currentSession(at now: Date, clock: MarketClock) -> Self {
+        var result = self
+        let markets = Set(trades.map(\.symbol.market))
+        let starts = Dictionary(uniqueKeysWithValues: markets.map { ($0, clock.sessionDay($0, at: now)) })
+        result.trades = trades.filter { MarketClock.dateString($0.date, tz: $0.symbol.market.timeZone) >= (starts[$0.symbol.market] ?? "") }
+        return result
+    }
 
     var symbols: Set<SymbolID> {
-        Set(holdings.map(\.symbol)).union(watchlist.map(\.symbol)).union(alertSymbols)
+        Set(holdings.map(\.symbol)).union(watchlist.map(\.symbol)).union(alertSymbols).union(trades.map(\.symbol))
     }
 }
 
@@ -31,7 +41,7 @@ actor PortfolioService {
     }
 
     func localSnapshot(cached: [SymbolID: Quote], openMarkets: Set<Market>) async throws -> PortfolioSnapshot {
-        let input = try store.loadPortfolio()
+        let input = try store.loadPortfolio().currentSession(at: Date(), clock: clock)
         var prices = cached
         if !input.symbols.isSubset(of: cached.keys) {
             prices.merge(store.savedQuotes()) { current, disk in current.timestamp >= disk.timestamp ? current : disk }
@@ -41,20 +51,21 @@ actor PortfolioService {
     }
 
     func computeSnapshot(cached: [SymbolID: Quote], fetch: Bool = true,
-                         openMarkets: Set<Market>? = nil) async throws -> PortfolioSnapshot {
-        let input = try store.loadPortfolio()
+                         openMarkets: Set<Market>? = nil, retainingFresh: Set<SymbolID> = []) async throws -> PortfolioSnapshot {
+        let input = try store.loadPortfolio().currentSession(at: Date(), clock: clock)
         var updates: [SymbolID: Quote] = [:]
         if fetch && !input.symbols.isEmpty {
             updates = (try? await provider.fetch(Array(input.symbols))) ?? [:]
         }
         try Task.checkCancellation()
         return Self.assemble(input, updates: updates, cached: cached, converter: await fx.currentConverter(),
-                             openMarkets: openMarkets, clock: clock)
+                             openMarkets: openMarkets, clock: clock, retainingFresh: retainingFresh)
     }
 
     static func assemble(_ input: PortfolioInputs, updates: [SymbolID: Quote], cached: [SymbolID: Quote],
                          converter: CurrencyConverter, now: Date = Date(),
-                         openMarkets: Set<Market>? = nil, clock: MarketClock = MarketClock()) -> PortfolioSnapshot {
+                         openMarkets: Set<Market>? = nil, clock: MarketClock = MarketClock(),
+                         retainingFresh: Set<SymbolID> = []) -> PortfolioSnapshot {
         let requested = input.symbols
         let valid = updates.filter { requested.contains($0.key) && $0.key == $0.value.symbol && $0.value.isValid }
         let merged = cached.filter { requested.contains($0.key) }.merging(valid) { old, new in
@@ -65,6 +76,7 @@ actor PortfolioService {
         result.freshSymbols = Set(valid.compactMap { key, quote in
             result.allQuotes[key] == quote ? key : nil
         })
+        result.freshSymbols.formUnion(retainingFresh.intersection(result.allQuotes.keys))
         result.cachedSymbols = Set(result.allQuotes.keys).subtracting(result.freshSymbols)
         let open = openMarkets ?? Set(Market.allCases.filter { clock.status($0, at: now) == .open })
         let closes = Dictionary(uniqueKeysWithValues: Set(requested.map(\.market)).subtracting(open).map {
@@ -77,6 +89,7 @@ actor PortfolioService {
         result.watchlist = input.watchlist
         result.portfolioID = input.portfolio?.id
         result.portfolioName = input.portfolio?.name
+        result.attribution = DayAttribution.calculate(input: input, snapshot: result, converter: converter, clock: clock)
         return result
     }
 

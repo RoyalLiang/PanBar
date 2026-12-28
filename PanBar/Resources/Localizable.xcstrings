@@ -1,6 +1,132 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "day.review" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复盘" } }
+      }
+    },
+    "day.breakdown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "See details" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看计算明细" } }
+      }
+    },
+    "day.earnings" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Session P&L" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易日盈亏" } }
+      }
+    },
+    "day.previousClose" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unadjusted prior close (optional)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拆股前昨收价（可选）" } }
+      }
+    },
+    "day.noQuote" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current session quote unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺少对应交易日的有效报价" } }
+      }
+    },
+    "day.noHistory" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check position adjustments or trade dates" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓调整或成交日期需要核对" } }
+      }
+    },
+    "day.noSplit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Missing or conflicting pre-split close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺少或存在不同的拆股前昨收价" } }
+      }
+    },
+    "day.noFX" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "FX missing or stale. Native amounts only" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "汇率缺失或过期，仅展示原币" } }
+      }
+    },
+    "day.explain" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Each market uses its latest session at current FX. End value less opening value plus sales and dividends minus purchases and fees. Manual starting lots are opening balances." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按各市场最近交易日计算，按当前汇率折算。期末市值减期初市值，再加卖出和分红，减买入和费用。手工录入的初始持仓视为期初余额。" } }
+      }
+    },
+    "day.opening" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Opening value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "期初市值" } }
+      }
+    },
+    "day.ending" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closing value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "期末市值" } }
+      }
+    },
+    "day.buys" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Purchases" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买入支出" } }
+      }
+    },
+    "day.sells" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sale proceeds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖出所得" } }
+      }
+    },
+    "day.dividends" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dividends" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分红" } }
+      }
+    },
+    "day.fees" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fees" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易费用" } }
+      }
+    },
+    "day.top" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Largest contributors by magnitude" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主要贡献（按金额绝对值）" } }
+      }
+    },
+    "day.more" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Other positions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "其他持仓" } }
+      }
+    },
+    "day.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No positions or trades this session" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本交易日暂无持仓或交易" } }
+      }
+    },
+    "day.several" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Market session dates differ. See the dates below." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "各市场交易日不同，请核对明细中的日期。" } }
+      }
+    },
+    "trade.executionDate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Execution time" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交时间" } }
+      }
+    },
+    "trade.outOfOrder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Record trades in chronological order and avoid future dates." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同一持仓请按成交顺序记账，时间不能晚于现在。" } }
+      }
+    },
     "backup.conflicts" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld conflicting symbols (%@). Merge keeps local positions and trades and skips conflicting records and incoming valuations. Replace uses the entire backup." } },

@@ -28,6 +28,7 @@ struct BackupBundle: Codable {
     var trades: [Trade]?
     var daily: [DailyValue]?
     var events: [AlertEvent]?
+    var adjustments: [PositionAdjustment]? = nil
 
     static let currentSchemaVersion = 2
     static let legacyKey = "finnhub_api_key"
@@ -40,7 +41,8 @@ struct BackupBundle: Codable {
         let ids = Set((portfolios ?? []).map(\.id)).union([Portfolio.defaultID])
         guard schemaVersion == 1 || (portfolios != nil && trades != nil && daily != nil && events != nil),
               unique(holdings), unique(watchlist), unique(alerts), unique(portfolios ?? []),
-              unique(trades ?? []), unique(daily ?? []), unique(events ?? []),
+              unique(trades ?? []), unique(daily ?? []), unique(events ?? []), unique(adjustments ?? []),
+              (adjustments ?? []).allSatisfy({ ids.contains($0.account) && $0.symbol.isValid }),
               (portfolios ?? []).allSatisfy({ !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }),
               holdings.allSatisfy({ ids.contains($0.account) && $0.symbol.isValid && $0.quantity > 0 &&
                   $0.costPrice > 0 && $0.currency == $0.symbol.market.defaultCurrency }),
@@ -85,7 +87,8 @@ struct BackupStore {
                 portfolios: try Journal.list(Portfolio.self, in: db),
                 trades: try Journal.list(Trade.self, in: db),
                 daily: try Journal.list(DailyValue.self, in: db),
-                events: try Journal.list(AlertEvent.self, in: db))
+                events: try Journal.list(AlertEvent.self, in: db),
+                adjustments: try Journal.list(PositionAdjustment.self, in: db))
             try result.validate()
             return result
         }
@@ -101,7 +104,9 @@ struct BackupStore {
         let posted = Dictionary(grouping: history, by: \.holdingID)
         let additions = Dictionary(grouping: incoming.trades ?? [], by: \.holdingID)
         let shared = Set(left.keys).union(posted.keys).intersection(Set(right.keys).union(additions.keys))
-        var blocked = Set<UUID>()
+        let tombstones = try Journal.list(PositionAdjustment.self, in: db).filter(\.removed).map(\.id)
+        let incomingDeletes = (incoming.adjustments ?? []).filter(\.removed).map(\.id)
+        var blocked = Set(tombstones).intersection(right.keys).union(Set(incomingDeletes).intersection(left.keys))
         for id in shared {
             let a = left[id], b = right[id]
             if a?.account != b?.account || a?.symbol != b?.symbol || a?.quantity != b?.quantity ||
@@ -115,6 +120,7 @@ struct BackupStore {
             // ISO-8601 backups may lose fractional seconds.
             let timeChanged = floor(old.date.timeIntervalSince1970) != floor(entry.date.timeIntervalSince1970)
             old.date = entry.date
+            old.recordedAt = entry.recordedAt
             if timeChanged || old != entry { blocked.formUnion([old.holdingID, entry.holdingID]) }
         }
         return blocked
@@ -125,8 +131,9 @@ struct BackupStore {
         return try dbPool.read { db in
             let ids = try conflicts(bundle, in: db)
             let held = bundle.holdings.filter { ids.contains($0.id) }.map(\.symbol)
+            let adjusted = (bundle.adjustments ?? []).filter { ids.contains($0.id) }.map(\.symbol)
             let traded = (bundle.trades ?? []).filter { ids.contains($0.holdingID) }.map(\.symbol)
-            return Set(held + traded).sorted { $0.storageKey < $1.storageKey }
+            return Set(held + traded + adjusted).sorted { $0.storageKey < $1.storageKey }
         }
     }
 
@@ -151,6 +158,7 @@ struct BackupStore {
             }
             try add(bundle.portfolios ?? [])
             let blocked = merge ? try conflicts(bundle, in: db) : []
+            try add((bundle.adjustments ?? []).filter { !blocked.contains($0.id) })
             try add((bundle.trades ?? []).filter { !blocked.contains($0.holdingID) })
             if blocked.isEmpty { try add(bundle.daily ?? []) }
             try add(bundle.events ?? [])

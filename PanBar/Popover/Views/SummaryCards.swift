@@ -2,17 +2,20 @@ import SwiftUI
 
 struct SummaryCards: View {
     let snapshot: PortfolioSnapshot
+    @EnvironmentObject private var vm: PopoverViewModel
     @EnvironmentObject var prefs: TickerPreferences
 
     var body: some View {
         HStack(spacing: 8) {
-            card(
-                label: L("summary.today", comment: ""),
-                value: signed(snapshot.todayPnL, currency: snapshot.baseCurrency),
-                sub: pct(snapshot.todayPnLPct),
-                tone: tone(for: snapshot.todayPnL),
-                featured: false
-            )
+            Button { vm.currentTab = .review } label: {
+                let amount = snapshot.attribution.total
+                card(label: L("day.earnings") + " ›",
+                     value: amount.map { signed($0, currency: snapshot.baseCurrency) } ?? "—",
+                     sub: L("day.breakdown"), tone: tone(for: amount ?? 0), featured: false,
+                     independent: true)
+            }
+            .buttonStyle(.plain)
+            .help(L("day.breakdown"))
             card(
                 label: L("summary.allTime", comment: ""),
                 value: signed(snapshot.allTimePnL, currency: snapshot.baseCurrency),
@@ -56,20 +59,20 @@ struct SummaryCards: View {
         String(format: "%+.2f%%", value * 100)
     }
 
-    private func card(label: String, value: String, sub: String, tone: Tone, featured: Bool) -> some View {
+    private func card(label: String, value: String, sub: String, tone: Tone, featured: Bool, independent: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(label)
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundColor(.secondary)
                 .textCase(.uppercase)
                 .tracking(0.5)
-            Text(snapshot.hasCompleteValuation ? (snapshot.hasEstimate ? "≈" : "") + value : "—")
+            Text(independent ? value : (snapshot.hasCompleteValuation ? (snapshot.hasEstimate ? "≈" : "") + value : "—"))
                 .font(.system(size: 14, weight: .bold))
                 .monospacedDigit()
                 .foregroundColor(featured ? .primary : toneColor(tone))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Text(snapshot.hasCompleteValuation ? sub : L("data.incomplete"))
+            Text(independent || snapshot.hasCompleteValuation ? sub : L("data.incomplete"))
                 .font(.system(size: 9))
                 .foregroundColor(.secondary)
                 .lineLimit(1)

@@ -16,6 +16,7 @@ protocol JournalEntry: Codable, Identifiable {
 }
 
 extension Portfolio: JournalEntry { static let kind = "portfolio" }
+extension PositionAdjustment: JournalEntry { static let kind = "adjustment" }
 extension Trade: JournalEntry { static let kind = "trade" }
 extension DailyValue: JournalEntry { static let kind = "daily" }
 extension AlertEvent: JournalEntry { static let kind = "alertEvent" }
@@ -30,12 +31,21 @@ enum Journal {
         return try blobs.map { try decoder.decode(T.self, from: $0) }
     }
 
+    static func recent<T: JournalEntry>(_ type: T.Type, in db: GRDB.Database, since: Date) throws -> [T] {
+        let blobs = try Data.fetchAll(db, sql: """
+            SELECT payload FROM journal WHERE kind = ? AND effectiveAt >= ? ORDER BY effectiveAt, rowid
+            """, arguments: [T.kind, since.timeIntervalSince1970])
+        let decoder = JSONDecoder()
+        return try blobs.map { try decoder.decode(T.self, from: $0) }
+    }
+
     static func save<T: JournalEntry>(_ item: T, in db: GRDB.Database) throws {
         let data = try JSONEncoder().encode(item)
+        let date = (item as? Trade)?.date ?? (item as? PositionAdjustment)?.date ?? (item as? AlertEvent)?.date
         try db.execute(sql: """
-            INSERT INTO journal(kind, key, payload) VALUES (?, ?, ?)
-            ON CONFLICT(kind, key) DO UPDATE SET payload = excluded.payload
-            """, arguments: [T.kind, String(describing: item.id), data])
+            INSERT INTO journal(kind, key, payload, effectiveAt) VALUES (?, ?, ?, ?)
+            ON CONFLICT(kind, key) DO UPDATE SET payload = excluded.payload, effectiveAt = excluded.effectiveAt
+            """, arguments: [T.kind, String(describing: item.id), data, date?.timeIntervalSince1970])
     }
 }
 
@@ -103,8 +113,12 @@ struct PortfolioRepository: PortfolioReading {
             }
             let active = try AlertRecord.filter(Column("isActive") == true).fetchAll(db)
             let symbols = Set(active.compactMap { $0.toDomain()?.symbol })
+            let cutoff = Date().addingTimeInterval(-9 * 86400)
+            func contains(_ id: UUID) -> Bool { current.map { $0.id == id } ?? included.contains(id) }
+            let trades = try Journal.recent(Trade.self, in: db, since: cutoff).filter { contains($0.account) }
+            let adjustments = try Journal.recent(PositionAdjustment.self, in: db, since: cutoff).filter { contains($0.account) }
             return PortfolioInputs(holdings: holdings, watchlist: watch, alertSymbols: symbols,
-                                   baseCurrency: current?.baseCurrency ?? currency, portfolio: current)
+                                   baseCurrency: current?.baseCurrency ?? currency, portfolio: current, trades: trades, adjustments: adjustments)
         }
     }
 
@@ -120,6 +134,15 @@ struct PortfolioRepository: PortfolioReading {
             let stored = try HoldingRecord.fetchOne(db, key: key)?.toDomain()
             guard stored == expected || (stored == nil && expected.quantity == 0 && trade.kind == .buy)
             else { throw StoreError.changed }
+            let last = try Double.fetchOne(db, sql: """
+                SELECT MAX(effectiveAt) FROM journal WHERE kind = 'trade'
+                  AND json_extract(CAST(payload AS TEXT), '$.holdingID') = ?
+                """, arguments: [expected.id.uuidString])
+            guard trade.date <= Date(), trade.date.timeIntervalSince1970 >= (last ?? -.infinity) else {
+                throw Trade.Validation.outOfOrder
+            }
+            trade.recordedAt = Date()
+            trade.quantityBefore = expected.quantity
             var holding = expected
             try trade.apply(to: &holding)
             if holding.quantity > 0 {

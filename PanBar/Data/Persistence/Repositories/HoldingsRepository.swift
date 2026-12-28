@@ -71,6 +71,11 @@ struct HoldingsRepository {
 
     func upsert(_ holding: Holding) throws {
         try dbPool.write { db in
+            if let old = try HoldingRecord.fetchOne(db, key: holding.id.uuidString)?.toDomain(),
+               old.quantity != holding.quantity || old.account != holding.account || old.symbol != holding.symbol {
+                try Journal.save(PositionAdjustment(id: old.id, account: old.account, symbol: old.symbol,
+                                                    date: Date(), removed: false), in: db)
+            }
             try HoldingRecord.from(holding).save(db)
         }
     }
@@ -84,6 +89,10 @@ struct HoldingsRepository {
 
     func delete(id: UUID) throws {
         _ = try dbPool.write { db in
+            if let old = try HoldingRecord.fetchOne(db, key: id.uuidString)?.toDomain() {
+                try Journal.save(PositionAdjustment(id: old.id, account: old.account, symbol: old.symbol,
+                                                    date: Date(), removed: true), in: db)
+            }
             try HoldingRecord.deleteOne(db, key: id.uuidString)
         }
     }

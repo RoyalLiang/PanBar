@@ -120,6 +120,16 @@ enum Migrations {
             }
         }
 
+        migrator.registerMigration("v8_journal_dates") { db in
+            try db.alter(table: "journal") { t in t.add(column: "effectiveAt", .double) }
+            try db.create(index: "journalEffectiveAt", on: "journal", columns: ["kind", "effectiveAt"])
+            // Older payloads use JSONEncoder's reference-date seconds.
+            try db.execute(sql: """
+                UPDATE journal SET effectiveAt = json_extract(CAST(payload AS TEXT), '$.date') + 978307200
+                WHERE kind IN ('trade', 'alertEvent')
+                """)
+        }
+
         return migrator
     }
 }
