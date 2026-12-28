@@ -99,6 +99,8 @@ private struct TickerPaneContent: View {
                 }
             }
 
+            WidgetLayouts(prefs: prefs)
+
             Section(header: Text(L("ticker.contentSection", comment: "")).font(.headline)) {
                 Toggle(L("ticker.showAppIcon", comment: ""), isOn: $prefs.showAppIcon)
                 if showsQuoteContentControls {
@@ -108,9 +110,20 @@ private struct TickerPaneContent: View {
             }
 
             Section(header: Text(L("ticker.summarySection", comment: "")).font(.headline)) {
-                Toggle(L("ticker.showTodayPnL", comment: ""), isOn: $prefs.showTodayPnL)
-                Toggle(L("ticker.showAllTimePnL", comment: ""), isOn: $prefs.showAllTimePnL)
-                Toggle(L("ticker.showTotalAssets", comment: ""), isOn: $prefs.showTotalAssets)
+                ForEach(prefs.widgetOrder) { widget in
+                    HStack {
+                        Toggle(widget.title, isOn: Binding(get: { prefs.enabled(widget) },
+                                                            set: { prefs.set(widget, enabled: $0) }))
+                        Spacer()
+                        Button { prefs.move(widget, by: -1) } label: { Image(systemName: "chevron.up") }
+                            .disabled(widget == prefs.widgetOrder.first).help(L("widget.up"))
+                        Button { prefs.move(widget, by: 1) } label: { Image(systemName: "chevron.down") }
+                            .disabled(widget == prefs.widgetOrder.last).help(L("widget.down"))
+                    }
+                }
+                if prefs.displayMode == .scroll || prefs.displayMode == .carousel {
+                    Toggle(L("widget.stocks"), isOn: $prefs.showStocks)
+                }
                 if prefs.displayMode == .compact || prefs.displayMode == .minimal {
                     Toggle(L("ticker.showDirectionArrow", comment: ""), isOn: $prefs.showDirectionArrow)
                 }
@@ -243,4 +256,30 @@ private struct TickerPaneContent: View {
             }
         )
     }
+}
+
+private struct WidgetLayouts: View {
+    @ObservedObject var prefs: TickerPreferences
+    @State private var name = ""
+
+    var body: some View {
+        Section(L("widget.order")) {
+            HStack {
+                TextField(L("widget.name"), text: $name)
+                Button(L("widget.save")) { prefs.saveLayout(name: name); name = "" }
+                    .disabled(trimmed.isEmpty || prefs.layouts.contains { $0.name == trimmed })
+            }
+            ForEach(prefs.layouts) { layout in
+                HStack {
+                    Text(layout.name).lineLimit(1)
+                    Spacer()
+                    Button(L("widget.apply")) { prefs.applyLayout(layout) }
+                    Button(role: .destructive) { prefs.removeLayout(layout) } label: { Image(systemName: "trash") }
+                        .help(L("action.delete"))
+                }
+            }
+        }
+    }
+
+    private var trimmed: String { String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(36)) }
 }

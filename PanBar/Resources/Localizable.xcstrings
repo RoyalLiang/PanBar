@@ -1,6 +1,162 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "sync.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Device sync" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设备同步" } }
+      }
+    },
+    "sync.device" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This device" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机标识" } }
+      }
+    },
+    "sync.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the same trusted folder on both Macs, such as iCloud Drive. Each device writes its own copy. Send and receive manually after your folder finishes syncing." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在两台 Mac 上选择同一受信任的同步文件夹（例如 iCloud 云盘）。每台设备只写自己的副本。需手动发送和接收，请先等待文件夹完成同步。" } }
+      }
+    },
+    "sync.warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Copies are unencrypted and include portfolios, positions, trades, valuations, watchlists and alerts. Use a private folder. Keys, local preferences and movement logs stay on this Mac." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "副本为明文，包含组合、持仓、交易、历史估值、自选和预警。请勿使用公开文件夹。密钥、本机设置和异动日志不会发送。" } }
+      }
+    },
+    "sync.choose" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose shared folder" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择共享文件夹" } }
+      }
+    },
+    "sync.disconnect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Disconnect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "断开连接" } }
+      }
+    },
+    "sync.publish" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Send local copy" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "发送本机副本" } }
+      }
+    },
+    "sync.refresh" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check for devices" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查找其他设备" } }
+      }
+    },
+    "sync.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No peer snapshots found" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未找到其他设备的副本" } }
+      }
+    },
+    "sync.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review changes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对差异" } }
+      }
+    },
+    "sync.stats" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Positions only on peer %ld, only here %ld, changed %ld. Trades only on peer %ld, only here %ld." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对方独有持仓 %ld，本机独有 %ld，内容不同 %ld。对方新增交易 %ld，本机独有交易 %ld。" } }
+      }
+    },
+    "sync.counts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This copy contains %ld portfolios, %ld watchlist entries and %ld alerts." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该副本包含 %ld 个组合、%ld 条自选和 %ld 条预警。" } }
+      }
+    },
+    "sync.choice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Merge adds new records and preserves local IDs. It does not propagate deletions. Using the peer copy replaces local financial data. Both preserve preferences and back up the current data before import." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "合并只追加新记录，保留本机同 ID 数据，不传播删除。采用对方副本会替换本机业务数据。两种操作均保留本机设置，导入前会自动备份。" } }
+      }
+    },
+    "sync.take" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use peer copy…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采用对方副本…" } }
+      }
+    },
+    "sync.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace local financial data with the peer copy?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认用对方副本替换本机业务数据？" } }
+      }
+    },
+    "sync.done" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Imported. Send your copy to share the merged result." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已导入。要让其他设备看到合并结果，请发送本机副本。" } }
+      }
+    },
+    "sync.sent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This device’s snapshot has been updated in the shared folder." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已更新此设备在共享文件夹中的副本。" } }
+      }
+    },
+    "sync.missing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The folder is unavailable. Choose it again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法访问已选文件夹，请重新选择。" } }
+      }
+    },
+    "widget.day" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "DAY" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日盈" } }
+      }
+    },
+    "widget.order" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Menu bar widgets" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "菜单栏组件" } }
+      }
+    },
+    "widget.stocks" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Include stocks in scroll or carousel" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "滚动或轮播个股" } }
+      }
+    },
+    "widget.name" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Layout name" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "场景名称" } }
+      }
+    },
+    "widget.save" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save layout" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存当前场景" } }
+      }
+    },
+    "widget.apply" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apply" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "应用" } }
+      }
+    },
+    "widget.up" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Move up" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上移" } }
+      }
+    },
+    "widget.down" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Move down" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "下移" } }
+      }
+    },
     "performance.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Performance" } },
@@ -735,8 +891,8 @@
     },
     "ticker.focus" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Focus · Since close" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "专注 · 较昨收变动" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Focus · Session P&L" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "专注 · 交易日盈亏" } }
       }
     },
     "ticker.overview" : {

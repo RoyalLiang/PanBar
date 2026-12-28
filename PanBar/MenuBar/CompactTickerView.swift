@@ -3,15 +3,12 @@ import AppKit
 /// 固定显示已选指数和组合汇总。多选指数使用简称，悬停可查看完整点位。
 final class CompactTickerView: NSView {
     struct Slots {
-        let todayPnL: Decimal?
-        let allTimePnL: Decimal?
-        let totalAssets: Decimal?
+        let metrics: [WidgetReading]
         let baseCurrency: Currency
         var indexPieces: [NSAttributedString] = []
-        var warning: String?
     }
 
-    private var slots: Slots = Slots(todayPnL: nil, allTimePnL: nil, totalAssets: nil, baseCurrency: .cny)
+    private var slots: Slots = Slots(metrics: [], baseCurrency: .cny)
     var scheme: TickerColorScheme = .east
     var privacyHidden: Bool = false
     var preferredTotalWidth: CGFloat?
@@ -102,24 +99,16 @@ final class CompactTickerView: NSView {
         }
     }
 
-    /// 当前要展示的三个简写片段(组合 label + 数字 + 颜色,返回 AttributedString)。
-    /// nil 的字段跳过(比如汇率还没来时 totalAssets=nil)。
     private func renderPieces() -> [NSAttributedString] {
         var out = slots.indexPieces
-        if let warning = slots.warning {
-            out.append(NSAttributedString(string: warning, attributes: [
-                .font: valueFont, .foregroundColor: NSColor.systemOrange
-            ]))
-        }
-
-        if let pnl = slots.todayPnL {
-            out.append(piece(label: L("compact.label.today", comment: ""), value: pnl, direction: directionOf(pnl)))
-        }
-        if let pnl = slots.allTimePnL {
-            out.append(piece(label: L("compact.label.allTime", comment: ""), value: pnl, direction: directionOf(pnl)))
-        }
-        if let v = slots.totalAssets {
-            out.append(piece(label: L("compact.label.total", comment: ""), value: v, direction: .neutral))
+        for item in slots.metrics {
+            if let value = item.amount {
+                let dir = item.signed ? directionOf(value) : .neutral
+                out.append(piece(label: item.label, value: value, direction: dir))
+            } else {
+                out.append(NSAttributedString(string: item.label + " —",
+                           attributes: [.font: labelFont, .foregroundColor: NSColor.secondaryLabelColor]))
+            }
         }
         return out
     }

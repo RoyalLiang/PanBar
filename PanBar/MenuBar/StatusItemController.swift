@@ -229,19 +229,11 @@ final class StatusItemController {
         case .compact:
             guard let view = tickerView as? CompactTickerView else { return }
             let snap = refresher.snapshot
-            // 三个汇总开关同样适用于 compact —— 用户只想看其中一两个时,菜单栏更窄
-            let visible = snap.hasCompleteValuation
-            let showSummary = prefs.showTodayPnL || prefs.showAllTimePnL || prefs.showTotalAssets
-            let warning = !visible ? "—" : (snap.hasEstimate ? "≈" : nil)
             let pins = pinnedIndices
             let abbreviate = pins.count > 1 || (view.preferredTotalWidth ?? 520) < 210
             view.update(slots: CompactTickerView.Slots(
-                todayPnL: visible && prefs.showTodayPnL ? snap.todayPnL : nil,
-                allTimePnL: visible && prefs.showAllTimePnL ? snap.allTimePnL : nil,
-                totalAssets: visible && prefs.showTotalAssets ? snap.totalAssets : nil,
-                baseCurrency: snap.baseCurrency,
-                indexPieces: pins.map { renderer.render(items: [$0], compactIndices: abbreviate) },
-                warning: showSummary ? warning : nil
+                metrics: widgetReadings(snap), baseCurrency: snap.baseCurrency,
+                indexPieces: pins.map { renderer.render(items: [$0], compactIndices: abbreviate) }
             ))
         case .minimal:
             guard let view = tickerView as? MinimalTickerView else { return }
@@ -351,68 +343,29 @@ final class StatusItemController {
         render(quotes: quotes)
     }
 
-    /// Carousel 模式:把启用的汇总指标拼成一条 compact 简写字符串。
-    /// 没启用任何汇总时返回 nil。
-    private func buildCompactSummaryString() -> NSAttributedString? {
+    private func widgetReadings(_ snapshot: PortfolioSnapshot) -> [WidgetReading] {
+        prefs.widgetOrder.filter { prefs.enabled($0) }.map { $0.read(snapshot) }
+    }
+
+    /// Scrolling, carousel and compact use the same order and data availability.
+    private func summaries(compact: Bool) -> [TickerItem] {
         let snap = refresher.snapshot
-        if !snap.hasCompleteValuation { return nil }
-        let font = NSFont.menuBarFont(ofSize: 0)
-        var pieces: [NSAttributedString] = []
+        return widgetReadings(snap).map { item in
+            let label = compact ? item.widget.short : item.widget.title
+            guard let amount = item.amount else { return .summary(label: label, value: "—", direction: .neutral) }
+            var value = item.estimated ? "≈" : ""
+            if item.signed { value += amount < 0 ? "-" : "+" }
+            value += compact ? NumberAbbreviation.formatCurrency(amount.magnitude, currency: snap.baseCurrency)
+                             : snap.baseCurrency.format(amount.magnitude)
+            if !compact, let ratio = item.percent { value += String(format: " (%+.2f%%)", ratio * 100) }
+            let dir: TickerDirection = !item.signed || amount == 0 ? .neutral : (amount > 0 ? .up : .down)
+            return .summary(label: label, value: value, direction: dir)
+        }
+    }
 
-        let labelAttr: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: font.pointSize - 1, weight: .semibold),
-            .foregroundColor: NSColor.white.withAlphaComponent(0.55),
-            .kern: 0.3
-        ]
-        func valueAttr(_ dir: TickerDirection) -> [NSAttributedString.Key: Any] {
-            let color: NSColor
-            switch dir {
-            case .up:      color = SemanticColors.upNS(scheme: prefs.colorScheme)
-            case .down:    color = SemanticColors.downNS(scheme: prefs.colorScheme)
-            case .neutral: color = NSColor.white.withAlphaComponent(0.92)
-            }
-            return [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: font.pointSize, weight: .semibold),
-                .foregroundColor: color
-            ]
-        }
-
-        func appendPiece(label: String, value: Decimal, direction: TickerDirection) {
-            let s = NSMutableAttributedString()
-            s.append(NSAttributedString(string: label + " ", attributes: labelAttr))
-            let text: String
-            if direction == .neutral {
-                text = NumberAbbreviation.formatCurrency(value, currency: snap.baseCurrency)
-            } else {
-                let sign = value < 0 ? "-" : "+"
-                text = sign + snap.baseCurrency.symbol +
-                       NumberAbbreviation.format(value, currency: snap.baseCurrency)
-            }
-            s.append(NSAttributedString(string: text, attributes: valueAttr(direction)))
-            pieces.append(s)
-        }
-
-        if snap.hasCompleteValuation && prefs.showTodayPnL {
-            let dir: TickerDirection = snap.todayPnL > 0 ? .up : (snap.todayPnL < 0 ? .down : .neutral)
-            appendPiece(label: L("compact.label.today", comment: ""), value: snap.todayPnL, direction: dir)
-        }
-        if snap.hasCompleteValuation && prefs.showAllTimePnL {
-            let dir: TickerDirection = snap.allTimePnL > 0 ? .up : (snap.allTimePnL < 0 ? .down : .neutral)
-            appendPiece(label: L("compact.label.allTime", comment: ""), value: snap.allTimePnL, direction: dir)
-        }
-        if prefs.showTotalAssets, snap.totalAssets > 0 {
-            appendPiece(label: L("compact.label.total", comment: ""), value: snap.totalAssets, direction: .neutral)
-        }
-
-        guard !pieces.isEmpty else { return nil }
-        let out = NSMutableAttributedString()
-        if snap.hasEstimate { out.append(NSAttributedString(string: "≈ ", attributes: labelAttr)) }
-        let separator = NSAttributedString(string: "  ", attributes: labelAttr)
-        for (i, p) in pieces.enumerated() {
-            if i > 0 { out.append(separator) }
-            out.append(p)
-        }
-        return out
+    private func buildCompactSummaryString() -> NSAttributedString? {
+        let items = summaries(compact: true)
+        return items.isEmpty ? nil : renderer.render(items: items)
     }
 
     /// 取 quotes / 指数那一类的 ticker item(不包含 summary),供 carousel 用。
@@ -428,36 +381,9 @@ final class StatusItemController {
     /// 把 quotes / snapshot / 偏好聚合成 [TickerItem],scroll / carousel 共用。
     /// compact / minimal 直接从 snapshot 拿数字,不走这里。
     private func buildTickerItems(quotes: [SymbolID: Quote]) -> [TickerItem] {
-        var items: [TickerItem] = []
         let snap = refresher.snapshot
-        let prefix = snap.hasEstimate ? "≈" : ""
-        if !snap.hasCompleteValuation && (prefs.showTodayPnL || prefs.showAllTimePnL || prefs.showTotalAssets) {
-            items.append(.summary(label: L("data.unavailable"), value: "—", direction: .neutral))
-        }
-
-        if snap.hasCompleteValuation && prefs.showTodayPnL {
-            let dir: TickerDirection = snap.todayPnL > 0 ? .up : (snap.todayPnL < 0 ? .down : .neutral)
-            let sign = snap.todayPnL >= 0 ? "+" : "-"
-            let value = prefix + sign + snap.baseCurrency.format(snap.todayPnL.magnitude) +
-                String(format: " (%+.2f%%)", snap.todayPnLPct * 100)
-            items.append(.summary(label: L("summary.today", comment: ""), value: value, direction: dir))
-        }
-        if snap.hasCompleteValuation && prefs.showAllTimePnL {
-            let dir: TickerDirection = snap.allTimePnL > 0 ? .up : (snap.allTimePnL < 0 ? .down : .neutral)
-            let sign = snap.allTimePnL >= 0 ? "+" : "-"
-            let value = prefix + sign + snap.baseCurrency.format(snap.allTimePnL.magnitude) +
-                String(format: " (%+.2f%%)", snap.allTimePnLPct * 100)
-            items.append(.summary(label: L("summary.allTime", comment: ""), value: value, direction: dir))
-        }
-        if snap.hasCompleteValuation && prefs.showTotalAssets {
-            items.append(.summary(
-                label: L("summary.totalAssets", comment: ""),
-                value: prefix + snap.baseCurrency.format(snap.totalAssets),
-                direction: .neutral
-            ))
-        }
-
-        items.insert(contentsOf: pinnedIndices, at: 0)
+        let items = pinnedIndices + summaries(compact: false)
+        guard prefs.showStocks else { return items }
         let symbols = snap.positions.filter { $0.holding.inTicker }.map { $0.holding.symbol }
             + snap.watchlist.filter(\.inTicker).map(\.symbol)
         let visible = selection.stocks(symbols.filter { quotes[$0] != nil }, limit: prefs.maxItems)

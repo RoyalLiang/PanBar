@@ -118,6 +118,92 @@ final class TickerPreferences: ObservableObject {
         didSet { try? repo.set(SettingsRepository.Keys.tickerShowDirectionArrow, showDirectionArrow ? "1" : "0") }
     }
 
+    struct Layout: Codable, Identifiable {
+        var id = UUID()
+        let name: String
+        let mode: TickerDisplayMode
+        let order: [MenuWidget]
+        let enabled: Set<MenuWidget>
+        let pins: Set<String>
+        let maxItems: Int
+        let priority: Bool
+        let arrow: Bool
+        let stocks: Bool
+        let speed: ScrollSpeed
+        let dwell: Int
+        let showCode: Bool
+        let showName: Bool
+    }
+
+    @Published var widgetOrder: [MenuWidget] = MenuWidget.allCases {
+        didSet { persist(widgetOrder, key: "menuWidgetOrder") }
+    }
+    @Published var showSession = true {
+        didSet { try? repo.set("menuSession", showSession ? "1" : "0") }
+    }
+    @Published var showStocks = true {
+        didSet { try? repo.set("menuStocks", showStocks ? "1" : "0") }
+    }
+    @Published private(set) var layouts: [Layout] = [] {
+        didSet { persist(layouts, key: "menuLayouts") }
+    }
+
+    private func persist<T: Encodable>(_ value: T, key: String) {
+        if let data = try? JSONEncoder().encode(value) {
+            try? repo.set(key, String(decoding: data, as: UTF8.self))
+        }
+    }
+
+    func enabled(_ widget: MenuWidget) -> Bool {
+        switch widget {
+        case .session: return showSession
+        case .sinceClose: return showTodayPnL
+        case .unrealized: return showAllTimePnL
+        case .value: return showTotalAssets
+        }
+    }
+
+    func set(_ widget: MenuWidget, enabled: Bool) {
+        switch widget {
+        case .session: showSession = enabled
+        case .sinceClose: showTodayPnL = enabled
+        case .unrealized: showAllTimePnL = enabled
+        case .value: showTotalAssets = enabled
+        }
+    }
+
+    func move(_ widget: MenuWidget, by offset: Int) {
+        guard let index = widgetOrder.firstIndex(of: widget), widgetOrder.indices.contains(index + offset) else { return }
+        widgetOrder.swapAt(index, index + offset)
+    }
+
+    func saveLayout(name: String) {
+        let title = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(36))
+        guard !title.isEmpty, !layouts.contains(where: { $0.name == title }) else { return }
+        layouts.append(Layout(name: title, mode: displayMode, order: widgetOrder,
+                              enabled: Set(widgetOrder.filter(enabled)), pins: tickerIndexIDs,
+                              maxItems: maxItems, priority: openMarketsFirst, arrow: showDirectionArrow,
+                              stocks: showStocks, speed: scrollSpeed, dwell: carouselDwell,
+                              showCode: showQuoteCode, showName: showQuoteName))
+    }
+
+    func applyLayout(_ layout: Layout) {
+        displayMode = layout.mode == .minimal ? .compact : layout.mode
+        widgetOrder = MenuWidget.normalized(layout.order)
+        for widget in widgetOrder { set(widget, enabled: layout.enabled.contains(widget)) }
+        tickerIndexIDs = layout.pins.intersection(IndexCatalog.all.map(\.id))
+        maxItems = max(1, min(50, layout.maxItems))
+        openMarketsFirst = layout.priority
+        showDirectionArrow = layout.arrow
+        showStocks = layout.stocks
+        scrollSpeed = layout.speed
+        carouselDwell = min(10, max(2, layout.dwell))
+        showQuoteCode = layout.showCode
+        showQuoteName = layout.showName
+    }
+
+    func removeLayout(_ layout: Layout) { layouts.removeAll { $0.id == layout.id } }
+
     private let repo: SettingsRepository
 
     private static func clampMenuBarWidth(_ value: Int) -> Int {
@@ -138,6 +224,15 @@ final class TickerPreferences: ObservableObject {
 
     init(repo: SettingsRepository) {
         self.repo = repo
+        let decoder = JSONDecoder()
+        if let text = repo.string("menuWidgetOrder"),
+           let order = try? decoder.decode([MenuWidget].self, from: Data(text.utf8)) {
+            widgetOrder = MenuWidget.normalized(order)
+        }
+        if let text = repo.string("menuLayouts"),
+           let saved = try? decoder.decode([Layout].self, from: Data(text.utf8)) { layouts = saved }
+        showSession = repo.string("menuSession") == "1"
+        showStocks = repo.string("menuStocks") != "0"
         self.colorScheme = repo.colorScheme
         self.scrollSpeed = ScrollSpeed(rawValue: repo.string(SettingsRepository.Keys.tickerSpeed) ?? "") ?? .medium
         self.pauseOnHover = repo.string(SettingsRepository.Keys.pauseOnHover) != "0"
@@ -191,6 +286,10 @@ final class TickerPreferences: ObservableObject {
 
     func reload() {
         let next = TickerPreferences(repo: repo)
+        layouts = next.layouts
+        widgetOrder = next.widgetOrder
+        showSession = next.showSession
+        showStocks = next.showStocks
         colorScheme = next.colorScheme
         scrollSpeed = next.scrollSpeed
         pauseOnHover = next.pauseOnHover
@@ -221,7 +320,9 @@ final class TickerPreferences: ObservableObject {
     func apply(_ preset: Preset) {
         displayMode = preset == .markets ? .carousel : .compact
         tickerIndexIDs = preset == .markets ? Set(IndexCatalog.all.filter { $0.market == .a }.map(\.id)) : []
-        showTodayPnL = preset != .markets
+        showSession = preset != .markets
+        showStocks = preset != .markets
+        showTodayPnL = false
         showAllTimePnL = preset == .overview
         showTotalAssets = preset == .overview
         showDirectionArrow = preset == .focus
