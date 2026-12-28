@@ -10,6 +10,9 @@ on:
         description: 'X.Y.Z for a notarized release, X.Y.Z-rc.N for an ad hoc prerelease'
         required: true
         type: string
+      source_run:
+        description: Optional verified release branch run ID to publish its existing RC artifacts
+        type: string
       macos:
         description: GitHub-hosted macOS runner
         type: choice
@@ -22,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   plan:
@@ -31,6 +35,7 @@ jobs:
       tag: ${{ steps.ver.outputs.tag }}
       version: ${{ steps.ver.outputs.version }}
       stable: ${{ steps.ver.outputs.stable }}
+      target: ${{ steps.source.outputs.target }}
     steps:
       - name: Resolve version and signing mode
         id: ver
@@ -66,7 +71,28 @@ jobs:
             echo "::notice::Apple distribution credentials are configured."
           fi
 
+      - name: Verify the source of an existing release candidate
+        id: source
+        if: inputs.source_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.source_run }}
+          TAG: ${{ steps.ver.outputs.tag }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[1-9][0-9]*$ && "$TAG" == *-rc.1 ]] || exit 1
+          branch="release/${TAG%-rc.1}"
+          repo="$GITHUB_REPOSITORY"
+          target=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha)
+          gh api "repos/$repo/actions/runs/$RUN_ID" |
+            jq -e --arg repo "$repo" --arg branch "$branch" --arg sha "$target" '
+              .head_repository.full_name == $repo and .head_branch == $branch and
+              .head_sha == $sha and .event == "push" and .conclusion == "success" and
+              .path == ".github/workflows/release.yml"' >/dev/null
+          echo "target=$target" >> "$GITHUB_OUTPUT"
+
   build:
+    if: inputs.source_run == ''
     name: Test and package macOS app
     needs: plan
     runs-on: ${{ inputs.macos || 'macos-26-intel' }}
@@ -196,25 +222,32 @@ jobs:
             build/SHA256SUMS
 
   publish:
-    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (github.ref_type == 'tag' || github.event_name == 'workflow_dispatch') &&
+      (needs.build.result == 'success' || (inputs.source_run != '' && needs.build.result == 'skipped'))
     needs: [plan, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: PanBar-${{ needs.plan.outputs.tag }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run || github.run_id }}
       - name: Publish verified packages to GitHub Releases
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.plan.outputs.tag }}
           STABLE: ${{ needs.plan.outputs.stable }}
+          TARGET: ${{ needs.plan.outputs.target || github.sha }}
         run: |
           set -euo pipefail
           sha256sum --check SHA256SUMS
-          flags=(--target "$GITHUB_SHA")
+          flags=(--target "$TARGET")
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then flags+=(--verify-tag); fi
           if [[ "$STABLE" == true ]]; then
             flags+=(--generate-notes)
