@@ -46,6 +46,9 @@ final class QuoteRefresher: ObservableObject {
     @Published private(set) var openMarkets: Set<Market> = []
     var allClosed: Bool { openMarkets.isEmpty }
     @Published private(set) var storageError: String?
+    @Published private(set) var ruleStatuses: [UUID: RuleStatus] = [:]
+    @Published private(set) var activityRevision = 0
+    private var recorder = ActivityRecorder()
     private var lastPersisted: [SymbolID: Quote] = [:]
     private var revision = 0
     private var refreshPending = false
@@ -118,6 +121,9 @@ final class QuoteRefresher: ObservableObject {
         snapshotIsFromCache = false
         lastError = nil
         alertEngine?.reset()
+        recorder = ActivityRecorder()
+        activityRevision &+= 1
+        ruleStatuses = [:]
         portfolioDidChange()
         refreshIndices()
     }
@@ -215,7 +221,12 @@ final class QuoteRefresher: ObservableObject {
 
     private func recomputePace() {
         let markets = Set(Market.allCases.filter { clock.status($0) == .open })
-        if markets != openMarkets { openMarkets = markets }
+        if markets != openMarkets {
+            let justClosed = openMarkets.subtracting(markets).contains { clock.status($0) == .closed }
+            openMarkets = markets
+            // Fetch a final sample even if all markets now pause polling.
+            if justClosed && !sleeping && !offline { refreshNow() }
+        }
         let next: Pace
         if sleeping || offline {
             next = .sleeping
@@ -299,11 +310,20 @@ final class QuoteRefresher: ObservableObject {
             guard !Task.isCancelled, !refreshPending, version == revision else { return }
             publish(snap)
             if network {
+                let fired = try alertEngine?.evaluate(quotes: snap.freshQuotes, snapshot: snap) ?? []
+                ruleStatuses = alertEngine?.statuses ?? [:]
+                var next = recorder
+                let events = next.observe(snap, clock: clock)
+                if !events.isEmpty {
+                    try await portfolios.saveActivity(events)
+                    guard revision == version else { return }
+                }
+                recorder = next
+                if !events.isEmpty || !fired.isEmpty { activityRevision &+= 1 }
                 if !snap.freshSymbols.isEmpty {
                     lastUpdated = Date()
                     lastError = nil
                     let fresh = snap.freshQuotes
-                    try alertEngine?.evaluate(quotes: fresh, snapshot: snap)
                     let changed = fresh.filter { lastPersisted[$0.key] != $0.value }
                     if !changed.isEmpty {
                         try await quoteCacheRepo?.upsertMany(changed)

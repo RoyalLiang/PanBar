@@ -31,7 +31,7 @@ private final class Rules: AlertStore {
     var records = 0
     var fail = false
     func active() throws -> [Alert] { [rule] }
-    func record(_ alert: Alert, quote: Quote, at date: Date) throws {
+    func record(_ alert: Alert, quote: Quote, at date: Date, evidence: AlertEvidence?) throws {
         if fail { throw ProviderError.empty }
         records += 1
     }

@@ -137,7 +137,7 @@ struct AlertsRepository: AlertStore {
     }
 
     /// 标记触发:更新 lastTriggeredAt + 累加当天计数。
-    func record(_ alert: Alert, quote: Quote, at date: Date) throws {
+    func record(_ alert: Alert, quote: Quote, at date: Date, evidence: AlertEvidence? = nil) throws {
         let todayKey = alert.dayKey(at: date)
         let id = alert.id
         try dbPool.write { db in
@@ -154,7 +154,7 @@ struct AlertsRepository: AlertStore {
             )
             guard db.changesCount == 1 else { throw StoreError.invalidRecord }
             try Journal.save(AlertEvent(alertID: id, date: date, symbol: quote.symbol,
-                                        price: quote.price, changePct: quote.changePct), in: db)
+                                        price: quote.price, changePct: quote.changePct, evidence: evidence), in: db)
         }
     }
 

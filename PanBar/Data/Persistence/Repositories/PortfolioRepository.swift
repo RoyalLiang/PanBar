@@ -41,7 +41,8 @@ enum Journal {
 
     static func save<T: JournalEntry>(_ item: T, in db: GRDB.Database) throws {
         let data = try JSONEncoder().encode(item)
-        let date = (item as? Trade)?.date ?? (item as? PositionAdjustment)?.date ?? (item as? AlertEvent)?.date
+        let transactionDate = (item as? Trade)?.date ?? (item as? PositionAdjustment)?.date
+        let date = transactionDate ?? (item as? AlertEvent)?.date ?? (item as? MarketActivity)?.date
         try db.execute(sql: """
             INSERT INTO journal(kind, key, payload, effectiveAt) VALUES (?, ?, ?, ?)
             ON CONFLICT(kind, key) DO UPDATE SET payload = excluded.payload, effectiveAt = excluded.effectiveAt

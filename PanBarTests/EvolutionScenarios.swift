@@ -13,7 +13,7 @@ private final class ProbeRules: AlertStore {
                      secondaryCondition: .weightAbove, secondaryThreshold: 0.3,
                      conditionLogic: .or)
     func active() throws -> [Alert] { [rule] }
-    func record(_ alert: Alert, quote: Quote, at date: Date) throws {}
+    func record(_ alert: Alert, quote: Quote, at date: Date, evidence: AlertEvidence?) throws {}
 }
 @MainActor private final class ProbeNotices: AlertNotifying {
     func send(identifier: String, title: String, body: String, sound: Bool) {}

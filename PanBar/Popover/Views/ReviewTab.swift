@@ -5,7 +5,23 @@ struct ReviewTab: View {
     private var snapshot: PortfolioSnapshot { refresher.snapshot }
     private var day: DayAttribution { snapshot.attribution }
 
+    @State private var section = 0
+
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $section) {
+                Text(L("activity.profit")).tag(0)
+                Text(L("activity.title")).tag(1)
+            }.labelsHidden().pickerStyle(.segmented).padding(.horizontal, 12).padding(.top, 8)
+            if section == 1 {
+                ActivityFeed(scope: snapshot.portfolioID).id(snapshot.portfolioID)
+            } else {
+                breakdown
+            }
+        }
+    }
+
+    private var breakdown: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {

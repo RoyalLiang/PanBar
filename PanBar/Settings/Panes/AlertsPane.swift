@@ -205,14 +205,22 @@ private struct AlertHistoryView: View {
                 Text(L("alerts.noHistory")).foregroundColor(.secondary)
             } else {
                 List(events) { event in
-                    HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
                         Text(event.symbol.code).bold()
                         Text(event.symbol.market.defaultCurrency.format(event.price))
                         Text(String(format: "%+.2f%%", event.changePct * 100))
                         Spacer()
                         Text(event.date.formatted(date: .abbreviated, time: .standard))
                             .foregroundColor(.secondary)
-                    }.monospacedDigit()
+                        }.monospacedDigit()
+                        if let evidence = event.evidence {
+                            Text(evidence.reason).font(.caption)
+                            Text((evidence.provider?.displayName ?? event.symbol.market.displayName) + " · " +
+                                evidence.quoteDate.formatted(date: .abbreviated, time: .standard))
+                                .font(.caption2).foregroundColor(.secondary)
+                        }
+                    }
                 }
             }
             Spacer()

@@ -1,6 +1,114 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "rule.waiting" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for a current quote" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待有效行情" } }
+      }
+    },
+    "rule.outside" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Outside alert window" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不在预警时段" } }
+      }
+    },
+    "rule.incomplete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Missing condition data" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "条件数据不完整" } }
+      }
+    },
+    "rule.watching" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Watching" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "条件尚未满足" } }
+      }
+    },
+    "rule.cooldown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cooling down" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "冷却中" } }
+      }
+    },
+    "rule.crossing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for a crossing" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待下一次穿越" } }
+      }
+    },
+    "rule.capped" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily limit reached" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已达当天次数上限" } }
+      }
+    },
+    "rule.fired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Triggered" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已触发" } }
+      }
+    },
+    "activity.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Activity" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "异动与收盘" } }
+      }
+    },
+    "activity.profit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Breakdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盈亏拆解" } }
+      }
+    },
+    "activity.note" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Records moves of 1% from the last anchor. Gaps longer than 5 minutes are flagged. The last 400 activity and close records stay on this Mac." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每次累计变动达到 1% 时记录。超过 5 分钟缺少连续采样时会标出间隔。仅保留本机最近 400 条异动和收盘记录。" } }
+      }
+    },
+    "activity.gap" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampling gap. No prices inferred" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采样中断，未推算期间走势" } }
+      }
+    },
+    "activity.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closing recap" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘摘要" } }
+      }
+    },
+    "activity.move" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Price move" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "价格异动" } }
+      }
+    },
+    "activity.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No activity yet. Keep the app running during market hours." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚无记录，请在交易时段保持应用运行。" } }
+      }
+    },
+    "activity.since" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Since last visit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅看上次查看后" } }
+      }
+    },
+    "activity.alert" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Alert" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预警" } }
+      }
+    },
+    "activity.unknown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No evidence on this older record" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "旧记录未保存触发依据" } }
+      }
+    },
     "day.review" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Review" } },

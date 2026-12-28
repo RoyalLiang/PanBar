@@ -77,6 +77,7 @@ struct AlertsTab: View {
 }
 
 private struct AlertRow: View {
+    @EnvironmentObject private var refresher: QuoteRefresher
     let alert: Alert
     let onToggle: () -> Void
     let onDelete: () -> Void
@@ -96,6 +97,9 @@ private struct AlertRow: View {
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
                     .monospacedDigit()
+                if alert.isActive, let state = refresher.ruleStatuses[alert.id] {
+                    Text(state.label).font(.caption2).foregroundColor(.secondary)
+                }
                 if let last = alert.lastTriggeredAt {
                     Text(String(format: L("alert.lastTriggered", comment: ""), relative(last)))
                         .font(.system(size: 10))
