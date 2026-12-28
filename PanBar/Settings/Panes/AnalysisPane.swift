@@ -13,6 +13,7 @@ struct AnalysisPane: View {
     @Environment(\.container) private var container
     @EnvironmentObject private var refresher: QuoteRefresher
     @EnvironmentObject private var navigation: SettingsNavigation
+    @State private var cashCurrency: Currency?
     @State private var remote = false
     @State private var profile: RemoteProfile?
     @State private var model: LocalModel = .system
@@ -52,6 +53,7 @@ struct AnalysisPane: View {
         .onChange(of: refresher.privacyHidden) { _ in close() }
         .onChange(of: navigation.analysisTopic) { _ in reset() }
         .onChange(of: navigation.reviewSelection) { _ in reset() }
+        .onChange(of: cashCurrency) { _ in reset() }
         .onChange(of: remote) { enabled in
             if !enabled { profile = nil }
             reset()
@@ -74,6 +76,14 @@ struct AnalysisPane: View {
                 ForEach(InsightTopic.allCases) { Text($0.title).tag($0) }
             }
             if navigation.analysisTopic == .period { PeriodControls(selection: $navigation.reviewSelection) }
+            if navigation.analysisTopic == .cash {
+                Picker(L("cash.currency"), selection: Binding(get: {
+                    cashCurrency ?? refresher.snapshot.baseCurrency
+                }, set: { cashCurrency = $0 })) {
+                    ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                Text(L("cash.aiInfo")).font(.caption).foregroundColor(.secondary)
+            }
             Picker(L("ai.destination"), selection: $remote) {
                 Text(L("ai.local")).tag(false)
                 Text(L("remote.title")).tag(true)
@@ -197,13 +207,20 @@ struct AnalysisPane: View {
         let chinese = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true
         let selection = navigation.analysisTopic
         let period = navigation.reviewSelection
+        let currency = cashCurrency ?? snap.baseCurrency
         job = Task { @MainActor in
             defer { if token == generation { job = nil } }
             do {
                 let activity = selection == .activity ? try await repo.activities(for: snap.portfolioID) : []
                 let alerts = selection == .activity ? try await repo.latestAlerts() : []
                 let sessions: [SessionReturn]
+                var cash: CashReport?
                 switch selection {
+                case .cash:
+                    guard let account = snap.portfolioID else { problem = L("cash.select"); return }
+                    let ledger = try await repo.cashLedger(account: account, currency: currency)
+                    cash = CashReport(ledger)
+                    sessions = []
                 case .period:
                     sessions = try await repo.recentSessions(scope: snap.portfolioID, markets: [period.market],
                                                              through: snap.asOf, limit: period.recordLimit)
@@ -214,9 +231,11 @@ struct AnalysisPane: View {
                 }
                 guard token == generation, !Task.isCancelled, !refresher.privacyHidden else { return }
                 let value = InsightRequest(snapshot: snap, topic: selection, chinese: chinese,
-                                           activity: activity, triggers: alerts, sessions: sessions, period: period)
+                                           activity: activity, triggers: alerts, sessions: sessions, period: period, cash: cash)
                 guard !value.facts.isEmpty else {
-                    problem = selection == .period ? L("performance.empty") : AnalysisFailure.noEvidence.localizedDescription
+                    if selection == .cash { problem = L("cash.aiMissing") }
+                    else if selection == .period { problem = L("performance.empty") }
+                    else { problem = AnalysisFailure.noEvidence.localizedDescription }
                     return
                 }
                 scope = snap.portfolioID

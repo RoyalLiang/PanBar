@@ -16,6 +16,7 @@ struct SyncPane: View {
             Section(L("sync.title")) {
                 Text(L("sync.hint"))
                 Label(L("sync.warning"), systemImage: "lock.open").font(.caption).foregroundColor(.secondary)
+                Text(L("cash.exchange")).font(.caption).foregroundColor(.secondary)
                 LabeledContent(L("sync.device"), value: String(identity.prefix(8)))
                 if !directory.isEmpty { Text(directory).font(.caption).textSelection(.enabled) }
                 HStack {
@@ -113,6 +114,7 @@ struct SyncPane: View {
         var lines = [
             String(format: L("sync.stats"), diff.added, diff.localOnly, diff.changed, diff.newTrades, diff.localTrades),
             String(format: L("sync.counts"), peer.payload.portfolios?.count ?? 0, peer.payload.watchlist.count, peer.payload.alerts.count),
+            String(format: L("cash.counts"), peer.payload.cashCount, local.cashCount),
             L("sync.choice")
         ]
         if !conflicts.isEmpty {

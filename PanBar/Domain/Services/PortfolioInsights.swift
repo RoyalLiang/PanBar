@@ -1,7 +1,7 @@
 import Foundation
 
 enum InsightTopic: String, CaseIterable, Identifiable, Sendable {
-    case profit, risk, activity, period
+    case profit, risk, activity, period, cash
     var id: Self { self }
     var title: String {
         switch self {
@@ -9,6 +9,7 @@ enum InsightTopic: String, CaseIterable, Identifiable, Sendable {
         case .risk: return L("ai.risk")
         case .activity: return L("ai.activity")
         case .period: return L("period.title")
+        case .cash: return L("cash.title")
         }
     }
 }
@@ -77,7 +78,8 @@ struct InsightRequest: Sendable {
     let chinese: Bool
 
     init(snapshot: PortfolioSnapshot, topic: InsightTopic, chinese: Bool, activity: [MarketActivity] = [],
-         triggers: [AlertEvent] = [], sessions: [SessionReturn] = [], period: ReviewSelection = ReviewSelection()) {
+         triggers: [AlertEvent] = [], sessions: [SessionReturn] = [], period: ReviewSelection = ReviewSelection(),
+         cash: CashReport? = nil) {
         self.topic = topic
         self.chinese = chinese
         timestamp = snapshot.asOf
@@ -91,6 +93,22 @@ struct InsightRequest: Sendable {
         }
         let report = snapshot.attribution
         switch topic {
+        case .cash:
+            guard let cash, cash.account == snapshot.portfolioID, cash.gain != nil, let range = cash.range else { break }
+            localRange = range + " · " + cash.currency.rawValue
+            let currency = cash.currency.rawValue
+            add(nil, "\(currency) 现金已核对 \(cash.checks) 个区间，另有 \(cash.outside) 条流水不在计算区间内。",
+                "\(currency) cash matches over \(cash.checks) intervals. \(cash.outside) entries fall outside the calculation.")
+            if let rate = cash.moneyWeighted {
+                let value = String(format: "%.2f%%", 100 * rate)
+                add(nil, "\(currency) 对账期间的资金加权收益率为 \(value)，未年化。",
+                    "\(currency) money-weighted return for the statement period is \(value), without annualization.")
+            }
+            if let rate = cash.timeWeighted {
+                let value = String(format: "%.2f%%", 100 * rate)
+                add(nil, "\(currency) 按日末入出金口径计算的期间时间加权收益率为 \(value)，未年化。",
+                    "\(currency) time-weighted return with end-of-day flows is \(value), without annualization.")
+            }
         case .period:
             let review = PeriodReview(sessions, scope: snapshot.portfolioID, selection: period, asOf: snapshot.asOf)
             let current = review.current

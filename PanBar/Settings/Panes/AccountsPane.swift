@@ -44,6 +44,7 @@ struct AccountsPane: View {
     @State private var daily: [DailyValue] = []
     @State private var editing: Portfolio?
     @State private var showTrade = false
+    @State private var cashAccount: Portfolio?
     @State private var days = 30
     @State private var errorMessage: String?
 
@@ -65,6 +66,7 @@ struct AccountsPane: View {
                         Spacer()
                         if !account.included { Text(L("portfolio.excluded")).foregroundColor(.secondary) }
                         Text(account.baseCurrency.rawValue)
+                        Button(L("cash.title")) { cashAccount = account }
                         Button(L("action.edit")) { editing = account }
                     }
                 }
@@ -85,6 +87,9 @@ struct AccountsPane: View {
             } else {
                 daily.append(record)
             }
+        }
+        .sheet(item: $cashAccount) { account in
+            CashLedgerSheet(account: account, currency: account.baseCurrency)
         }
         .sheet(item: $editing) { account in
             if let container {

@@ -32,7 +32,10 @@ struct BackupBundle: Codable {
     var sessions: [SessionReturn]? = nil
     var riskBooks: [RiskBook]? = nil
 
-    static let currentSchemaVersion = 2
+    var cashLedgers: [CashLedger]? = nil
+    var cashCount: Int { (cashLedgers ?? []).reduce(0) { $0 + $1.lines.count } }
+
+    static let currentSchemaVersion = 3
     static let legacyKey = "finnhub_api_key"
 
     func validate() throws {
@@ -42,6 +45,8 @@ struct BackupBundle: Codable {
         func unique<T: Identifiable>(_ rows: [T]) -> Bool { Set(rows.map(\.id)).count == rows.count }
         let ids = Set((portfolios ?? []).map(\.id)).union([Portfolio.defaultID])
         guard schemaVersion == 1 || (portfolios != nil && trades != nil && daily != nil && events != nil),
+              schemaVersion < 3 ? cashLedgers == nil : cashLedgers != nil,
+              unique(cashLedgers ?? []), (cashLedgers ?? []).allSatisfy({ $0.valid && ids.contains($0.account) }),
               unique(riskBooks ?? []), (riskBooks ?? []).allSatisfy({ $0.valid && ids.contains($0.scope ?? Portfolio.defaultID) }),
               unique(sessions ?? []), (sessions ?? []).allSatisfy({ $0.valid && ids.contains($0.portfolioID ?? Portfolio.defaultID) }),
               unique(holdings), unique(watchlist), unique(alerts), unique(portfolios ?? []),
@@ -94,7 +99,8 @@ struct BackupStore {
                 events: try Journal.list(AlertEvent.self, in: db),
                 adjustments: try Journal.list(PositionAdjustment.self, in: db),
                 sessions: try Journal.list(SessionReturn.self, in: db),
-                riskBooks: try Journal.list(RiskBook.self, in: db))
+                riskBooks: try Journal.list(RiskBook.self, in: db),
+                cashLedgers: try Journal.list(CashLedger.self, in: db))
             try result.validate()
             return result
         }
@@ -170,6 +176,12 @@ struct BackupStore {
                 try add(bundle.daily ?? [])
                 try add(bundle.sessions ?? [])
                 try add(bundle.riskBooks ?? [])
+            }
+            // Cash rows are independent broker records. Never silently discard a
+            // reference conflict or commit part of a file after a failed merge.
+            for ledger in bundle.cashLedgers ?? [] {
+                let current = try PortfolioRepository.cashLedger(account: ledger.account, currency: ledger.currency, in: db)
+                try Journal.save(current.adding(ledger.lines), in: db)
             }
             try add(bundle.events ?? [])
             for h in bundle.holdings where !blocked.contains(h.id) {

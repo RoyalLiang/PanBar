@@ -54,7 +54,7 @@ enum CSVPortfolioIO {
     }
 
     /// Parse logical records. Quoted newlines and escaped double quotes survive a round trip.
-    private static func rows(_ text: String, header: [String], required: Int) throws -> [[String]] {
+    static func rows(_ text: String, header: [String], required: Int) throws -> [[String]] {
         enum State { case start, plain, quoted, closed }
         var state = State.start
         var rows: [[String]] = []

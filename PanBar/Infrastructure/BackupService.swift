@@ -104,6 +104,8 @@ final class BackupService {
                 format: L("backup.confirmReplace.body", comment: ""),
                 bundle.holdings.count, bundle.watchlist.count, bundle.alerts.count, bundle.settings.count
             )
+            let local = try makeBundle()
+            confirm.informativeText += "\n\n" + String(format: L("cash.counts"), bundle.cashCount, local.cashCount)
             let conflicts = try BackupStore(dbPool: container.database.dbPool).mergeConflicts(bundle)
             if !conflicts.isEmpty {
                 let names = conflicts.prefix(8).map(\.description).joined(separator: ", ")

@@ -1,6 +1,282 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "cash.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cash reconciliation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资金对账" } }
+      }
+    },
+    "cash.balance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closing cash" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日末现金余额" } }
+      }
+    },
+    "cash.deposit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Deposit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "入金" } }
+      }
+    },
+    "cash.withdrawal" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Withdrawal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "出金" } }
+      }
+    },
+    "cash.buy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Purchase" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买入支出" } }
+      }
+    },
+    "cash.sell" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sale" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖出收入" } }
+      }
+    },
+    "cash.dividend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dividend" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "现金分红" } }
+      }
+    },
+    "cash.interest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Interest" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "利息收入" } }
+      }
+    },
+    "cash.fee" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fee" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "费用" } }
+      }
+    },
+    "cash.tax" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tax" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "税款" } }
+      }
+    },
+    "cash.currency" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Statement currency" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对账币种" } }
+      }
+    },
+    "cash.duplicate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "An existing reference has different values. Resolve the conflict first. No changes were made." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "流水编号相同但内容不同。请核实冲突，整批更改均未写入。" } }
+      }
+    },
+    "cash.oneBalance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only one closing balance per date and currency is allowed. Check for duplicate dates." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每个日期和币种只能有一条日末余额记录，请核对重复日期。" } }
+      }
+    },
+    "cash.limit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "File limit is 2 MiB. Each currency ledger and import can contain up to 10,000 entries." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件上限为 2 MiB。每个币种的账本和单次导入各限 10,000 条。" } }
+      }
+    },
+    "cash.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check reference, date and amounts. Equity must be nonnegative and cover cash." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请检查编号、日期和金额。总权益不能为负或低于现金。" } }
+      }
+    },
+    "cash.exists" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This entry is already in the ledger." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "相同流水已在账本中。" } }
+      }
+    },
+    "cash.counts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Statement entries in file %ld, on this Mac %ld. Replacing removes local-only entries." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资金对账记录，文件 %ld 条，本机 %ld 条。替换会清除本机独有的记录。" } }
+      }
+    },
+    "cash.exchange" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio backups and manual device copies include cash entries, references and equity in plain text." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合备份和手动发送的设备副本会包含明文现金流水、编号和总权益。" } }
+      }
+    },
+    "cash.aiInfo" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose one portfolio and a currency. Only reconciled statistics are available. Amounts, dates and references stay out of the prompt." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请选单个组合和对账币种。只解读核对通过的区间统计。金额、日期和流水编号不会发送。" } }
+      }
+    },
+    "cash.select" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a single portfolio. Cash performance is unavailable in the combined view." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先选择一个具体组合。合并视图不计算现金收益。" } }
+      }
+    },
+    "cash.aiMissing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reconcile at least two closing cash and equity balances and the intervening entries in the selected portfolio." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请在组合的资金对账中核对至少两个日期的日末余额、总权益及期间流水。" } }
+      }
+    },
+    "cash.scope" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use settlement dates. Enter trades and dividends once per statement. This ledger is separate from holdings, trades and the menu bar valuation." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按券商结算日单独对账。买卖和分红请按对账单录入一次。此处不读写持仓交易，也不计入菜单栏市值。" } }
+      }
+    },
+    "cash.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add entry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "记一笔" } }
+      }
+    },
+    "cash.import" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Import statement CSV" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导入流水 CSV" } }
+      }
+    },
+    "cash.template" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save sample CSV" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存示例 CSV" } }
+      }
+    },
+    "cash.total" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld entries" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%ld 条记录" } }
+      }
+    },
+    "cash.remove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete this statement entry and recalculate?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除这条对账记录并重新计算？" } }
+      }
+    },
+    "cash.latest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last cash plus later entries" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最新余额加后续流水" } }
+      }
+    },
+    "cash.outside" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld entries outside this period" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "区间外流水 %ld 条" } }
+      }
+    },
+    "cash.gap" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cash difference on %1$@ is %2$@ (statement minus projected cash). Check entries through this date." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%1$@ 现金差额为 %2$@（对账单减推算值）。请先核对该日及之前的流水。" } }
+      }
+    },
+    "cash.net" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Net deposits" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "净入金" } }
+      }
+    },
+    "cash.charges" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Listed fees & tax" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "单列税费" } }
+      }
+    },
+    "cash.gain" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Gain" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "投资损益" } }
+      }
+    },
+    "cash.mwr" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Money-weighted" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资金加权" } }
+      }
+    },
+    "cash.twr" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Time-weighted" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "时间加权" } }
+      }
+    },
+    "cash.method" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Returns span the first to last balances, with end-of-day flows and no annualization. Multiple sign changes prevent a money-weighted result. Time weighting requires equity on each net flow date." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "首末余额之间，按日末入出金计算，均未年化。现金流多次变号时不显示资金加权收益。时间加权要求各净入出金日均有总权益。" } }
+      }
+    },
+    "cash.start" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start with opening cash and total equity including cash. Add movements and the closing balance. Save the sample CSV for the format." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "先记期初现金和含现金的总权益，再记后续流水和期末余额。可保存示例 CSV 查看格式。" } }
+      }
+    },
+    "cash.equity" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Equity" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "总权益" } }
+      }
+    },
+    "cash.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Adding %ld entries. Skipping %ld exact duplicates." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将新增 %ld 条，跳过完全重复的 %ld 条。" } }
+      }
+    },
+    "cash.verify" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the entries. Different references count separately. Import sample data only in a test portfolio." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请逐笔核对。不同编号会当作不同流水。示例数据请仅在测试组合中导入。" } }
+      }
+    },
+    "cash.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm import" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认写入" } }
+      }
+    },
+    "cash.reference" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reference" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "流水编号" } }
+      }
+    },
+    "cash.date" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settlement date" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结算日" } }
+      }
+    },
+    "cash.type" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Type" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "类别" } }
+      }
+    },
+    "cash.amount" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount (positive)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "金额（正数）" } }
+      }
+    },
+    "cash.entryHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start references with a letter or digit. Use up to 80 ASCII letters, digits or . _ : / -. Amounts allow six decimals. Balance rows require total equity including cash." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编号以字母或数字开头，可用英文、数字和 . _ : / -，最多 80 字符。金额最多 6 位小数。余额行需填写含现金的总权益。" } }
+      }
+    },
     "report.rolling" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Closes" } },
