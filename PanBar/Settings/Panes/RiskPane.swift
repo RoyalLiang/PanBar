@@ -61,6 +61,15 @@ struct RiskPane: View {
                                 Text(event.kind.title)
                                 Spacer()
                                 Text(event.date.formatted()).font(.caption).foregroundColor(.secondary)
+                                Button {
+                                    let evidence = [event.date.formatted(), event.metric.title,
+                                                    event.kind.title, event.explanation].joined(separator: " · ")
+                                    navigation.noteSeed = DecisionNote(scope: scope, market: event.market ?? book.policy.market,
+                                        now: Date(), evidence: evidence, sourceID: event.id.uuidString)
+                                    navigation.selectedPane = .notes
+                                } label: {
+                                    Image(systemName: "square.and.pencil")
+                                }.help(L("notes.new")).accessibilityLabel(L("notes.new"))
                             }
                             Text(verbatim: event.explanation).font(.caption).monospacedDigit()
                         }

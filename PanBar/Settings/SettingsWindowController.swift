@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor
 final class SettingsNavigation: ObservableObject {
     @Published var selectedPane: SettingsRootView.Pane = .general
+    @Published var noteSeed: DecisionNote?
     @Published var reviewSelection = ReviewSelection()
     @Published var analysisTopic: InsightTopic = .profit
     @Published var pendingAction: SettingsWindowController.PendingAction?
@@ -112,7 +113,7 @@ extension EnvironmentValues {
 
 struct SettingsRootView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, ticker, portfolio, accounts, performance, risk, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
+        case general, ticker, portfolio, accounts, performance, risk, notes, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
         #if DEBUG
         case debug
         #endif
@@ -124,6 +125,7 @@ struct SettingsRootView: View {
             case .ticker:      return L("settings.ticker", comment: "")
             case .analysis:    return L("ai.title")
             case .sync:        return L("sync.title")
+            case .notes:       return L("notes.title")
             case .risk:        return L("risk.title")
             case .performance: return L("performance.title")
             case .accounts:    return L("portfolio.accounts")
@@ -145,6 +147,7 @@ struct SettingsRootView: View {
             case .ticker:      return "text.line.first.and.arrowtriangle.forward"
             case .analysis:    return "sparkles"
             case .sync:        return "arrow.triangle.2.circlepath"
+            case .notes:       return "note.text"
             case .risk:        return "shield.lefthalf.filled"
             case .performance: return "chart.line.uptrend.xyaxis"
             case .accounts:    return "chart.xyaxis.line"
@@ -172,13 +175,14 @@ struct SettingsRootView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
         } detail: {
-            if refresher.privacyHidden && [Pane.accounts, .analysis, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
+            if refresher.privacyHidden && [Pane.accounts, .analysis, .notes, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
                 Label(L("privacy.hidden"), systemImage: "eye.slash")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 paneContent
             }
         }
+        .onChange(of: refresher.privacyHidden) { if $0 { navigation.noteSeed = nil } }
     }
 
     @ViewBuilder
@@ -188,6 +192,7 @@ struct SettingsRootView: View {
         case .ticker:      TickerPane()
         case .portfolio:   PortfolioPane()
         case .accounts:    AccountsPane()
+        case .notes:       NotesPane().id(refresher.snapshot.portfolioID)
         case .risk:        RiskPane().id(refresher.snapshot.portfolioID)
         case .performance: PerformancePane()
         case .analysis:    AnalysisPane()

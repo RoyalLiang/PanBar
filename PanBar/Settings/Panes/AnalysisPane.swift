@@ -205,7 +205,7 @@ struct AnalysisPane: View {
                 switch selection {
                 case .period:
                     sessions = try await repo.recentSessions(scope: snap.portfolioID, markets: [period.market],
-                                                             through: snap.asOf, limit: 2 * period.length)
+                                                             through: snap.asOf, limit: period.recordLimit)
                 case .risk:
                     sessions = try await repo.recentSessions(scope: snap.portfolioID, markets: Market.allCases,
                                                              through: snap.asOf, limit: 30)

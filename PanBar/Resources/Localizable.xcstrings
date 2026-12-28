@@ -1,6 +1,156 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "report.rolling" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按样本" } }
+      }
+    },
+    "report.week" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last week" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上周周报" } }
+      }
+    },
+    "report.month" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last month" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上月月报" } }
+      }
+    },
+    "report.type" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Period" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复盘周期" } }
+      }
+    },
+    "report.coverage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld closes recorded, %ld expected" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已记录 %ld 个收盘样本，预计 %ld 个" } }
+      }
+    },
+    "report.partial" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Coverage is incomplete or the dates are unverified. Metrics cover recorded observations only." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "样本不全、日期不符或交易日历未核实，指标仅代表已记录的样本。" } }
+      }
+    },
+    "report.noPrior" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Comparison requires both periods to match the verified trading calendar." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "两个周期的收盘样本都完整且交易日历已核实时才显示环比。" } }
+      }
+    },
+    "notes.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review notes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复盘笔记" } }
+      }
+    },
+    "notes.local" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Notes and snapshots stay on this Mac. They are excluded from backups, transfers and AI requests. Replacing portfolios keeps your notes. Delete them here." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "笔记和指标快照只保存在此 Mac，不随组合备份、设备副本或 AI 请求发送。替换组合数据后仍会保留，请在此单独删除。" } }
+      }
+    },
+    "notes.allScopes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Include notes from all portfolios, even removed ones" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示所有组合的笔记（包括已移除的组合）" } }
+      }
+    },
+    "notes.filter" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Status" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复查状态" } }
+      }
+    },
+    "notes.all" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "All" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部" } }
+      }
+    },
+    "notes.due" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Due" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "待复查" } }
+      }
+    },
+    "notes.done" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reviewed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已复查" } }
+      }
+    },
+    "notes.find" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Search notes, results and evidence" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索判断、结果或指标" } }
+      }
+    },
+    "notes.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No matching notes." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有符合条件的笔记。" } }
+      }
+    },
+    "notes.remove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Permanently delete this note and its snapshot?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "永久删除这条复盘笔记及其快照？" } }
+      }
+    },
+    "notes.planned" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scheduled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计划复查" } }
+      }
+    },
+    "notes.new" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add note" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "写复盘笔记" } }
+      }
+    },
+    "notes.plan" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "What did you expect, why, and what would change your mind?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当时的判断、依据和需要验证的条件" } }
+      }
+    },
+    "notes.after" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trading days to review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复查间隔（交易日）" } }
+      }
+    },
+    "notes.date" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review time (local)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计划复查时间（本地）" } }
+      }
+    },
+    "notes.result" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "What happened and what would you change?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "实际结果和下次调整" } }
+      }
+    },
+    "notes.mark" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mark as reviewed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标为已复查" } }
+      }
+    },
+    "notes.require" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Up to 4,000 characters per field. A note is required. Add a result to mark it reviewed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每栏最多 4,000 字。判断必填，标为已复查时还需填写结果。" } }
+      }
+    },
     "risk.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio alerts" } },

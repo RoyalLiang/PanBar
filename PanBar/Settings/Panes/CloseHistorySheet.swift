@@ -69,8 +69,9 @@ struct CloseHistorySheet: View {
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(row.status).font(.callout).foregroundColor(row.needsReview ? .orange : .secondary)
-                if let check = row.check, !check.reasons.isEmpty {
-                    Text(check.reasons.map(\.message).joined(separator: " · "))
+                let reasons = (row.check?.reasons ?? []).map(\.message).filter { $0 != row.status }
+                if !reasons.isEmpty {
+                    Text(reasons.joined(separator: " · "))
                         .font(.caption).foregroundColor(.secondary)
                 }
             }
@@ -125,6 +126,10 @@ private struct CloseEditor: View {
                 TextField(L("day.earnings"), text: $profit)
                 TextField(L("history.capital"), text: $capital)
                 TextField(selection.benchmark + " " + L("history.rate"), text: $index)
+            }
+            if let savedIndex = row.record?.benchmarks[selection.benchmark] {
+                LabeledContent(selection.benchmark, value: savedIndex.formatted(.percent.precision(.fractionLength(4))))
+                    .font(.caption).foregroundColor(.secondary)
             }
             if let check = row.check {
                 Text(check.observed.formatted() + " · " + row.status).font(.caption)

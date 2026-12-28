@@ -93,14 +93,19 @@ struct InsightRequest: Sendable {
         case .period:
             let review = PeriodReview(sessions, scope: snapshot.portfolioID, selection: period, asOf: snapshot.asOf)
             let current = review.current
-            localRange = current.range
+            localRange = review.coverage?.range ?? current.range
             let n = current.rows.count
             let market = period.market.rawValue.uppercased()
             func rate(_ amount: Double) -> String { String(format: "%.2f%%", amount * 100) }
             func points(_ amount: Double) -> String { String(format: "%+.2f", amount * 100) }
             if let gain = current.gain {
-                add(nil, "\(market) 市场最近 \(n) 个有效收盘记录的累计收益率为 \(rate(gain))，最大回撤为 \(rate(current.curve.maxDrawdown))。",
-                    "\(market) market over \(n) observed closes. Linked return \(rate(gain)), maximum drawdown \(rate(current.curve.maxDrawdown)).")
+                let zhWindow = period.interval == .week ? "上个自然周" : (period.interval == .month ? "上个自然月" : "最近")
+                let enWindow = period.interval == .week ? "last calendar week" : (period.interval == .month ? "last calendar month" : "recent")
+                let incomplete = review.coverage.map { !$0.complete(current.rows) } ?? false
+                let zhLimit = incomplete ? "区间不完整或日历待核实，仅代表可用样本。" : ""
+                let enLimit = incomplete ? "Partial or unverified coverage. Observations only. " : ""
+                add(nil, zhLimit + "\(market) 市场\(zhWindow) \(n) 个有效收盘记录的累计收益率为 \(rate(gain))，最大回撤为 \(rate(current.curve.maxDrawdown))。",
+                    enLimit + "\(market) market, \(enWindow), \(n) observed closes. Linked return \(rate(gain)), maximum drawdown \(rate(current.curve.maxDrawdown)).")
                 add(nil, "该期间盈利 \(current.positive) 次、亏损 \(current.negative) 次，合计 \(n) 个观测日。",
                     "Across \(n) observations, \(current.positive) gains and \(current.negative) losses.")
                 if let high = current.best, let low = current.worst, n > 1 {
@@ -123,11 +128,11 @@ struct InsightRequest: Sendable {
                 if let prior = review.previous, let old = prior.gain {
                     let change = points(gain - old)
                     let drawdown = points(current.curve.maxDrawdown - prior.curve.maxDrawdown)
-                    add(nil, "与此前相邻的 \(n) 个有效收盘记录相比，累计收益率变化 \(change) 个百分点，最大回撤幅度变化 \(drawdown) 个百分点。",
-                        "Compared with the preceding \(n) observations, return changed by \(change) percentage points and drawdown magnitude by \(drawdown) percentage points.")
+                    add(nil, "与前期的 \(prior.rows.count) 个有效收盘记录相比，累计收益率变化 \(change) 个百分点，最大回撤幅度变化 \(drawdown) 个百分点。",
+                        "Compared with the preceding \(prior.rows.count) observations, return changed by \(change) percentage points and drawdown magnitude by \(drawdown) percentage points.")
                 } else {
-                    add(nil, "历史记录不足两个完整区间，无法与前期比较。",
-                        "Fewer than two full windows are available. No previous-period comparison.")
+                    add(nil, "未确认两个完整区间，无法与前期比较。",
+                        "Two complete periods could not be verified. No previous-period comparison.")
                 }
             }
         case .profit:

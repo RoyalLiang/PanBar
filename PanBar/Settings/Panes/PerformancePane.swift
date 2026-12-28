@@ -41,7 +41,14 @@ struct PerformancePane: View {
                         Label(L("risk.title"), systemImage: "shield.lefthalf.filled")
                     }
                 }
-                if let review { series(review.current.curve) }
+                if let review {
+                    if let coverage = review.coverage, review.current.rows.isEmpty {
+                        Text(coverage.range).font(.caption)
+                        Text(String(format: L("report.coverage"), review.available, review.required))
+                        if !coverage.verified { Text(L("history.unknown")).foregroundColor(.orange) }
+                    }
+                    series(review.current.curve)
+                }
                 else if loaded != key { ProgressView().controlSize(.small) }
                 Text(L("performance.explain")).font(.caption).foregroundColor(.secondary)
             }
@@ -67,7 +74,7 @@ struct PerformancePane: View {
             guard let repo = container?.portfolios else { return }
             do {
                 let rows = try await repo.recentSessions(scope: key.scope, markets: [selection.market],
-                                                         through: now, limit: 2 * selection.length)
+                                                         through: now, limit: selection.recordLimit)
                 guard !Task.isCancelled else { return }
                 report = PeriodReview(rows, scope: key.scope, selection: selection, asOf: now)
                 issue = nil

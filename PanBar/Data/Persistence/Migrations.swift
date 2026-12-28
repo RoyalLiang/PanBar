@@ -134,6 +134,14 @@ enum Migrations {
             try db.alter(table: "holding") { t in t.add(column: "industry", .text) }
         }
 
+        migrator.registerMigration("v10_private_review_notes") { db in
+            try db.create(table: "reviewNote") { t in
+                t.column("id", .text).primaryKey()
+                t.column("scope", .text).notNull().indexed()
+                t.column("payload", .blob).notNull()
+            }
+        }
+
         return migrator
     }
 }

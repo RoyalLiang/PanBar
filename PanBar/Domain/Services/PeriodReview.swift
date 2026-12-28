@@ -5,6 +5,8 @@ struct ReviewSelection: Equatable, Sendable {
     var market: Market = .a
     var benchmark = "SH000300"
     var length = 20
+    var interval: ReviewInterval = .samples
+    var recordLimit: Int { interval == .samples ? 2 * min(365, max(1, length)) : 93 }
 }
 
 /// Compare disjoint windows of actual close observations in one market.
@@ -58,6 +60,8 @@ struct PeriodReview {
         }
     }
 
+    let coverage: ReportCoverage?
+    let priorCoverage: ReportCoverage?
     let current: Window
     let previous: Window?
     let available: Int
@@ -69,6 +73,18 @@ struct PeriodReview {
         let sessions = all.filter {
             $0.portfolioID == scope && $0.market == selection.market && $0.day <= lastDay && $0.valid
         }.sorted { $0.day < $1.day }
+        coverage = ReportCoverage.window(selection, at: asOf, prior: false)
+        priorCoverage = ReportCoverage.window(selection, at: asOf, prior: true)
+        if let coverage, let priorCoverage {
+            let now = sessions.filter(coverage.contains)
+            let old = sessions.filter(priorCoverage.contains)
+            current = Window(now[...], benchmark: selection.benchmark)
+            previous = coverage.complete(now) && priorCoverage.complete(old)
+                ? Window(old[...], benchmark: selection.benchmark) : nil
+            available = now.count
+            required = coverage.expected.count
+            return
+        }
         current = Window(sessions.suffix(n), benchmark: selection.benchmark)
         previous = sessions.count >= 2 * n
             ? Window(sessions.dropLast(n).suffix(n), benchmark: selection.benchmark) : nil

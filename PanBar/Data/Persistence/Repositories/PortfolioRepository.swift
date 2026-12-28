@@ -115,7 +115,8 @@ struct PortfolioRepository: PortfolioReading {
             }
             let active = try AlertRecord.filter(Column("isActive") == true).fetchAll(db)
             let symbols = Set(active.compactMap { $0.toDomain()?.symbol })
-            let cutoff = Date().addingTimeInterval(-9 * 86400)
+            // Include the previous close even across long exchange holidays.
+            let cutoff = Date().addingTimeInterval(-32 * 86400)
             func contains(_ id: UUID) -> Bool { current.map { $0.id == id } ?? included.contains(id) }
             let trades = try Journal.recent(Trade.self, in: db, since: cutoff).filter { contains($0.account) }
             let adjustments = try Journal.recent(PositionAdjustment.self, in: db, since: cutoff).filter { contains($0.account) }

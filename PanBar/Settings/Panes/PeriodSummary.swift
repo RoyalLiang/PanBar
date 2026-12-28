@@ -7,21 +7,27 @@ struct PeriodControls: View {
     var body: some View {
         Picker(L("performance.market"), selection: Binding(get: { selection.market }, set: { market in
             let first = IndexCatalog.all.first { $0.market == market }
-            selection = ReviewSelection(market: market, benchmark: first?.id ?? "", length: selection.length)
+            selection = ReviewSelection(market: market, benchmark: first?.id ?? "", length: selection.length, interval: selection.interval)
         })) {
             ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
         }.pickerStyle(.segmented)
         Picker(L("performance.benchmark"), selection: $selection.benchmark) {
             ForEach(indices) { Text($0.displayName).tag($0.id) }
         }
-        Picker(L("performance.days"), selection: $selection.length) {
-            ForEach(ReviewSelection.lengths, id: \.self) { Text(String($0)).tag($0) }
+        Picker(L("report.type"), selection: $selection.interval) {
+            ForEach(ReviewInterval.allCases) { Text($0.label).tag($0) }
         }.pickerStyle(.segmented)
+        if selection.interval == .samples {
+            Picker(L("performance.days"), selection: $selection.length) {
+                ForEach(ReviewSelection.lengths, id: \.self) { Text(String($0)).tag($0) }
+            }.pickerStyle(.segmented)
+        }
     }
 }
 
 struct PeriodSummary: View {
     @EnvironmentObject private var navigation: SettingsNavigation
+    @EnvironmentObject private var refresher: QuoteRefresher
     let review: PeriodReview
     let selection: ReviewSelection
     private var window: PeriodReview.Window { review.current }
@@ -29,9 +35,17 @@ struct PeriodSummary: View {
 
     var body: some View {
         Section(L("period.title")) {
-            LabeledContent(L("period.current"), value: window.range)
+            LabeledContent(L("period.current"), value: review.coverage?.range ?? window.range)
+            if let coverage = review.coverage {
+                Text(String(format: L("report.coverage"), review.available, review.required))
+                if !coverage.complete(window.rows) {
+                    Text(L("report.partial")).font(.caption).foregroundColor(.orange)
+                }
+            }
             if let prior {
-                LabeledContent(L("period.previous"), value: prior.range)
+                LabeledContent(L("period.previous"), value: review.priorCoverage?.range ?? prior.range)
+            } else if review.coverage != nil {
+                Text(L("report.noPrior")).font(.caption).foregroundColor(.secondary)
             } else {
                 Text(String(format: L("period.short"), review.available, review.required))
                     .font(.caption).foregroundColor(.secondary)
@@ -59,11 +73,20 @@ struct PeriodSummary: View {
                     }
                 }
             }
-            Button {
-                navigation.analysisTopic = .period
-                navigation.selectedPane = .analysis
-            } label: {
-                Label(L("period.explain"), systemImage: "sparkles")
+            HStack {
+                Button {
+                    navigation.analysisTopic = .period
+                    navigation.selectedPane = .analysis
+                } label: {
+                    Label(L("period.explain"), systemImage: "sparkles")
+                }
+                Button {
+                    navigation.noteSeed = DecisionNote.snapshot(scope: refresher.snapshot.portfolioID,
+                        selection: selection, period: review, now: Date())
+                    navigation.selectedPane = .notes
+                } label: {
+                    Label(L("notes.new"), systemImage: "square.and.pencil")
+                }
             }
         }
     }
