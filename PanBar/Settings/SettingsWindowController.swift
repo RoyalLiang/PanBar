@@ -7,6 +7,8 @@ import SwiftUI
 @MainActor
 final class SettingsNavigation: ObservableObject {
     @Published var selectedPane: SettingsRootView.Pane = .general
+    @Published var reviewSelection = ReviewSelection()
+    @Published var analysisTopic: InsightTopic = .profit
     @Published var pendingAction: SettingsWindowController.PendingAction?
 }
 

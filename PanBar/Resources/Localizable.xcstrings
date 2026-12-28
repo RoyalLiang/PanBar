@@ -1,6 +1,354 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "ai.destination" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Processing" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "处理位置" } }
+      }
+    },
+    "ai.local" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "On this Mac" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机" } }
+      }
+    },
+    "ai.focus" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Focus" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "解读侧重" } }
+      }
+    },
+    "ai.focusSummary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Highlights" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重点变化" } }
+      }
+    },
+    "ai.focusRisk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Risks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "风险提示" } }
+      }
+    },
+    "ai.focusVerify" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对清单" } }
+      }
+    },
+    "ai.selected" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld of %ld statistics selected" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已选 %ld / %ld 条统计" } }
+      }
+    },
+    "ai.unselect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Deselect all" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部取消" } }
+      }
+    },
+    "ai.select" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select all" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全选" } }
+      }
+    },
+    "ai.reviewPrompt" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review instructions and selected facts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看完整指令与所选统计" } }
+      }
+    },
+    "remote.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote service" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端服务" } }
+      }
+    },
+    "remote.config" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote model setup" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端模型配置" } }
+      }
+    },
+    "remote.profile" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved model" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已保存的模型" } }
+      }
+    },
+    "remote.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add remote model…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加远端模型…" } }
+      }
+    },
+    "remote.presets" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fill in a service URL" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "填入常用服务地址" } }
+      }
+    },
+    "remote.qwen" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Alibaba Cloud Model Studio (Beijing)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "阿里云百炼（北京）" } }
+      }
+    },
+    "remote.api" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "API format" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "接口协议" } }
+      }
+    },
+    "remote.address" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "HTTPS base URL" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "HTTPS 服务地址" } }
+      }
+    },
+    "remote.model" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Model ID" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型 ID" } }
+      }
+    },
+    "remote.key" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "API key" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "API 密钥" } }
+      }
+    },
+    "remote.newKey" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter the key for this service" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输入此服务的密钥" } }
+      }
+    },
+    "remote.keepKey" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Leave blank to keep the current key" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "留空沿用当前密钥" } }
+      }
+    },
+    "remote.keyHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a base URL or full endpoint. Verify the resolved destination above. Profiles and keys stay in Keychain on this Mac. A new endpoint or protocol requires a new key entry." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可填写基础地址或完整接口地址。请核对上方请求地址。配置与密钥仅存入本机钥匙串，切换地址或协议需要重新输入密钥。" } }
+      }
+    },
+    "remote.delete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete this model and its saved key from Keychain?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除此模型和保存在钥匙串中的对应密钥？" } }
+      }
+    },
+    "remote.reload" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Retry Keychain" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新读取钥匙串" } }
+      }
+    },
+    "remote.test" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Test connection" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "测试连接" } }
+      }
+    },
+    "remote.connected" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Model responded" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型已响应" } }
+      }
+    },
+    "remote.testHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A test sends a fixed prompt without portfolio data. Provider charges may apply." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "测试只发送固定的回复请求，不含组合数据。服务商可能计费。" } }
+      }
+    },
+    "remote.disclosure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use a trusted provider. Requests may be retained or billed under its own policies." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只使用你信任的服务。服务商可能保留请求，隐私政策和计费以该服务为准。" } }
+      }
+    },
+    "remote.privacy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preparation is local. After confirmation the provider receives your key, model ID, instructions and checked statistics. Symbols and monetary amounts stay on this Mac." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "准备数据只在本机进行。确认发送后，服务商将收到密钥、模型 ID、指令及勾选的统计。股票代码和金额只在本机显示。" } }
+      }
+    },
+    "remote.review" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review remote request…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对远端请求…" } }
+      }
+    },
+    "remote.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Send to this model?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "发送至以下模型？" } }
+      }
+    },
+    "remote.confirmHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Instructions and %ld selected statistics will be sent. Percentages and market data may reveal preferences. Charges may apply. Sent data cannot be recalled." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将发送指令和 %ld 条勾选的统计。比例和市场信息可能反映投资偏好，服务可能计费。发送后无法撤回。" } }
+      }
+    },
+    "remote.send" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm and send" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认发送" } }
+      }
+    },
+    "remote.endpointError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter an HTTPS URL for the chosen protocol without credentials, query parameters or fragments." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请填写与协议一致的 HTTPS 地址，不含登录信息、查询参数或片段。" } }
+      }
+    },
+    "remote.modelError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a valid model ID without spaces." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请输入有效的模型 ID，不要包含空格。" } }
+      }
+    },
+    "remote.keyError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the API key. Re-enter it after changing the endpoint or protocol." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请检查此地址的 API 密钥。更换地址或协议后需要重新输入。" } }
+      }
+    },
+    "remote.keychainError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cannot read or save this Keychain item. Check access permissions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取或保存钥匙串配置，请检查访问权限。" } }
+      }
+    },
+    "remote.authError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authentication failed. Check the key and model access." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "认证失败，请检查密钥和模型权限。" } }
+      }
+    },
+    "remote.notFound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Endpoint or model not found. Check the URL and model ID." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "找不到接口或模型，请核对地址与模型 ID。" } }
+      }
+    },
+    "remote.limited" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Rate limit or quota reached. Check usage before retrying." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务限流或额度不足，请检查用量后重试。" } }
+      }
+    },
+    "remote.redirect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Redirect blocked. Verify and enter the final endpoint." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务要求跳转，已停止请求。请核对并填写最终地址。" } }
+      }
+    },
+    "remote.network" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cannot connect. Check your network and the server’s HTTPS certificate." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法连接远端模型，请检查网络和 HTTPS 证书。" } }
+      }
+    },
+    "remote.serviceError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Request failed. Check the API format, model support and service status." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务未能完成请求，请检查接口协议、模型支持和服务状态。" } }
+      }
+    },
+    "remote.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote service timed out. Try again later." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端响应超时，请稍后重试。" } }
+      }
+    },
+    "period.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Period review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "阶段复盘" } }
+      }
+    },
+    "period.current" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本期" } }
+      }
+    },
+    "period.previous" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prior" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "前期" } }
+      }
+    },
+    "period.metric" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Metric" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "指标" } }
+      }
+    },
+    "period.delta" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Change" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "变化" } }
+      }
+    },
+    "period.excess" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Excess (pp)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "超额（百分点）" } }
+      }
+    },
+    "period.short" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld closes available. Comparing two complete windows needs %ld. Showing available observations only." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已有 %ld 个有效收盘记录。前后两期共需 %ld 个，目前只展示本期可用数据。" } }
+      }
+    },
+    "period.pointsHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Changes are in percentage points. Excess is linked return minus benchmark return. Larger drawdown means a deeper fall." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "变化以百分点计。超额为组合与同期基准累计收益率之差。回撤数值越大，跌幅越深。" } }
+      }
+    },
+    "period.gains" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld closes with %ld gains, %ld losses and %ld unchanged" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "共 %ld 天，盈利 %ld 天，亏损 %ld 天，持平 %ld 天" } }
+      }
+    },
+    "period.best" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Best session" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最高单日收益率" } }
+      }
+    },
+    "period.worst" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Worst session" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最低单日收益率" } }
+      }
+    },
+    "period.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily profit and return in market currency" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "逐日盈亏与收益率（原币）" } }
+      }
+    },
+    "period.explain" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review this period with AI" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "用 AI 解读本期" } }
+      }
+    },
     "store.linkedTrades" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "A holding with recorded trades must keep its symbol and portfolio. Create a separate holding for the new symbol or portfolio." } },
@@ -333,8 +681,8 @@
     },
     "performance.days" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recorded sessions" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近交易记录" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recorded closes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘样本数" } }
       }
     },
     "performance.benchmark" : {

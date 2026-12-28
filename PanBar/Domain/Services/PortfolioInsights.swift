@@ -1,13 +1,40 @@
 import Foundation
 
 enum InsightTopic: String, CaseIterable, Identifiable, Sendable {
-    case profit, risk, activity
+    case profit, risk, activity, period
     var id: Self { self }
     var title: String {
         switch self {
         case .profit: return L("ai.profit")
         case .risk: return L("ai.risk")
         case .activity: return L("ai.activity")
+        case .period: return L("period.title")
+        }
+    }
+}
+
+enum AnalysisFocus: String, CaseIterable, Identifiable, Sendable {
+    case highlights, risk, verify
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .highlights: return L("ai.focusSummary")
+        case .risk: return L("ai.focusRisk")
+        case .verify: return L("ai.focusVerify")
+        }
+    }
+
+    func instruction(chinese: Bool) -> String {
+        switch self {
+        case .highlights:
+            return chinese ? "突出对复盘最有用的变化或集中度。" :
+                "Highlight the changes or concentrations most useful for review. "
+        case .risk:
+            return chinese ? "优先说明下行风险和证据局限，不把样本外推。" :
+                "Focus on downside risk and data limitations. Do not extrapolate. "
+        case .verify:
+            return chinese ? "针对每条证据给出一项可以在持仓、流水或行情记录中核实的具体检查。" :
+                "For each cited fact, propose a specific check against holdings, transactions or recorded quotes. "
         }
     }
 }
@@ -42,12 +69,13 @@ enum AnalysisFailure: LocalizedError {
 /// Neither free text nor raw holdings, account IDs, prices or keys enter a prompt.
 struct InsightRequest: Sendable {
     let timestamp: Date
-    let facts: [InsightFact]
+    private(set) var facts: [InsightFact]
+    private(set) var focus: AnalysisFocus = .highlights
     let topic: InsightTopic
     let chinese: Bool
 
     init(snapshot: PortfolioSnapshot, topic: InsightTopic, chinese: Bool, activity: [MarketActivity] = [],
-         triggers: [AlertEvent] = [], sessions: [SessionReturn] = []) {
+         triggers: [AlertEvent] = [], sessions: [SessionReturn] = [], period: ReviewSelection = ReviewSelection()) {
         self.topic = topic
         self.chinese = chinese
         timestamp = snapshot.asOf
@@ -61,6 +89,39 @@ struct InsightRequest: Sendable {
         }
         let report = snapshot.attribution
         switch topic {
+        case .period:
+            let review = PeriodReview(sessions, scope: snapshot.portfolioID, selection: period, asOf: snapshot.asOf)
+            let current = review.current
+            let n = current.rows.count
+            let market = period.market.rawValue.uppercased()
+            func rate(_ amount: Double) -> String { String(format: "%.2f%%", amount * 100) }
+            func points(_ amount: Double) -> String { String(format: "%+.2f", amount * 100) }
+            if let gain = current.gain {
+                add(nil, "\(market) 市场最近 \(n) 个有效收盘记录的累计收益率为 \(rate(gain))，最大回撤为 \(rate(current.curve.maxDrawdown))。",
+                    "\(market) market over \(n) observed closes. Linked return \(rate(gain)), maximum drawdown \(rate(current.curve.maxDrawdown)).")
+                add(nil, "该期间盈利 \(current.positive) 次、亏损 \(current.negative) 次，合计 \(n) 个观测日。",
+                    "Across \(n) observations, \(current.positive) gains and \(current.negative) losses.")
+                if let high = current.best, let low = current.worst, n > 1 {
+                    add(nil, "期间最高单日收益率 \(rate(high.rate))，最低 \(rate(low.rate))。",
+                        "Best observed return \(rate(high.rate)), worst \(rate(low.rate)).")
+                }
+                if let excess = current.excess {
+                    add(nil, "同期组合累计收益率减基准累计收益率为 \(points(excess)) 个百分点。",
+                        "Portfolio return minus the matched benchmark is \(points(excess)) percentage points.")
+                } else {
+                    add(nil, "基准覆盖 \(current.curve.matchedSessions) / \(n) 个观测日，无法比较完整期间。",
+                        "Benchmark covers \(current.curve.matchedSessions) of \(n) observations. No full-period comparison.")
+                }
+                if let prior = review.previous, let old = prior.gain {
+                    let change = points(gain - old)
+                    let drawdown = points(current.curve.maxDrawdown - prior.curve.maxDrawdown)
+                    add(nil, "与此前相邻的 \(n) 个有效收盘记录相比，累计收益率变化 \(change) 个百分点，最大回撤幅度变化 \(drawdown) 个百分点。",
+                        "Compared with the preceding \(n) observations, return changed by \(change) percentage points and drawdown magnitude by \(drawdown) percentage points.")
+                } else {
+                    add(nil, "历史记录不足两个完整区间，无法与前期比较。",
+                        "Fewer than two full windows are available. No previous-period comparison.")
+                }
+            }
         case .profit:
             if let total = report.total, let capital = report.capital, capital > 0 {
                 let change = percent(total / capital)
@@ -125,11 +186,20 @@ struct InsightRequest: Sendable {
         facts = result
     }
 
+    /// Preserve the displayed identifiers even after the user deselects a row.
+    func selecting(_ ids: Set<String>, focus: AnalysisFocus) -> Self {
+        var copy = self
+        copy.facts = facts.filter { ids.contains($0.id) }
+        copy.focus = focus
+        return copy
+    }
+
     var instructions: String {
+        let emphasis = focus.instruction(chinese: chinese)
         if chinese {
-            return "只分析提供的本地统计，按重要性选择一至三条。每行格式为 F编号|简短中文解释，必须引用已有编号。只做定性解读，解释中不重复数字，不猜测新闻、原因或未来走势，不提供交易建议。不输出其他文字。"
+            return emphasis + "只分析提供的本地统计，按重要性选择一至三条。每行格式为 F编号|简短中文解释，必须引用已有编号。只做定性解读，解释中不重复数字，不猜测新闻、原因或未来走势，不提供交易建议。不输出其他文字。"
         }
-        return "Select one to three important observations from the supplied statistics. One line per observation in the form Fnumber|brief English explanation. Cite only supplied IDs. No numbers in explanations, invented events, causal claims, forecasts or trading advice. No other text."
+        return emphasis + "Select one to three important observations from the supplied statistics. One line per observation in the form Fnumber|brief English explanation. Cite only supplied IDs. No numbers in explanations, invented events, causal claims, forecasts or trading advice. No other text."
     }
 
     var prompt: String { facts.map(\.modelText).joined(separator: "\n") }

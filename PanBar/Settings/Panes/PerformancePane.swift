@@ -5,20 +5,14 @@ struct PerformancePane: View {
     @Environment(\.container) private var container
     @EnvironmentObject private var refresher: QuoteRefresher
     @State private var sessions: [SessionReturn] = []
-    @State private var market: Market = .a
-    @State private var selected = "SH000300"
-    @State private var length = 30
+    @EnvironmentObject private var navigation: SettingsNavigation
     @State private var issue: String?
 
     private var snapshot: PortfolioSnapshot { refresher.snapshot }
-    private var indices: [IndexDescriptor] { IndexCatalog.all.filter { $0.market == market } }
-    private var curve: PerformanceCurve {
-        let records = sessions.filter { $0.portfolioID == snapshot.portfolioID && $0.market == market }
-            .sorted { $0.day < $1.day }
-        return PerformanceCurve(Array(records.suffix(length)), benchmark: selected)
-    }
 
     var body: some View {
+        let review = PeriodReview(sessions, scope: snapshot.portfolioID, selection: navigation.reviewSelection,
+                                  asOf: snapshot.asOf)
         Form {
             Section(L("performance.title")) {
                 if let issue { Text(issue).foregroundColor(.red) }
@@ -26,17 +20,12 @@ struct PerformancePane: View {
                     Text(snapshot.portfolioName ?? L("portfolio.all"))
                     if let container { PortfolioSelector(container: container) }
                 }
-                Picker(L("performance.market"), selection: $market) {
-                    ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
-                }.pickerStyle(.segmented).onChange(of: market) { _ in selected = indices.first?.id ?? "" }
-                Picker(L("performance.benchmark"), selection: $selected) {
-                    ForEach(indices) { Text($0.displayName).tag($0.id) }
-                }
-                Picker(L("performance.days"), selection: $length) {
-                    ForEach([7, 30, 90, 365], id: \.self) { Text(String($0)).tag($0) }
-                }.pickerStyle(.segmented)
-                series(curve)
+                PeriodControls(selection: $navigation.reviewSelection)
+                series(review.current.curve)
                 Text(L("performance.explain")).font(.caption).foregroundColor(.secondary)
+            }
+            if !review.current.rows.isEmpty {
+                PeriodSummary(review: review, selection: navigation.reviewSelection)
             }
             Section(L("performance.sectors") + " · " + snapshot.baseCurrency.rawValue) {
                 ForEach(IndustryShare.distribution(snapshot)) { row in
@@ -61,11 +50,6 @@ struct PerformancePane: View {
 
     @ViewBuilder private func series(_ performance: PerformanceCurve) -> some View {
         if let last = performance.points.last {
-            LabeledContent(L("performance.return"), value: percent(last.cumulative))
-            LabeledContent(L("performance.drawdown"), value: percent(performance.maxDrawdown))
-            if let compared = last.benchmark {
-                LabeledContent(L("performance.benchmark"), value: percent(compared))
-            }
             Chart(performance.points) { point in
                 LineMark(x: .value("Day", point.id), y: .value("Return", point.cumulative))
                     .foregroundStyle(by: .value("Series", L("performance.scope")))

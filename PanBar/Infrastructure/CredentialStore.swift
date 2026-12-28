@@ -2,14 +2,19 @@ import Foundation
 import Security
 
 enum CredentialStore {
-    private static var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: Bundle.main.bundleIdentifier ?? "app.panbar.PanBar",
-         kSecAttrAccount as String: "Finnhub"]
+    enum Account: String {
+        case finnhub = "Finnhub"
+        case analysis = "RemoteAnalysis.v1"
     }
 
-    static func read() throws -> String? {
-        var request = query
+    private static func query(_ account: Account) -> [String: Any] {
+        [kSecClass as String: kSecClassGenericPassword,
+         kSecAttrService as String: Bundle.main.bundleIdentifier ?? "app.panbar.PanBar",
+         kSecAttrAccount as String: account.rawValue]
+    }
+
+    static func read(_ account: Account = .finnhub) throws -> String? {
+        var request = query(account)
         request[kSecReturnData as String] = true
         var result: CFTypeRef?
         let status = SecItemCopyMatching(request as CFDictionary, &result)
@@ -20,7 +25,8 @@ enum CredentialStore {
         return String(data: data, encoding: .utf8)
     }
 
-    static func save(_ key: String) throws {
+    static func save(_ key: String, for account: Account = .finnhub) throws {
+        let query = Self.query(account)
         let status: OSStatus
         if key.isEmpty {
             status = SecItemDelete(query as CFDictionary)

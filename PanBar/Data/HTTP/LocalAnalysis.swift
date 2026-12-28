@@ -40,7 +40,15 @@ enum LocalModel: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
-private final class LoopbackDelegate: NSObject, URLSessionTaskDelegate {
+final class AnalysisTransport: NSObject, URLSessionTaskDelegate {
+    static func session(_ config: URLSessionConfiguration) -> URLSession {
+        config.httpShouldSetCookies = false
+        config.httpCookieStorage = nil
+        config.urlCredentialStorage = nil
+        config.urlCache = nil
+        return URLSession(configuration: config, delegate: AnalysisTransport(), delegateQueue: nil)
+    }
+
     func urlSession(_ session: URLSession, task: URLSessionTask,
                     willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
                     completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
@@ -73,10 +81,7 @@ struct OllamaClient {
         let config = URLSessionConfiguration.ephemeral
         config.connectionProxyDictionary = ["HTTPEnable": 0, "HTTPSEnable": 0, "SOCKSEnable": 0,
                                            "ProxyAutoConfigEnable": 0, "ProxyAutoDiscoveryEnable": 0]
-        config.httpShouldSetCookies = false
-        config.urlCredentialStorage = nil
-        config.urlCache = nil
-        let session = URLSession(configuration: config, delegate: LoopbackDelegate(), delegateQueue: nil)
+        let session = AnalysisTransport.session(config)
         defer { session.invalidateAndCancel() }
         let (data, response) = try await session.data(for: makeRequest(model: model, input: input))
         return try decode(data, status: (response as? HTTPURLResponse)?.statusCode)
