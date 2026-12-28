@@ -77,14 +77,17 @@ struct ActivityFeed: View {
                let delta = event.movePercent {
                 Label(symbol.code + "  " + String(format: "%+.2f%%", delta), systemImage: "waveform.path.ecg")
                 let currency = symbol.market.defaultCurrency
-                Text(currency.format(start) + " → " + currency.format(end) + " · " +
-                    (event.source?.displayName ?? symbol.market.displayName)).font(.caption)
+                let feed: String = event.source?.displayName ?? symbol.market.displayName
+                let movement: String = "\(currency.format(start)) → \(currency.format(end)) · \(feed)"
+                Text(verbatim: movement).font(.caption)
             }
         case .close:
             if let market = event.market, let amount = event.price {
                 Label(L("activity.close") + " · " + market.displayName, systemImage: "sunset")
-                Text((event.session ?? "") + " · " + L("day.earnings") + " " + market.defaultCurrency.format(amount))
-                    .monospacedDigit()
+                let session: String = event.session ?? ""
+                let profit: String = market.defaultCurrency.format(amount)
+                let recap: String = "\(session) · \(L("day.earnings")) \(profit)"
+                Text(verbatim: recap).monospacedDigit()
             }
         case .gap:
             Label(L("activity.gap"), systemImage: "pause.circle")
