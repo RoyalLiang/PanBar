@@ -33,8 +33,13 @@ struct PerformancePane: View {
                     if let container { PortfolioSelector(container: container) }
                 }
                 PeriodControls(selection: $navigation.reviewSelection)
-                Button { showHistory = true } label: {
-                    Label(L("history.title"), systemImage: "calendar.badge.clock")
+                HStack {
+                    Button { showHistory = true } label: {
+                        Label(L("history.title"), systemImage: "calendar.badge.clock")
+                    }
+                    Button { navigation.selectedPane = .risk } label: {
+                        Label(L("risk.title"), systemImage: "shield.lefthalf.filled")
+                    }
                 }
                 if let review { series(review.current.curve) }
                 else if loaded != key { ProgressView().controlSize(.small) }

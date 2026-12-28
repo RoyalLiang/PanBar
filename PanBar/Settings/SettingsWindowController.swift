@@ -112,7 +112,7 @@ extension EnvironmentValues {
 
 struct SettingsRootView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, ticker, portfolio, accounts, performance, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
+        case general, ticker, portfolio, accounts, performance, risk, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
         #if DEBUG
         case debug
         #endif
@@ -124,6 +124,7 @@ struct SettingsRootView: View {
             case .ticker:      return L("settings.ticker", comment: "")
             case .analysis:    return L("ai.title")
             case .sync:        return L("sync.title")
+            case .risk:        return L("risk.title")
             case .performance: return L("performance.title")
             case .accounts:    return L("portfolio.accounts")
             case .portfolio:   return L("settings.portfolio", comment: "")
@@ -144,6 +145,7 @@ struct SettingsRootView: View {
             case .ticker:      return "text.line.first.and.arrowtriangle.forward"
             case .analysis:    return "sparkles"
             case .sync:        return "arrow.triangle.2.circlepath"
+            case .risk:        return "shield.lefthalf.filled"
             case .performance: return "chart.line.uptrend.xyaxis"
             case .accounts:    return "chart.xyaxis.line"
             case .portfolio:   return "briefcase"
@@ -170,7 +172,7 @@ struct SettingsRootView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
         } detail: {
-            if refresher.privacyHidden && [Pane.accounts, .analysis, .sync, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
+            if refresher.privacyHidden && [Pane.accounts, .analysis, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
                 Label(L("privacy.hidden"), systemImage: "eye.slash")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -186,6 +188,7 @@ struct SettingsRootView: View {
         case .ticker:      TickerPane()
         case .portfolio:   PortfolioPane()
         case .accounts:    AccountsPane()
+        case .risk:        RiskPane().id(refresher.snapshot.portfolioID)
         case .performance: PerformancePane()
         case .analysis:    AnalysisPane()
         case .sync:        SyncPane()

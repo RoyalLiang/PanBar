@@ -50,8 +50,24 @@ final class QuoteRefresher: ObservableObject {
     @Published private(set) var activityRevision = 0
     private var recorder = ActivityRecorder()
     @Published private(set) var performanceRevision = 0
+    @Published private(set) var riskBook: RiskBook?
+    @Published private(set) var riskEvaluation: RiskEvaluation?
+    private var riskCloses: [SessionReturn] = []
+    private var riskHistoryRevision = -1
+    private var riskDay: String?
     private var lastChecks: [String: [DayAttribution.Gap]] = [:]
-    func historyChanged() { performanceRevision &+= 1 }
+    func historyChanged() {
+        performanceRevision &+= 1
+        riskEvaluation = nil
+        refreshNow()
+    }
+
+    func riskPolicyChanged(_ book: RiskBook) {
+        riskBook = book
+        riskEvaluation = nil
+        riskHistoryRevision = -1
+        refreshNow()
+    }
     private var lastSessions: [String: SessionReturn] = [:]
     private var lastPersisted: [SymbolID: Quote] = [:]
     private var revision = 0
@@ -138,6 +154,9 @@ final class QuoteRefresher: ObservableObject {
     /// Show changes from local storage immediately, even during a slow request.
     /// An obsolete response must not reselect a previous account or fire its alerts.
     func portfolioDidChange() {
+        riskBook = nil
+        riskEvaluation = nil
+        riskHistoryRevision = -1
         revision &+= 1
         let version = revision
         Task {
@@ -310,6 +329,40 @@ final class QuoteRefresher: ObservableObject {
         performanceRevision &+= 1
     }
 
+    /// Reload historical inputs only on a new close, edit, market day or scope.
+    /// Persist the transition before notifying so a restart cannot send it twice.
+    private func evaluateRisk(_ snap: PortfolioSnapshot, version: Int) async throws {
+        let scope = snap.portfolioID
+        if riskBook == nil || riskBook?.scope != scope {
+            riskBook = try portfolios.riskBook(scope: scope)
+            riskHistoryRevision = -1
+        }
+        guard let previous = riskBook, !previous.policy.enabled.isEmpty else { return }
+        let policy = previous.policy
+        if policy.enabled.contains(.drawdown) {
+            let day = MarketClock.dateString(snap.asOf, tz: policy.market.timeZone)
+            let stamp = performanceRevision
+            if riskHistoryRevision != stamp || day != riskDay {
+                let closes = try await portfolios.recentSessions(scope: scope, markets: [policy.market],
+                                                                through: snap.asOf, limit: policy.length)
+                guard revision == version, !refreshPending, !Task.isCancelled,
+                      riskBook == previous, performanceRevision == stamp else { return }
+                riskCloses = closes
+                riskDay = day
+                riskHistoryRevision = stamp
+            }
+        }
+        var next = previous
+        let result = next.evaluate(snap, sessions: riskCloses, clock: clock)
+        if !result.changes.isEmpty {
+            do { try portfolios.persistRisk(next, replacing: previous) }
+            catch { riskBook = nil; riskEvaluation = nil; throw error }
+            riskBook = next
+            alertEngine?.deliverRisk(result.changes, portfolio: snap.portfolioName ?? L("portfolio.all"))
+        }
+        if riskEvaluation != result { riskEvaluation = result }
+    }
+
     /// Coalesce refreshes while preserving edits made during an in-flight request.
     private func tick(fetch: Bool = true) async {
         guard !isRefreshing else {
@@ -361,6 +414,9 @@ final class QuoteRefresher: ObservableObject {
                     lastUpdated = nil
                     lastError = snap.isPartial ? L("footer.quoteFailed") : nil
                 }
+            }
+            if !refreshPending, !Task.isCancelled, version == revision {
+                try await evaluateRisk(snap, version: version)
             }
             if !refreshPending, version == revision, let value = DailyValue(snap), value != lastRecord {
                 try await portfolios.record(value)

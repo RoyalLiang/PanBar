@@ -30,6 +30,7 @@ struct BackupBundle: Codable {
     var events: [AlertEvent]?
     var adjustments: [PositionAdjustment]? = nil
     var sessions: [SessionReturn]? = nil
+    var riskBooks: [RiskBook]? = nil
 
     static let currentSchemaVersion = 2
     static let legacyKey = "finnhub_api_key"
@@ -41,6 +42,7 @@ struct BackupBundle: Codable {
         func unique<T: Identifiable>(_ rows: [T]) -> Bool { Set(rows.map(\.id)).count == rows.count }
         let ids = Set((portfolios ?? []).map(\.id)).union([Portfolio.defaultID])
         guard schemaVersion == 1 || (portfolios != nil && trades != nil && daily != nil && events != nil),
+              unique(riskBooks ?? []), (riskBooks ?? []).allSatisfy({ $0.valid && ids.contains($0.scope ?? Portfolio.defaultID) }),
               unique(sessions ?? []), (sessions ?? []).allSatisfy({ $0.valid && ids.contains($0.portfolioID ?? Portfolio.defaultID) }),
               unique(holdings), unique(watchlist), unique(alerts), unique(portfolios ?? []),
               unique(trades ?? []), unique(daily ?? []), unique(events ?? []), unique(adjustments ?? []),
@@ -91,7 +93,8 @@ struct BackupStore {
                 daily: try Journal.list(DailyValue.self, in: db),
                 events: try Journal.list(AlertEvent.self, in: db),
                 adjustments: try Journal.list(PositionAdjustment.self, in: db),
-                sessions: try Journal.list(SessionReturn.self, in: db))
+                sessions: try Journal.list(SessionReturn.self, in: db),
+                riskBooks: try Journal.list(RiskBook.self, in: db))
             try result.validate()
             return result
         }
@@ -166,6 +169,7 @@ struct BackupStore {
             if blocked.isEmpty {
                 try add(bundle.daily ?? [])
                 try add(bundle.sessions ?? [])
+                try add(bundle.riskBooks ?? [])
             }
             try add(bundle.events ?? [])
             for h in bundle.holdings where !blocked.contains(h.id) {

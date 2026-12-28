@@ -117,6 +117,14 @@ final class AlertEngine {
         return triggered
     }
 
+    func deliverRisk(_ changes: [RiskEvent], portfolio: String) {
+        for event in changes where event.notify {
+            notifier.send(identifier: "risk." + event.id.uuidString,
+                          title: portfolio + " · " + event.metric.title + " · " + event.kind.title,
+                          body: event.explanation, sound: event.kind == .breach)
+        }
+    }
+
     func matchesAllConditions(alert: Alert, quote: Quote, position: AlertPosition? = nil) -> Bool {
         decision(alert: alert, quote: quote, position: position) == true
     }

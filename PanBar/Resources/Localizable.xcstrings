@@ -1,6 +1,150 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "risk.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio alerts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合风险预警" } }
+      }
+    },
+    "risk.scope" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only the selected portfolio is monitored. The combined view has its own rules. A first observation at or above a limit triggers once per breach." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅监测正在查看的组合。合并视图有独立规则。首次检查已达阈值时会提醒，持续超限不会重复发送。" } }
+      }
+    },
+    "risk.security" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Largest holding" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最大单一标的占比" } }
+      }
+    },
+    "risk.industry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Largest industry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最大行业占比" } }
+      }
+    },
+    "risk.drawdown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ending drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "区间期末回撤" } }
+      }
+    },
+    "risk.thresholds" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Thresholds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "提醒阈值" } }
+      }
+    },
+    "risk.cooldown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Repeat cooldown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "再次越线冷却时间" } }
+      }
+    },
+    "risk.minutes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld min" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%ld 分钟" } }
+      }
+    },
+    "risk.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Weights use portfolio currency. Drawdown uses consecutive closes in the selected market. A new breach during cooldown is recorded and notified only if it persists. A drop below the threshold records a recovery." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "占比按组合本位币计算，回撤按所选市场最近连续有效收盘日计算。冷却期内的再次越线只记入历史，期满仍超限才通知。低于阈值时记录恢复。" } }
+      }
+    },
+    "risk.unsaved" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unsaved changes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "修改尚未保存" } }
+      }
+    },
+    "risk.live" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved rules" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前已保存规则" } }
+      }
+    },
+    "risk.history" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last 100 risk events" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近 100 条风险记录" } }
+      }
+    },
+    "risk.none" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No recorded breaches" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无越线记录" } }
+      }
+    },
+    "risk.inspect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Inspect closes and drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对收盘样本与回撤" } }
+      }
+    },
+    "risk.wait" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for a refresh" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待行情刷新" } }
+      }
+    },
+    "risk.prices" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Valuation incomplete or estimated. Evaluation paused." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "估值不完整或含估算值，暂不判断。" } }
+      }
+    },
+    "risk.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No usable portfolio value." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有可用的持仓市值。" } }
+      }
+    },
+    "risk.labels" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Assign an industry to every holding before evaluating this rule." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分持仓未填写行业，请先补全行业。" } }
+      }
+    },
+    "risk.closes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Consecutive closes are missing. Review the close calendar." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连续有效收盘记录不足，请核对收盘日历。" } }
+      }
+    },
+    "risk.calendar" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unverified trading dates. Drawdown evaluation paused." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "区间含未核实的交易日，暂不判断回撤。" } }
+      }
+    },
+    "risk.breach" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Limit reached" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已达阈值" } }
+      }
+    },
+    "risk.suppressed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "In cooldown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "冷却中" } }
+      }
+    },
+    "risk.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recovered" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已恢复" } }
+      }
+    },
+    "risk.safe" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Below limit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未达阈值" } }
+      }
+    },
     "history.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Close calendar and corrections" } },
