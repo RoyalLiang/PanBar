@@ -27,16 +27,16 @@ jobs:
           test_core() {
             swift test -j 4 --skip LiveSourceTests || return 1
             if [[ "$PANBAR_LIVE_SMOKE" == 1 ]]; then
-              stdbuf -oL -eL .build/debug/PanBarCorePackageTests.xctest PanBarCoreTests.LiveSourceTests
+              swift test --skip-build --filter LiveSourceTests
             fi
           }
           if ! test_core 2>&1 | tee "$log"; then
-            awk '/error:|Test Case .* failed|[Ff]atal|[Aa]bort|[Cc]rash|[Ss]ignal|[Aa]ssert|terminate|double free|Could not cast|[Tt]rap|[Ee]xception|[Cc]onflict/ && !seen[$0]++ {
+            awk '/error:|Test Case .* failed|[Ff]atal|[Aa]bort|[Cc]rash|[Ss]ignal|[Aa]ssert|terminate|double free|Could not cast|[Tt]rap|[Ee]xception|[Cc]onflict detected|[Nn]o such file/ && !seen[$0]++ {
               gsub(/%/, "%25")
               print "::error::" substr($0, 1, 750)
               if (++n == 12) exit
             }' "$log"
-            tail -60 "$log" | grep -Ei 'swift|glibc|[Aa]bort|[Mm]alloc|error|assert|invalid|free|corrupt|fault' | head -8 | sed 's/^/::error::/' || true
+            tail -14 "$log" | sed -E 's|https?://[^ ]+|URL|g; s/^/::error::/' | cut -c 1-480
             exit 1
           fi
 
