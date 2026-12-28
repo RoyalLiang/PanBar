@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Use the same XcodeGen binary in CI and release builds, independent of Homebrew.
 set -euo pipefail
+trap 'echo "::error::Project generation failed at line $LINENO" >&2' ERR
 version=2.49.1
 sha256=85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b
 temp=$(mktemp -d "${RUNNER_TEMP:-/tmp}/panbar-gen.XXXXXXXX")

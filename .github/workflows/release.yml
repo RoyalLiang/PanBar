@@ -10,6 +10,15 @@ on:
         description: 'X.Y.Z for a notarized release, X.Y.Z-rc.N for an ad hoc prerelease'
         required: true
         type: string
+      macos:
+        description: GitHub-hosted macOS runner
+        type: choice
+        default: macos-26-intel
+        options:
+          - macos-26-intel
+          - macos-15-intel
+          - macos-26
+          - macos-15
 
 permissions:
   contents: read
@@ -60,7 +69,7 @@ jobs:
   build:
     name: Test and package macOS app
     needs: plan
-    runs-on: macos-15-intel
+    runs-on: ${{ inputs.macos || 'macos-26-intel' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -174,6 +183,7 @@ jobs:
           cd build
           ditto -c -k --keepParent --sequesterRsrc Release/PanBar.app "PanBar-$TAG.zip"
           shasum -a 256 "PanBar-$TAG.dmg" "PanBar-$TAG.zip" | tee SHA256SUMS
+          echo "::notice::Verified Universal DMG. $(head -1 SHA256SUMS)"
 
       - name: Upload verified artifacts
         uses: actions/upload-artifact@v4
