@@ -1,6 +1,138 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "ai.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "AI analysis" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "AI 分析" } }
+      }
+    },
+    "ai.topic" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Topic" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分析主题" } }
+      }
+    },
+    "ai.model" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "On-device model" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设备端模型" } }
+      }
+    },
+    "ai.profit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Profit attribution" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盈亏归因" } }
+      }
+    },
+    "ai.risk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exposure and risk" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓风险" } }
+      }
+    },
+    "ai.activity" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Activity recap" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "异动复盘" } }
+      }
+    },
+    "ai.system" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apple on-device model" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Apple 设备端模型" } }
+      }
+    },
+    "ai.noEvidence" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No observations yet. Check your portfolio, quotes and history." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有可分析的记录。请检查所选组合、行情和历史数据。" } }
+      }
+    },
+    "ai.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The system model is unavailable or the language is unsupported. Check Apple Intelligence or select local Ollama." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设备端模型未就绪或不支持当前语言。可检查 Apple Intelligence 或选择本机 Ollama。" } }
+      }
+    },
+    "ai.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The response did not cite valid evidence. Review the statistics or retry." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型未返回可核对的解释，请查看原始统计或重试。" } }
+      }
+    },
+    "ai.serverError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cannot reach local Ollama or generation timed out. Check that it is running." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法连接本机 Ollama 或生成超时，请确认服务正在运行。" } }
+      }
+    },
+    "ai.modelMissing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This model is missing from Ollama. Install it first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机 Ollama 尚未加载此模型，请先安装对应模型。" } }
+      }
+    },
+    "ai.appleHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Requires macOS 26 and a supported Mac with Apple Intelligence enabled and the model downloaded." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "需要 macOS 26 及支持 Apple Intelligence 的 Mac，且系统模型已启用并下载。" } }
+      }
+    },
+    "ai.ollamaHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connects only to 127.0.0.1 on port 11434. Use a trusted local Ollama instance with the model installed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅请求本机 127.0.0.1 端口 11434。请使用可信的本地 Ollama 服务并提前下载模型。" } }
+      }
+    },
+    "ai.private" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview first. Generate sends only numbered statistics and instructions to the selected model. Symbols are local labels. Leaving, hiding or switching portfolios clears the result." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "先查看统计。点击生成后，只有编号、汇总指标和指令交给所选模型。股票代码只在本界面标注。切换组合、隐藏或离开本页会清空结果。" } }
+      }
+    },
+    "ai.prepare" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prepare preview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "准备分析数据" } }
+      }
+    },
+    "ai.snapshot" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Snapshot" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次快照" } }
+      }
+    },
+    "ai.instructions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show instructions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看模型指令" } }
+      }
+    },
+    "ai.generate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Generate on this Mac" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在本机生成解读" } }
+      }
+    },
+    "ai.findings" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "AI commentary and evidence" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "AI 解读与依据" } }
+      }
+    },
+    "ai.clear" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear results" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除本次结果" } }
+      }
+    },
+    "ai.disclaimer" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "AI commentary may be incorrect. Verify it against the original records." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "AI 解读可能出错，仅用于复盘，请以原始记录为准。" } }
+      }
+    },
     "sync.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Device sync" } },

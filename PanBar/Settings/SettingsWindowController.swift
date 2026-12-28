@@ -109,7 +109,7 @@ extension EnvironmentValues {
 
 struct SettingsRootView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, ticker, portfolio, accounts, performance, watchlist, alerts, dataSources, fx, markets, sync, about
+        case general, ticker, portfolio, accounts, performance, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
         #if DEBUG
         case debug
         #endif
@@ -119,6 +119,7 @@ struct SettingsRootView: View {
             switch self {
             case .general:     return L("settings.general", comment: "")
             case .ticker:      return L("settings.ticker", comment: "")
+            case .analysis:    return L("ai.title")
             case .sync:        return L("sync.title")
             case .performance: return L("performance.title")
             case .accounts:    return L("portfolio.accounts")
@@ -138,6 +139,7 @@ struct SettingsRootView: View {
             switch self {
             case .general:     return "gear"
             case .ticker:      return "text.line.first.and.arrowtriangle.forward"
+            case .analysis:    return "sparkles"
             case .sync:        return "arrow.triangle.2.circlepath"
             case .performance: return "chart.line.uptrend.xyaxis"
             case .accounts:    return "chart.xyaxis.line"
@@ -165,7 +167,7 @@ struct SettingsRootView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
         } detail: {
-            if refresher.privacyHidden && [Pane.accounts, .sync, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
+            if refresher.privacyHidden && [Pane.accounts, .analysis, .sync, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
                 Label(L("privacy.hidden"), systemImage: "eye.slash")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -182,6 +184,7 @@ struct SettingsRootView: View {
         case .portfolio:   PortfolioPane()
         case .accounts:    AccountsPane()
         case .performance: PerformancePane()
+        case .analysis:    AnalysisPane()
         case .sync:        SyncPane()
         case .watchlist:   WatchlistPane()
         case .alerts:      AlertsPane()

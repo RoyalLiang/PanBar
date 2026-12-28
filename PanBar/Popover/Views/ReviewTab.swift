@@ -30,8 +30,12 @@ struct ReviewTab: View {
                     Text(day.total.map { snapshot.baseCurrency.format($0) } ?? "—")
                         .font(.headline).monospacedDigit()
                 }
-                Button(L("performance.title")) { SettingsWindowController.shared.show(pane: .performance) }
-                    .controlSize(.small)
+                HStack {
+                    Button(L("performance.title")) { SettingsWindowController.shared.show(pane: .performance) }
+                    Button { SettingsWindowController.shared.show(pane: .analysis) } label: {
+                        Label(L("ai.title"), systemImage: "sparkles")
+                    }
+                }.controlSize(.small)
                 Text(L("day.explain")).font(.caption).foregroundColor(.secondary)
                 if day.days.count > 1 { Text(L("day.several")).font(.caption) }
                 ForEach(day.gaps.keys.sorted { $0.storageKey < $1.storageKey }, id: \.self) { symbol in
