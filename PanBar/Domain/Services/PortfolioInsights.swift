@@ -92,8 +92,10 @@ struct InsightRequest: Sendable {
                 add(nil, "估值不完整或含估算值，无法确认集中度。", "Incomplete valuation. Concentration is unknown.")
             }
             for market in Market.allCases {
-                let observed = sessions.filter { $0.portfolioID == snapshot.portfolioID && $0.market == market }
-                    .sorted { $0.day < $1.day }.suffix(30)
+                let through = MarketClock.dateString(snapshot.asOf, tz: market.timeZone)
+                let observed = sessions.filter {
+                    $0.portfolioID == snapshot.portfolioID && $0.market == market && $0.day <= through && $0.valid
+                }.sorted { $0.day < $1.day }.suffix(30)
                 guard observed.count > 1 else { continue }
                 let loss = PerformanceCurve(Array(observed), benchmark: "").maxDrawdown
                 let drawdown = String(format: "%.2f%%", loss * 100)
@@ -138,7 +140,10 @@ struct InsightRequest: Sendable {
         for line in text.split(whereSeparator: \.isNewline) {
             let parts = line.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             guard parts.count == 2, let fact = facts.first(where: { $0.id == parts[0] }),
-                  !parts[1].isEmpty, parts[1].count <= 280, !parts[1].contains(where: \.isNumber),
+                  !parts[1].isEmpty, parts[1].count <= 280,
+                  // Character.isNumber also rejects natural phrases such as “单一标的”.
+                  parts[1].rangeOfCharacter(from: .decimalDigits) == nil,
+                  parts[1].rangeOfCharacter(from: CharacterSet(charactersIn: "%％|")) == nil,
                   !parts[1].contains("://"), used.insert(fact.id).inserted else { continue }
             findings.append(InsightFinding(fact: fact, explanation: parts[1]))
             if findings.count == 3 { break }

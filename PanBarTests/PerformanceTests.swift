@@ -36,6 +36,23 @@ final class PerformanceTests: XCTestCase {
         XCTAssertTrue(IndustryShare.distribution(snap).isEmpty)
     }
 
+    func testAfterHoursPriceCannotReplaceAClose() throws {
+        let now = ISO8601DateFormatter().date(from: "2026-06-05T22:00:00Z")!
+        let close = MarketClock().referenceClose(.us, at: now)
+        let input = PortfolioInputs(holdings: [Holding(symbol: apple, name: "", quantity: 1, costPrice: 90)],
+                                    watchlist: [], alertSymbols: [], baseCurrency: .usd)
+        let late = quote(apple, price: 180, previous: 100, at: now)
+        let snap = PortfolioService.assemble(input, updates: [apple: late], cached: [:], converter: .empty, now: now)
+        XCTAssertNil(snap.attribution.total)
+        XCTAssertTrue(SessionReturn.observations(snap, indices: [], clock: MarketClock()).isEmpty)
+        let regular = quote(apple, price: 101, previous: 100, at: close)
+        let corrected = PortfolioService.assemble(input, updates: [apple: regular], cached: [apple: late],
+                                                  converter: .empty, now: now)
+        XCTAssertEqual(corrected.attribution.total, 1)
+        XCTAssertTrue(MarketClock.matchesClose(close.addingTimeInterval(599), market: .hk, close: close))
+        XCTAssertFalse(MarketClock.matchesClose(now, market: .us, close: close))
+    }
+
     func testOnlyMatchedCloseEntersComparison() throws {
         let day = ISO8601DateFormatter().date(from: "2026-06-01T07:04:00Z")!
         let inputs = PortfolioInputs(holdings: [Holding(symbol: mainland, name: "", quantity: 100, costPrice: 90)],

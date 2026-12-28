@@ -84,6 +84,7 @@ final class SettingsWindowController {
 
         let hosting = NSHostingController(rootView: view)
         let w = NSWindow(contentViewController: hosting)
+        w.identifier = NSUserInterfaceItemIdentifier("PanBar.Settings")
         w.title = L("settings.title", comment: "")
         w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         w.setContentSize(NSSize(width: 720, height: 640))

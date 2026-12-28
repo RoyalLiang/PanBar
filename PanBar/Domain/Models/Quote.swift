@@ -29,7 +29,7 @@ struct Quote: Equatable, Codable, Sendable {
     func isTimely(at now: Date, sessionClose: Date?) -> Bool {
         guard let sessionClose else { return isRecent(at: now) }
         return isValid && timestamp > Self.unknownTime && timestamp.timeIntervalSince(now) <= 60 &&
-            timestamp.timeIntervalSince(sessionClose) >= -300
+            MarketClock.matchesClose(timestamp, market: symbol.market, close: sessionClose)
     }
 
     var change: Decimal { price - prevClose }

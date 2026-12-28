@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// A frozen, user-reviewed snapshot. Navigating away, hiding the app or
 /// changing scopes invalidates even a model response that races cancellation.
@@ -77,6 +78,9 @@ struct AnalysisPane: View {
         .onChange(of: refresher.privacyHidden) { _ in reset() }
         .onChange(of: model) { _ in reset() }
         .onChange(of: topic) { _ in reset() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { notification in
+            if (notification.object as? NSWindow)?.identifier?.rawValue == "PanBar.Settings" { reset() }
+        }
         .onDisappear { reset() }
     }
 

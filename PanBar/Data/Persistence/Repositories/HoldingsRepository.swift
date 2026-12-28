@@ -70,12 +70,32 @@ struct HoldingsRepository {
         }.compactMap { $0.toDomain() }
     }
 
-    func upsert(_ holding: Holding) throws {
+    func upsert(_ holding: Holding, editing expected: Holding? = nil) throws {
         try dbPool.write { db in
-            if let old = try HoldingRecord.fetchOne(db, key: holding.id.uuidString)?.toDomain(),
-               old.quantity != holding.quantity || old.account != holding.account || old.symbol != holding.symbol {
-                try Journal.save(PositionAdjustment(id: old.id, account: old.account, symbol: old.symbol,
-                                                    date: Date(), removed: false), in: db)
+            let old = try HoldingRecord.fetchOne(db, key: holding.id.uuidString)?.toDomain()
+            // A stale sheet must never reopen a closed lot or override a newer trade.
+            if let expected, expected != old { throw StoreError.changed }
+            guard holding.symbol.isValid, holding.quantity > 0, holding.costPrice > 0,
+                  holding.currency == holding.symbol.market.defaultCurrency,
+                  try PortfolioRepository.accounts(in: db, base: .cny).contains(where: { $0.id == holding.account })
+            else { throw StoreError.invalidRecord }
+            if let old {
+                let moved = old.account != holding.account || old.symbol != holding.symbol
+                let now = Date()
+                if moved {
+                    let linked = try Bool.fetchOne(db, sql: """
+                        SELECT EXISTS(SELECT 1 FROM journal WHERE kind = 'trade'
+                          AND json_extract(CAST(payload AS TEXT), '$.holdingID') = ?)
+                        """, arguments: [old.id.uuidString])
+                    guard linked == false else { throw StoreError.linkedTrades }
+                    // Both scopes lost a reliable opening quantity for this session.
+                    try Journal.save(PositionAdjustment(id: UUID(), account: old.account, symbol: old.symbol,
+                                                        date: now, removed: false), in: db)
+                }
+                if moved || old.quantity != holding.quantity {
+                    try Journal.save(PositionAdjustment(id: old.id, account: holding.account, symbol: holding.symbol,
+                                                        date: now, removed: false), in: db)
+                }
             }
             try HoldingRecord.from(holding).save(db)
         }

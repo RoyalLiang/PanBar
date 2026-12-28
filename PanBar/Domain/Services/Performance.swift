@@ -28,7 +28,7 @@ struct SessionReturn: Codable, Identifiable, Sendable, Equatable {
             let close = clock.referenceClose(market, at: now)
             var references: [String: Double] = [:]
             for index in indices where index.descriptor.market == market && !index.isCached {
-                guard let sourceTime = index.quotedAt, sourceTime >= close.addingTimeInterval(-300),
+                guard let sourceTime = index.quotedAt, MarketClock.matchesClose(sourceTime, market: market, close: close),
                       sourceTime <= now.addingTimeInterval(60),
                       MarketClock.dateString(sourceTime, tz: market.timeZone) == day,
                       index.changePct.isFinite, index.changePct >= -1 else { continue }

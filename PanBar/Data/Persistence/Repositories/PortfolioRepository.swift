@@ -2,11 +2,12 @@ import Foundation
 import GRDB
 
 enum StoreError: LocalizedError {
-    case invalidRecord, changed
+    case invalidRecord, changed, linkedTrades
     var errorDescription: String? {
         switch self {
         case .invalidRecord: return L("store.invalid")
         case .changed: return L("store.changed")
+        case .linkedTrades: return L("store.linkedTrades")
         }
     }
 }

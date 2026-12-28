@@ -216,8 +216,9 @@ private actor Feed: QuoteProvider {
 }
 
 final class ProviderTests: XCTestCase {
+    private let session = ISO8601DateFormatter().date(from: "2026-06-05T19:00:00Z")!
     private func make(_ first: Feed, _ second: Feed) -> ProviderOrchestrator {
-        ProviderOrchestrator(providers: [.tencent: first, .eastmoney: second], preferences: [:])
+        ProviderOrchestrator(providers: [.tencent: first, .eastmoney: second], preferences: [:], now: { [session] in session })
     }
 
     func testUpgradePreservesOptOutsAndDropsDuplicates() {
@@ -227,7 +228,7 @@ final class ProviderTests: XCTestCase {
     }
 
     func testProviderCountsOnlyItsOwnAttempt() async throws {
-        let provider = make(Feed([apple: quote(apple)]), Feed([microsoft: quote(microsoft)]))
+        let provider = make(Feed([apple: quote(apple, at: session)]), Feed([microsoft: quote(microsoft, at: session)]))
         _ = try await provider.fetch([apple, microsoft])
         let stats = await provider.health[.us]
         XCTAssertEqual(stats?[.tencent]?.requested, 2)
@@ -237,46 +238,46 @@ final class ProviderTests: XCTestCase {
     }
 
     func testFillsOnlyMissing() async throws {
-        let second = Feed([microsoft: quote(microsoft)])
-        let result = try await make(Feed([apple: quote(apple)]), second).fetch([apple, microsoft])
+        let second = Feed([microsoft: quote(microsoft, at: session)])
+        let result = try await make(Feed([apple: quote(apple, at: session)]), second).fetch([apple, microsoft])
         let calls = await second.calls
         XCTAssertEqual(calls, [[microsoft]])
         XCTAssertEqual(result.count, 2)
     }
 
     func testSkipsInvalidPrice() async throws {
-        let result = try await make(Feed([apple: quote(apple, price: 0)]), Feed([apple: quote(apple)])).fetch([apple])
+        let result = try await make(Feed([apple: quote(apple, price: 0, at: session)]), Feed([apple: quote(apple, at: session)])).fetch([apple])
         XCTAssertEqual(result[apple]?.price, 120)
     }
 
     func testSkipsMismatchedSymbol() async throws {
-        let result = try await make(Feed([apple: quote(mainland)]), Feed([apple: quote(apple)])).fetch([apple])
+        let result = try await make(Feed([apple: quote(mainland, at: session)]), Feed([apple: quote(apple, at: session)])).fetch([apple])
         XCTAssertEqual(result[apple]?.symbol, apple)
     }
 
     func testCooldown() async throws {
         let primary = Feed(nil)
-        let provider = make(primary, Feed([apple: quote(apple)]))
+        let provider = make(primary, Feed([apple: quote(apple, at: session)]))
         for _ in 1...2 { _ = try await provider.fetch([apple]) }
         let calls = await primary.calls
         XCTAssertEqual(calls.count, 1)
     }
 
     func testDedupAndBatch() async throws {
-        let primary = Feed([apple: quote(apple), microsoft: quote(microsoft)], limit: 1)
+        let primary = Feed([apple: quote(apple, at: session), microsoft: quote(microsoft, at: session)], limit: 1)
         _ = try await make(primary, Feed(nil)).fetch([apple, apple, microsoft])
         let calls = await primary.calls
         XCTAssertEqual(calls.count, 2)
     }
 
     func testPartialMarketSuccess() async throws {
-        let result = try await make(Feed([apple: quote(apple)]), Feed(nil)).fetch([apple, mainland])
+        let result = try await make(Feed([apple: quote(apple, at: session)]), Feed(nil)).fetch([apple, mainland])
         XCTAssertEqual(Array(result.keys), [apple])
     }
 
     func testDisabledProvider() async throws {
-        let first = Feed([apple: quote(apple)])
-        let provider = make(first, Feed([apple: quote(apple, price: 130)]))
+        let first = Feed([apple: quote(apple, at: session)])
+        let provider = make(first, Feed([apple: quote(apple, price: 130, at: session)]))
         await provider.updatePreferences([.us: ProviderPreference(order: [.tencent, .eastmoney], enabled: [.eastmoney: true])])
         let result = try await provider.fetch([apple])
         let calls = await first.calls

@@ -97,6 +97,12 @@ final class MarketClock: Sendable {
         return now
     }
 
+    /// Allow for reporting lag and the Hong Kong closing auction.
+    static func matchesClose(_ timestamp: Date, market: Market, close: Date) -> Bool {
+        let offset = timestamp.timeIntervalSince(close)
+        return offset >= -300 && offset <= (market == .hk ? 600 : 300)
+    }
+
     /// 任一市场开盘则视为活跃。午休不算活跃(行情确实不动)。
     func anyOpen(at date: Date = Date()) -> Bool {
         for m in Market.allCases where status(m, at: date) == .open {

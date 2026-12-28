@@ -34,7 +34,8 @@ struct ActivityRecorder {
         let now = snapshot.asOf
         var events: [MarketActivity] = []
         anchors = anchors.filter { snapshot.allQuotes[$0.key] != nil }
-        let valid = snapshot.freshQuotes.values.filter { $0.isRecent(at: now) }
+        let active = Set(Market.allCases.filter { clock.status($0, at: now) == .open })
+        let valid = snapshot.freshQuotes.values.filter { active.contains($0.symbol.market) && $0.isRecent(at: now) }
         if !valid.isEmpty {
             if let prior = lastObservation, now.timeIntervalSince(prior) > 300 {
                 events.append(MarketActivity(kind: .gap, date: now, portfolioID: scope, from: prior))

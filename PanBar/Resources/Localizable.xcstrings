@@ -1,6 +1,12 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "store.linkedTrades" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A holding with recorded trades must keep its symbol and portfolio. Create a separate holding for the new symbol or portfolio." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "这笔持仓已有交易记录，无法更改代码或所属组合。请为新标的或组合另建持仓。" } }
+      }
+    },
     "ai.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "AI analysis" } },

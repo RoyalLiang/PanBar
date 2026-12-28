@@ -44,6 +44,18 @@ final class AnalysisTests: XCTestCase {
         }
     }
 
+    func testRiskUsesOnlyObservedClosesInTheSelectedPortfolio() {
+        let snap = snapshot()
+        func sample(_ day: String, _ profit: Decimal, _ scope: UUID?) -> SessionReturn {
+            SessionReturn(portfolioID: scope, market: .us, day: day, profit: profit, capital: 100, benchmarks: [:])
+        }
+        let risk = InsightRequest(snapshot: snap, topic: .risk, chinese: false, sessions: [
+            sample("2026-06-01", 10, snap.portfolioID), sample("2026-06-02", -20, snap.portfolioID),
+            sample("2026-06-03", -50, UUID()), sample("2026-06-08", -90, snap.portfolioID)
+        ])
+        XCTAssertTrue(risk.prompt.contains("across 2 observed closes 20.00%"))
+    }
+
     func testStaleValuationCannotBecomeAWeight() {
         var snap = snapshot()
         snap.cachedSymbols = [apple]
@@ -80,6 +92,9 @@ final class AnalysisTests: XCTestCase {
         let accepted = try value.interpret(reply)
         XCTAssertEqual(accepted.map(\.id), ["F2", "F1"])
         XCTAssertEqual(accepted.map(\.explanation), ["存在贡献", "整体为正"])
+        XCTAssertEqual(try value.interpret("F2|单一标的贡献明显").count, 1)
+        XCTAssertThrowsError(try value.interpret("F2|贡献１２"))
+        XCTAssertThrowsError(try value.interpret("F2|额外的|字段"))
         XCTAssertThrowsError(try value.interpret("Missing evidence\nF9|unknown"))
     }
 

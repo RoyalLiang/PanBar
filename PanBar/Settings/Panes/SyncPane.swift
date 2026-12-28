@@ -96,6 +96,9 @@ struct SyncPane: View {
                     let conflicts = try BackupStore(dbPool: container.database.dbPool).mergeConflicts(incoming)
                     guard let merge = ask(snapshot, local: current, conflicts: conflicts),
                           !refresher.privacyHidden else { return }
+                    // The confirmation dialog may have been open through several sync cycles.
+                    _ = try await folder.read(peer.deviceID, expecting: snapshot.revision)
+                    guard !refresher.privacyHidden else { return }
                     _ = try backup.restore(incoming, merge: merge)
                     message = L("sync.done")
                 }

@@ -67,9 +67,17 @@ actor PortfolioService {
                          openMarkets: Set<Market>? = nil, clock: MarketClock = MarketClock(),
                          retainingFresh: Set<SymbolID> = []) -> PortfolioSnapshot {
         let requested = input.symbols
+        let open = openMarkets ?? Set(Market.allCases.filter { clock.status($0, at: now) == .open })
+        let closes = Dictionary(uniqueKeysWithValues: Set(requested.map(\.market)).subtracting(open).map {
+            ($0, clock.referenceClose($0, at: now))
+        })
         let valid = updates.filter { requested.contains($0.key) && $0.key == $0.value.symbol && $0.value.isValid }
         let merged = cached.filter { requested.contains($0.key) }.merging(valid) { old, new in
-            old.isValid && old.timestamp <= now && old.timestamp > new.timestamp ? old : new
+            let close = closes[new.symbol.market]
+            let oldTimely = old.isTimely(at: now, sessionClose: close)
+            let newTimely = new.isTimely(at: now, sessionClose: close)
+            if oldTimely != newTimely { return oldTimely ? old : new }
+            return old.isValid && old.timestamp <= now && old.timestamp > new.timestamp ? old : new
         }
         var result = computeSnapshotSync(holdings: input.holdings, quotes: merged, converter: converter,
                                          baseCurrency: input.baseCurrency, now: now)
@@ -78,10 +86,6 @@ actor PortfolioService {
         })
         result.freshSymbols.formUnion(retainingFresh.intersection(result.allQuotes.keys))
         result.cachedSymbols = Set(result.allQuotes.keys).subtracting(result.freshSymbols)
-        let open = openMarkets ?? Set(Market.allCases.filter { clock.status($0, at: now) == .open })
-        let closes = Dictionary(uniqueKeysWithValues: Set(requested.map(\.market)).subtracting(open).map {
-            ($0, clock.referenceClose($0, at: now))
-        })
         result.delayedSymbols = Set(result.allQuotes.compactMap { key, quote in
             quote.isTimely(at: now, sessionClose: closes[key.market]) ? nil : key
         })

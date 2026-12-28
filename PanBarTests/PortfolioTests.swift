@@ -91,7 +91,7 @@ final class ValuationTests: XCTestCase {
         scope.portfolio = Portfolio(name: "A", baseCurrency: .cny)
         let now = Date(timeIntervalSince1970: 3600)
         let current = [apple: quote(apple, at: now), mainland: quote(mainland, price: 12, previous: 11, at: now)]
-        let snap = PortfolioService.assemble(scope, updates: current, cached: [:], converter: fx, now: now)
+        let snap = PortfolioService.assemble(scope, updates: current, cached: [:], converter: fx, now: now, openMarkets: [.us, .a])
         let point = try XCTUnwrap(DailyValue(snap, zone: TimeZone(secondsFromGMT: 0)!))
         XCTAssertEqual(point.day, "1970-01-01")
         XCTAssertEqual(point.account, scope.portfolio?.id)
@@ -109,7 +109,7 @@ final class ValuationTests: XCTestCase {
     func testDelayedWhileOpen() {
         let now = Date()
         let late = [apple: quote(apple, at: now.addingTimeInterval(-301)), mainland: quote(mainland, at: now)]
-        let snap = PortfolioService.assemble(input, updates: late, cached: [:], converter: fx, now: now, openMarkets: [.us])
+        let snap = PortfolioService.assemble(input, updates: late, cached: [:], converter: fx, now: now, openMarkets: [.us, .a])
         XCTAssertTrue(snap.hasEstimate)
         XCTAssertEqual(snap.delayedSymbols, [apple])
         XCTAssertNil(DailyValue(snap))
@@ -117,7 +117,8 @@ final class ValuationTests: XCTestCase {
 
     func testCloseIsNotDelayedWhenMarketIsClosed() {
         let now = ISO8601DateFormatter().date(from: "2026-06-05T21:00:00Z")!
-        let late = [apple: quote(apple, at: now.addingTimeInterval(-3600)), mainland: quote(mainland, at: now)]
+        let late = [apple: quote(apple, at: now.addingTimeInterval(-3600)),
+                    mainland: quote(mainland, at: MarketClock().referenceClose(.a, at: now))]
         let snap = PortfolioService.assemble(input, updates: late, cached: [:], converter: fx, now: now, openMarkets: [])
         XCTAssertFalse(snap.hasEstimate)
     }

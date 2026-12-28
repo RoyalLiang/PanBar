@@ -65,6 +65,37 @@ final class PersistenceTests: XCTestCase {
         XCTAssertThrowsError(try store.post(sale, against: item))
     }
 
+    func testStaleEditorCannotResurrectAClosedHolding() throws {
+        let sale = Trade(date: Date(), account: item.account, holdingID: item.id, symbol: apple,
+                         kind: .sell, quantity: item.quantity, price: 130, fee: 1)
+        try store.post(sale, against: item)
+        var edit = item
+        edit.industry = "Software"
+        XCTAssertThrowsError(try HoldingsRepository(dbPool: pool).upsert(edit, editing: item))
+        XCTAssertTrue(try store.loadPortfolio().holdings.isEmpty)
+        XCTAssertEqual(try store.list(Trade.self).count, 1)
+    }
+
+    func testLinkedTradesKeepTheOriginalSymbol() throws {
+        let dividend = Trade(date: Date(), account: item.account, holdingID: item.id, symbol: apple,
+                             kind: .dividend, quantity: 1, price: 10, fee: 0)
+        try store.post(dividend, against: item)
+        var edit = item
+        edit.symbol = microsoft
+        XCTAssertThrowsError(try HoldingsRepository(dbPool: pool).upsert(edit, editing: item)) {
+            guard case StoreError.linkedTrades = $0 else { return XCTFail("Wrong failure") }
+        }
+        XCTAssertEqual(try store.loadPortfolio().holdings.first?.symbol, apple)
+    }
+
+    func testManualReassignmentMarksBothSymbols() throws {
+        var edit = item
+        edit.symbol = microsoft
+        try HoldingsRepository(dbPool: pool).upsert(edit, editing: item)
+        let changes = try store.loadPortfolio().adjustments
+        XCTAssertEqual(Set(changes.map(\.symbol)), [apple, microsoft])
+    }
+
     func testDuplicateDividendCannotBePostedTwice() throws {
         let credit = Trade(date: Date(), account: item.account, holdingID: item.id, symbol: apple,
                            kind: .dividend, quantity: 1, price: 15, fee: 1)

@@ -438,10 +438,10 @@ private struct HoldingEditorSheet: View {
             var updated = holding
             let label = industry.trimmingCharacters(in: .whitespacesAndNewlines)
             updated.industry = label.isEmpty ? nil : String(label.prefix(40))
-            try container?.holdingsRepo.upsert(updated)
+            try container?.holdingsRepo.upsert(updated, editing: initial)
             onSaved()
         } catch {
-            self.error = "\(error)"
+            self.error = error.localizedDescription
         }
     }
 }
