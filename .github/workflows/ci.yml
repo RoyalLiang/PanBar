@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      market_smoke:
+        description: Check public research sources using fixed sample tickers (no credentials)
+        type: boolean
+        default: false
 
 jobs:
   core:
@@ -14,6 +19,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 scripts/check-localizations.py
       - run: swift test -j 4
+        env:
+          PANBAR_LIVE_SMOKE: ${{ inputs.market_smoke && '1' || '0' }}
 
   build:
     name: Debug Build

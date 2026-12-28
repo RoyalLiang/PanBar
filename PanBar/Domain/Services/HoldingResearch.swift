@@ -50,6 +50,8 @@ struct AnalystReport: Codable, Equatable, Sendable {
     let source: String
     let rating: Rating
     let target: Double?
+    var title: String?
+    var infoCode: String?
 }
 
 struct ResearchConsensus: Sendable {

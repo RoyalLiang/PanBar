@@ -1,6 +1,78 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "feed.yahoo" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Yahoo · one year of bars" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Yahoo · 一年日线" } }
+      }
+    },
+    "feed.tencent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tencent · forward-adjusted bars" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "腾讯财经 · 前复权日线" } }
+      }
+    },
+    "feed.sina" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sina · closing trade sample" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新浪财经 · 收盘分笔样本" } }
+      }
+    },
+    "feed.eastmoney" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Eastmoney · research and ratings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "东方财富 · 个股研报与评级" } }
+      }
+    },
+    "feed.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Source unavailable for this instrument or date" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此标的或日期不支持该数据源" } }
+      }
+    },
+    "feed.network" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connection failed. Check your network and the source." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接失败，请检查网络和数据源" } }
+      }
+    },
+    "feed.limited" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Access limited. Try again later." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源限制访问，请稍后重试" } }
+      }
+    },
+    "feed.identity" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ticker mismatch" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源返回的标的不匹配" } }
+      }
+    },
+    "feed.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unexpected format or values" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "返回的格式或数值无效" } }
+      }
+    },
+    "feed.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No usable records" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有可用的记录" } }
+      }
+    },
+    "feed.delayed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Date mismatch or close data pending" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易日不匹配或收盘数据尚未更新" } }
+      }
+    },
+    "feed.partial" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Incomplete or conflicting response" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "响应不完整或存在冲突" } }
+      }
+    },
     "lab.excess" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio excess return (pp) vs" } },
