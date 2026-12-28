@@ -9,8 +9,9 @@ struct PriceBar: Codable, Sendable, Equatable, Identifiable {
     let volume: Double?
     var id: String { day }
     var valid: Bool {
-        StatementDay.ordinal(day) != nil && low > 0 && high <= 1e12
-            && [open, close].allSatisfy { low <= $0 && $0 <= high } && (volume.map { $0 >= 0 && $0 < 1e18 } ?? true)
+        StatementDay.ordinal(day) != nil && low >= 1e-12 && high <= 1e12
+            && [open, close].allSatisfy { low <= $0 && $0 <= high }
+            && (volume.map { ($0 == 0 || $0 >= 1e-12) && $0 < 1e18 } ?? true)
     }
     var location: Double? { high > low ? (close - low) / (high - low) : nil }
     var body: Double? { high > low ? abs(close - open) / (high - low) : nil }

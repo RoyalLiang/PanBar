@@ -27,14 +27,23 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     case prints(Int, Double, Int?, Bool)
     case reports(Int, Int, Int, Int, Int)
     case portfolio(Double, Int)
+    case excess(Market, Double, Int)
     case contribution(Double)
     case stress(Double, Int, Int, Double)
+
+    static func index(_ market: Market) -> String {
+        switch market {
+        case .a: return "SH000300"
+        case .hk: return "HSI"
+        case .us: return "SPX"
+        }
+    }
 
     var topic: ResearchQuestion {
         switch self {
         case .volume, .prints: return .volume
         case .reports: return .consensus
-        case .portfolio, .contribution, .stress: return .exposure
+        case .portfolio, .excess, .contribution, .stress: return .exposure
         default: return .trend
         }
     }
@@ -58,6 +67,9 @@ enum ResearchSignal: Codable, Equatable, Sendable {
         case .reports(let n, let pos, let neg, let up, let down):
             return L("lab.ratings") + " \(n) · " + L("lab.posNeg") + " \(pos) / \(neg) · " + L("lab.upDown")
                 + " \(up) / \(down)"
+        case .excess(let market, let value, let count):
+            return L("lab.excess") + " " + Self.index(market) + " · " + String(format: "%+.2f", value * 100)
+                + " · \(count) " + L("lab.sessions")
         case .portfolio(let value, let count):
             return L("lab.marketReturn") + " " + pct(value) + " · \(count) " + L("lab.sessions")
         case .contribution(let value): return L("lab.contribution") + " " + pct(value)
@@ -73,7 +85,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
         case .volume: return L("lab.explainVol")
         case .prints: return L("lab.explainPrint")
         case .reports: return L("lab.explainRating")
-        case .portfolio, .contribution: return L("lab.explainReturns")
+        case .portfolio, .excess, .contribution: return L("lab.explainReturns")
         case .stress: return L("lab.explainStress")
         }
     }
@@ -119,7 +131,7 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
             let daily = series.dailyStats
             let longer = series.weeklyStats
             if let d = daily.change, let w = longer.change, week != nil, d * w < 0 { facts.append(.mismatch) }
-            if !weekly, let value = daily.change { facts.append(.day(value)) }
+            if let value = daily.change { facts.append(.day(value)) }
             if week != nil, let value = longer.change { facts.append(.week(value, series.expected)) }
             let span = weekly ? longer : daily
             let last = weekly ? series.weekly.last?.bar : series.daily.last?.bar
@@ -136,6 +148,11 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
                 let gain = PerformanceCurve(values, benchmark: "").points.last?.cumulative
             {
                 facts.append(.portfolio(gain, dates.count))
+                let index = ResearchSignal.index(calendar.market)
+                let reference = PerformanceCurve(values, benchmark: index)
+                if reference.points.count == dates.count, let matched = reference.points.last?.benchmark {
+                    facts.append(.excess(calendar.market, gain - matched, dates.count))
+                }
             }
             if !weekly, let tape = book.tape, tape.day == day {
                 let flow = tape.flow(minimum: Decimal(book.minimum))
@@ -194,8 +211,13 @@ struct ResearchBook: Codable, Sendable, Equatable, Identifiable {
 
     mutating func rebuild(calendar: ResearchCalendar, sessions: [SessionReturn]) {
         var result = [ResearchCard]()
-        let covered = calendar.days.suffix(21)
-        for day in covered.reversed() {
+        var covered = Set(calendar.days.suffix(21))
+        // A user may have imported an older file. Keep a separate report for
+        // its end date without treating it as the latest session.
+        for day in [rows.last?.day, tape?.day].compactMap({ $0 }) where calendar.days.contains(day) {
+            covered.insert(day)
+        }
+        for day in covered.sorted(by: >) {
             let periods: [ResearchCard.Cadence] = calendar.weekEnding(day) == nil ? [.daily] : [.daily, .weekly]
             for period in periods {
                 var card = ResearchCard(day: day, cadence: period, book: self, calendar: calendar, sessions: sessions)
@@ -211,6 +233,19 @@ struct ResearchBook: Codable, Sendable, Equatable, Identifiable {
             }
         }
         cards = result
+    }
+
+    // Look-forward performance is deliberately unavailable to ResearchCard
+    // and the model. A gap invalidates every horizon spanning the gap.
+    func followUp(from day: String, sessions: Int, calendar: ResearchCalendar) -> Double? {
+        guard (1...60).contains(sessions), let i = calendar.days.firstIndex(of: day),
+            i + sessions < calendar.days.count
+        else { return nil }
+        let window = Set(calendar.days[i...(i + sessions)])
+        guard window.isDisjoint(with: calendar.uncertain) else { return nil }
+        let prices = rows.filter { window.contains($0.day) }
+        guard prices.count == window.count, let first = prices.first, let last = prices.last else { return nil }
+        return last.close / first.close - 1
     }
 
     mutating func claimNotification() -> Bool {

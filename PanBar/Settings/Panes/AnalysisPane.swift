@@ -1,5 +1,5 @@
-import SwiftUI
 import AppKit
+import SwiftUI
 
 /// The remote approval belongs to exactly one reviewed preview and destination.
 private struct RemoteApproval: Identifiable {
@@ -87,23 +87,27 @@ struct AnalysisPane: View {
                 Text(verbatim: research.symbol.description + " · " + research.day).bold()
                 Text(L("lab.modelHint")).font(.caption)
             } else {
-            LabeledContent(L("performance.scope")) {
-                Text(refresher.snapshot.portfolioName ?? L("portfolio.all"))
-                if let container { PortfolioSelector(container: container) }
-            }
-            Picker(L("ai.topic"), selection: $navigation.analysisTopic) {
-                ForEach(InsightTopic.allCases.filter { $0 != .research }) { Text($0.title).tag($0) }
-            }
-            if navigation.analysisTopic == .period { PeriodControls(selection: $navigation.reviewSelection) }
-            if navigation.analysisTopic == .allocation { allocationControls }
-            if navigation.analysisTopic == .cash {
-                Picker(L("cash.currency"), selection: Binding(get: {
-                    cashCurrency ?? refresher.snapshot.baseCurrency
-                }, set: { cashCurrency = $0 })) {
-                    ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                LabeledContent(L("performance.scope")) {
+                    Text(refresher.snapshot.portfolioName ?? L("portfolio.all"))
+                    if let container { PortfolioSelector(container: container) }
                 }
-                Text(L("cash.aiInfo")).font(.caption).foregroundColor(.secondary)
-            }
+                Picker(L("ai.topic"), selection: $navigation.analysisTopic) {
+                    ForEach(InsightTopic.allCases.filter { $0 != .research }) { Text($0.title).tag($0) }
+                }
+                if navigation.analysisTopic == .period { PeriodControls(selection: $navigation.reviewSelection) }
+                if navigation.analysisTopic == .allocation { allocationControls }
+                if navigation.analysisTopic == .cash {
+                    Picker(
+                        L("cash.currency"),
+                        selection: Binding(
+                            get: {
+                                cashCurrency ?? refresher.snapshot.baseCurrency
+                            }, set: { cashCurrency = $0 })
+                    ) {
+                        ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    }
+                    Text(L("cash.aiInfo")).font(.caption).foregroundColor(.secondary)
+                }
             }
             Picker(L("ai.destination"), selection: $remote) {
                 Text(L("ai.local")).tag(false)
@@ -132,9 +136,14 @@ struct AnalysisPane: View {
             }.pickerStyle(.segmented)
             DisclosureGroup(L("assets.class")) {
                 ForEach(AssetClass.allCases) { kind in
-                    Toggle(kind.title, isOn: Binding(get: { categories.contains(kind) }, set: {
-                        if $0 { categories.insert(kind) } else { categories.remove(kind) }
-                    })).toggleStyle(.checkbox)
+                    Toggle(
+                        kind.title,
+                        isOn: Binding(
+                            get: { categories.contains(kind) },
+                            set: {
+                                if $0 { categories.insert(kind) } else { categories.remove(kind) }
+                            })
+                    ).toggleStyle(.checkbox)
                 }
             }
             if let previous = prefs.mark(source) {
@@ -149,8 +158,10 @@ struct AnalysisPane: View {
             HStack {
                 Button(L("review.save")) {
                     do {
-                        try prefs.save(ReviewPreset(topic: navigation.analysisTopic, period: navigation.reviewSelection,
-                            focus: focus, currency: cashCurrency, source: source, categories: categories))
+                        try prefs.save(
+                            ReviewPreset(
+                                topic: navigation.analysisTopic, period: navigation.reviewSelection,
+                                focus: focus, currency: cashCurrency, source: source, categories: categories))
                         statusText = L("review.saved")
                     } catch { problem = error.localizedDescription }
                 }
@@ -213,7 +224,10 @@ struct AnalysisPane: View {
                 Text(verbatim: input.prompt).font(.caption.monospaced()).textSelection(.enabled)
             }
             Button(remote ? L("remote.review") : L("ai.generate")) {
-                guard !refresher.privacyHidden, scope == refresher.snapshot.portfolioID else { reset(); return }
+                guard !refresher.privacyHidden, scope == refresher.snapshot.portfolioID else {
+                    reset()
+                    return
+                }
                 if remote {
                     guard let profile else { return }
                     approval = RemoteApproval(id: generation, profile: profile, input: input, scope: scope)
@@ -228,9 +242,11 @@ struct AnalysisPane: View {
     }
 
     private func included(_ id: String) -> Binding<Bool> {
-        Binding(get: { chosen.contains(id) }, set: { value in
-            if value { chosen.insert(id) } else { chosen.remove(id) }
-        })
+        Binding(
+            get: { chosen.contains(id) },
+            set: { value in
+                if value { chosen.insert(id) } else { chosen.remove(id) }
+            })
     }
 
     private var results: some View {
@@ -250,13 +266,15 @@ struct AnalysisPane: View {
     private func confirmation(_ action: RemoteApproval) -> SwiftUI.Alert {
         let destination = action.profile.endpoint.absoluteString + "\n" + action.profile.model
         let detail = String(format: L("remote.confirmHelp"), action.input.facts.count)
-        return SwiftUI.Alert(title: Text(L("remote.confirm")), message: Text(verbatim: destination + "\n\n" + detail),
-                     primaryButton: .default(Text(L("remote.send"))) {
-            guard remote, action.id == generation, profile == action.profile, scope == action.scope,
-                  action.scope == refresher.snapshot.portfolioID, action.input.focus == focus,
-                  Set(action.input.facts.map(\.id)) == chosen else { return }
-            generate(action.input, using: action.profile)
-        }, secondaryButton: .cancel())
+        return SwiftUI.Alert(
+            title: Text(L("remote.confirm")), message: Text(verbatim: destination + "\n\n" + detail),
+            primaryButton: .default(Text(L("remote.send"))) {
+                guard remote, action.id == generation, profile == action.profile, scope == action.scope,
+                    action.scope == refresher.snapshot.portfolioID, action.input.focus == focus,
+                    Set(action.input.facts.map(\.id)) == chosen
+                else { return }
+                generate(action.input, using: action.profile)
+            }, secondaryButton: .cancel())
     }
 
     private func clearResponse() {
@@ -291,7 +309,10 @@ struct AnalysisPane: View {
         let chinese = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true
         if let research {
             let value = InsightRequest(research: research, chinese: chinese)
-            guard !value.facts.isEmpty else { problem = L("ai.noEvidence"); return }
+            guard !value.facts.isEmpty else {
+                problem = L("ai.noEvidence")
+                return
+            }
             request = value
             chosen = Set(value.facts.map(\.id))
             scope = snap.portfolioID
@@ -314,33 +335,47 @@ struct AnalysisPane: View {
                 case .allocation:
                     var assets: AssetReport?
                     if origin == .statement {
-                        guard let id = snap.portfolioID else { problem = L("cash.select"); return }
+                        guard let id = snap.portfolioID else {
+                            problem = L("cash.select")
+                            return
+                        }
                         assets = try await repo.assetReport(account: id, base: snap.baseCurrency)
                     }
                     allocation = AllocationMark(snapshot: snap, source: origin, report: assets, now: Date())
                     sessions = []
                 case .cash:
-                    guard let account = snap.portfolioID else { problem = L("cash.select"); return }
+                    guard let account = snap.portfolioID else {
+                        problem = L("cash.select")
+                        return
+                    }
                     let ledger = try await repo.cashLedger(account: account, currency: currency)
                     cash = CashReport(ledger)
                     sessions = []
                 case .period:
-                    sessions = try await repo.recentSessions(scope: snap.portfolioID, markets: [period.market],
-                                                             through: snap.asOf, limit: period.recordLimit)
+                    sessions = try await repo.recentSessions(
+                        scope: snap.portfolioID, markets: [period.market],
+                        through: snap.asOf, limit: period.recordLimit)
                 case .risk:
-                    sessions = try await repo.recentSessions(scope: snap.portfolioID, markets: Market.allCases,
-                                                             through: snap.asOf, limit: 30)
+                    sessions = try await repo.recentSessions(
+                        scope: snap.portfolioID, markets: Market.allCases,
+                        through: snap.asOf, limit: 30)
                 default: sessions = []
                 }
                 guard token == generation, !Task.isCancelled, !refresher.privacyHidden else { return }
-                let value = InsightRequest(snapshot: snap, topic: selection, chinese: chinese,
-                                           activity: activity, triggers: alerts, sessions: sessions, period: period, cash: cash,
-                                           allocation: allocation, baseline: prefs.mark(origin), categories: categories)
+                let value = InsightRequest(
+                    snapshot: snap, topic: selection, chinese: chinese,
+                    activity: activity, triggers: alerts, sessions: sessions, period: period, cash: cash,
+                    allocation: allocation, baseline: prefs.mark(origin), categories: categories)
                 guard !value.facts.isEmpty else {
-                    if selection == .allocation { problem = L("review.missing") }
-                    else if selection == .cash { problem = L("cash.aiMissing") }
-                    else if selection == .period { problem = L("performance.empty") }
-                    else { problem = AnalysisFailure.noEvidence.localizedDescription }
+                    if selection == .allocation {
+                        problem = L("review.missing")
+                    } else if selection == .cash {
+                        problem = L("cash.aiMissing")
+                    } else if selection == .period {
+                        problem = L("performance.empty")
+                    } else {
+                        problem = AnalysisFailure.noEvidence.localizedDescription
+                    }
                     return
                 }
                 mark = allocation
@@ -353,14 +388,17 @@ struct AnalysisPane: View {
 
     private func generate(_ input: InsightRequest, using service: RemoteProfile?) {
         guard !refresher.privacyHidden, job == nil, !input.facts.isEmpty,
-              scope == refresher.snapshot.portfolioID, remote == (service != nil) else { return }
+            scope == refresher.snapshot.portfolioID, remote == (service != nil)
+        else { return }
         let token = generation
         let selectedModel = model
         clearResponse()
         job = Task { @MainActor in
             defer { if generation == token { job = nil } }
             do {
-                guard generation == token, !refresher.privacyHidden, scope == refresher.snapshot.portfolioID else { return }
+                guard generation == token, !refresher.privacyHidden, scope == refresher.snapshot.portfolioID else {
+                    return
+                }
                 let result: [InsightFinding]
                 if let service {
                     result = try await RemoteAnalysisClient().explain(input, using: service)
@@ -372,8 +410,9 @@ struct AnalysisPane: View {
             } catch {
                 guard generation == token, !Task.isCancelled else { return }
                 let fallback: AnalysisFailure = selectedModel == .system ? .unavailable : .localServer
-                problem = (error as? RemoteFailure)?.localizedDescription ??
-                    ((error as? AnalysisFailure) ?? fallback).localizedDescription
+                problem =
+                    (error as? RemoteFailure)?.localizedDescription
+                    ?? ((error as? AnalysisFailure) ?? fallback).localizedDescription
             }
         }
     }

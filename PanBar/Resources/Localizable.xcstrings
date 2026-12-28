@@ -1,6 +1,72 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "lab.excess" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio excess return (pp) vs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合超额收益（百分点）对比" } }
+      }
+    },
+    "lab.after" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review subsequent performance" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "事后回看" } }
+      }
+    },
+    "lab.afterHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compared with the selected close. Gaps suppress results. Later prices never enter the original review or model." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按所选日期收盘比较，跨越缺报时暂停。后续表现不进入原报告或模型。" } }
+      }
+    },
+    "lab.pricing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Value funds or bonds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "基金与债券估值" } }
+      }
+    },
+    "lab.units" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fund units" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "基金份额" } }
+      }
+    },
+    "lab.face" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Total face value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "面值合计" } }
+      }
+    },
+    "lab.nav" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unit NAV on this date" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该日单位净值" } }
+      }
+    },
+    "lab.clean" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clean price per 100" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每百元净价" } }
+      }
+    },
+    "lab.accrued" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Accrued interest per 100" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每百元应计利息" } }
+      }
+    },
+    "lab.use" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use as class total" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "填入分类金额" } }
+      }
+    },
+    "lab.pricingHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replaces this category input. Only the total is saved. Enter zero accrued interest with a dirty price." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将覆盖该类别的输入。只保存分类金额。若使用全价，应计利息填零。" } }
+      }
+    },
     "lab.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Research" } },

@@ -20,7 +20,20 @@ final class SettingsSmokeTests: XCTestCase {
         let preview = try table.preview(table.suggested, ledger: ledger)
         try await deps.portfolios.saveLedger(preview.result, replacing: ledger)
         nav.analysisTopic = .allocation
+        let fixture = ResearchFixture()
+        let book = try fixture.sample()
+        let research = ResearchEvidence(try XCTUnwrap(book.latest), symbol: book.symbol)
+        let sample = try XCTUnwrap(book.tape)
+        let report = try await deps.portfolios.assetReport(account: account.id, base: account.baseCurrency)
         let windows = [
+            AnyView(ResearchPane()),
+            AnyView(ResearchDesk(book: book, changed: { _ in })),
+            AnyView(AnalysisPane(research: research)),
+            AnyView(Form { ResearchChart(book: book, calendar: fixture.grid) }),
+            AnyView(TradeFlowView(tape: sample, minimum: 500_000, currency: .cny)),
+            AnyView(AnalystView(papers: book.papers, symbol: book.symbol, through: sample.day)),
+            AnyView(Form { StatementStressPanel(report: report) }),
+            AnyView(Form { StatementPricingEditor(currency: .cny, date: sample.day, fields: .constant([:])) }),
             AnyView(AssetsPane()), AnyView(AnalysisPane()), AnyView(AccountsPane()),
             AnyView(PerformancePane()), AnyView(RiskPane()), AnyView(NotesPane()),
             AnyView(CashLedgerSheet(account: account, currency: account.baseCurrency)),

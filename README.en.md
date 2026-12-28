@@ -12,6 +12,10 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
+## Research in 2.5
+
+Choose a holding or watchlist symbol under Review → Research. Inspect daily and weekly bars, indicators, and close reviews. Bring authorized CSV trade prints and analyst ratings. Opt into scheduled reports and Apple on-device ranking. Remote AI still requires explicit confirmation. Model-backed follow-ups are limited to supplied facts. See the [guide and file layouts](docs/RESEARCH.md) in Chinese.
+
 ---
 
 ## Follow mainland indices

@@ -144,3 +144,22 @@ struct StatementScenario {
         impact = change
     }
 }
+/// Quotes belong to the statement date and currency. Only the resulting
+/// class total is posted to the ledger, never a second position or cash flow.
+enum StatementPricing {
+    static func value(kind: AssetClass, units: String, quote: String, accrued: String) -> Decimal? {
+        guard [.fund, .bond].contains(kind), let amount = MarketNumber.parse(units),
+            let price = MarketNumber.parse(quote), amount > 0, amount <= 1e14, price > 0, price <= 1e9
+        else { return nil }
+        var result: Decimal
+        if kind == .bond {
+            guard let interest = MarketNumber.parse(accrued), interest >= 0, interest <= 1e9 else { return nil }
+            result = amount * (price + interest) / 100
+        } else {
+            result = amount * price
+        }
+        var rounded = Decimal()
+        NSDecimalRound(&rounded, &result, 6, .plain)
+        return rounded > 0 && rounded < 1e15 ? rounded : nil
+    }
+}

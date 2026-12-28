@@ -153,7 +153,7 @@ enum ResearchFile: String, CaseIterable, Identifiable, Sendable {
                 guard validDays.contains(day), bar.valid, bars[day] == nil else { throw error }
                 bars[day] = bar
             case .prints:
-                guard day == printDay ?? day, validDays.contains(day),
+                guard day == (printDay ?? day), validDays.contains(day),
                     let time = TradePrint.seconds(r[3]), !r[4].isEmpty, r[4].utf8.count <= 80,
                     let px = MarketNumber.parse(r[5]), px > 0, px <= 1e10,
                     let size = Int(r[6]), size > 0, size <= 1_000_000_000,

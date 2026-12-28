@@ -84,6 +84,11 @@ struct ResearchDesk: View {
     @State private var unit: Currency = .usd
     @State private var limit = "500000"
     @State private var stale = false
+    @State private var automatic = false
+    @State private var online = false
+    @State private var onDevice = false
+    @State private var notify = false
+    @State private var statusText: String?
 
     private var snap: PortfolioSnapshot { refresher.snapshot }
     private var card: ResearchCard? { book.cards.first { $0.id == selectedID } ?? book.latest }
@@ -104,6 +109,7 @@ struct ResearchDesk: View {
                 if job != nil { ProgressView().controlSize(.small) }
                 if let errorText { Text(errorText).foregroundColor(.red) }
                 if book.failed { Text(L("lab.failed")).foregroundColor(.orange) }
+                if let statusText { Text(statusText).font(.caption) }
                 if stale { Text(L("lab.stale")).foregroundColor(.orange) }
                 HStack {
                     Text((book.yahoo ? "Yahoo" : "CSV") + " · \(book.rows.count) · " + (book.rows.last?.day ?? "—"))
@@ -186,6 +192,16 @@ struct ResearchDesk: View {
                     ForEach(ResearchQuestion.allCases) { Text($0.title).tag($0) }
                 }
                 evidenceArea(card)
+                if card.id != book.latest?.id, let grid {
+                    DisclosureGroup(L("lab.after")) {
+                        ForEach([1, 5, 20], id: \.self) { horizon in
+                            let value = book.followUp(from: card.day, sessions: horizon, calendar: grid)
+                            LabeledContent(
+                                "+\(horizon) " + L("lab.sessions"), value: value.map(ResearchSignal.pct) ?? "—")
+                        }
+                        Text(L("lab.afterHint")).font(.caption)
+                    }
+                }
             }
             ResearchStress(snapshot: snap, scenario: scenario, shock: $shock, fx: $fx, unit: $unit)
         }
@@ -226,10 +242,10 @@ struct ResearchDesk: View {
     @ViewBuilder private var schedule: some View {
         Section(L("lab.plan")) {
             Text(book.symbol.description + " · " + (snap.portfolioName ?? L("portfolio.all")))
-            Toggle(L("lab.auto"), isOn: $book.automatic)
-            Toggle(L("lab.online"), isOn: $book.online).disabled(!book.automatic)
-            Toggle(L("lab.rank"), isOn: $book.onDevice).disabled(!book.automatic)
-            Toggle(L("lab.notify"), isOn: $book.notify).disabled(!book.automatic)
+            Toggle(L("lab.auto"), isOn: $automatic)
+            Toggle(L("lab.online"), isOn: $online).disabled(!automatic)
+            Toggle(L("lab.rank"), isOn: $onDevice).disabled(!automatic)
+            Toggle(L("lab.notify"), isOn: $notify).disabled(!automatic)
             Text(L("lab.scheduleHelp")).font(.caption).foregroundColor(.secondary)
             Text(L("lab.yahooHelp")).font(.caption).foregroundColor(.secondary)
             Button(L("action.save")) { perform(.save) }.disabled(stale)
@@ -274,8 +290,7 @@ struct ResearchDesk: View {
                         errorText = L("lab.bad")
                         return
                     }
-                    book.minimum = value
-                    perform(.save)
+                    perform(.minimum(value))
                 }.disabled(stale)
             }
             if let tape = book.tape {
@@ -293,6 +308,7 @@ struct ResearchDesk: View {
 
     private enum Action {
         case load, save, remove, fetch
+        case minimum(Int)
         case file(URL)
         case web(String)
         case apply(ResearchImport)
@@ -312,6 +328,7 @@ struct ResearchDesk: View {
         let current = book
         let kind = fileKind
         errorText = nil
+        statusText = nil
         job = Task { @MainActor in
             defer { if !Task.isCancelled { job = nil } }
             do {
@@ -365,7 +382,16 @@ struct ResearchDesk: View {
                     pending = batch
                     return
                 case .apply(let batch): item.apply(batch)
-                case .save: break
+                case .minimum(let value): item.minimum = value
+                case .save:
+                    item.automatic = automatic
+                    item.online = automatic && online
+                    item.onDevice = automatic && onDevice
+                    item.notify = automatic && notify
+                    if !item.onDevice {
+                        item.ranked = nil
+                        for i in item.cards.indices { item.cards[i].highlights = [] }
+                    }
                 }
                 item = try await repo.researchReview(item, calendar: calendar, now: now)
                 guard !Task.isCancelled, isActive else { return }
@@ -376,11 +402,23 @@ struct ResearchDesk: View {
                 }
                 guard !Task.isCancelled, isActive else { return }
                 book = item
+                automatic = item.automatic
+                onDevice = item.onDevice
+                online = item.online
+                notify = item.notify
+                if save { statusText = L("review.saved") }
                 limit = String(item.minimum)
                 grid = calendar
                 stale = false
                 if case .fetch = action { section = 1 }
                 if case .apply(.bars) = action { section = 1 }
+                if case .apply(let batch) = action {
+                    switch batch {
+                    case .bars(let rows): selectedID = rows.last.map { "daily." + $0.day }
+                    case .prints(let tape): selectedID = "daily." + tape.day
+                    case .reports: selectedID = nil
+                    }
+                }
             } catch { if !Task.isCancelled { errorText = error.localizedDescription } }
         }
     }
