@@ -20,7 +20,7 @@ struct DayContribution: Equatable, Sendable, Identifiable {
 }
 
 struct DayAttribution: Equatable, Sendable {
-    enum Gap: String, Sendable {
+    enum Gap: String, Sendable, Codable {
         case quote, history, split, fx
         var message: String {
             switch self {

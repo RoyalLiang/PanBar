@@ -7,9 +7,6 @@ import Foundation
 ///   - 港股:09:30-12:00 + 13:00-16:00(Asia/Hong_Kong),周六/日休市
 ///   - 美股:09:30-16:00(America/New_York),周六/日休市
 ///
-/// 节假日:无法做到 100% 准确(没有可靠免费 API),依赖用户手动 override
-/// (`market_override_<market>` 设置,格式 `YYYY-MM-DD:open|closed`),
-/// 当 override 日期等于「该市场所在时区今天」时生效。
 enum MarketStatus: Equatable, Sendable {
     case open
     case lunchBreak
@@ -28,38 +25,39 @@ protocol MarketOverrides: Sendable {
 final class MarketClock: Sendable {
     private let settingsRepo: MarketOverrides?
 
-    init(settingsRepo: MarketOverrides? = nil) {
+    private let schedule: TradingCalendar
+
+    init(settingsRepo: MarketOverrides? = nil, schedule: TradingCalendar = ExchangeSchedule()) {
         self.settingsRepo = settingsRepo
+        self.schedule = schedule
+    }
+
+    func day(_ market: Market, at date: Date, override: String?) -> ExchangeDay {
+        let day = schedule.day(market, at: date)
+        guard let override, override.hasPrefix(day.id + ":"),
+              let rule = MarketOverride(rawValue: String(override.dropFirst(day.id.count + 1))) else { return day }
+        return ExchangeDay(id: day.id, market: market, kind: rule == .forceOpen ? .regular : .holiday, verified: true)
+    }
+
+    func exchangeDay(_ market: Market, at date: Date) -> ExchangeDay {
+        day(market, at: date, override: settingsRepo?.overrideValue(market))
     }
 
     func status(_ market: Market, at date: Date = Date()) -> MarketStatus {
-        // 1) 用户 override 优先
-        switch overrideToday(for: market, at: date) {
-        case .forceClosed:
-            return .closed
-        case .forceOpen:
-            return statusByHours(market, at: date)  // 跳过周末检查,只看时段
-        case nil:
-            break
-        }
-
-        // 2) 周末
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = market.timeZone
-        let weekday = cal.dateComponents([.weekday], from: date).weekday ?? 1
-        if weekday == 1 || weekday == 7 { return .closed }
-
-        return statusByHours(market, at: date)
+        let session = exchangeDay(market, at: date)
+        guard session.trades else { return .closed }
+        return statusByHours(market, at: date, close: session.closeMinute)
     }
 
     /// 不考虑周末/节假日,仅根据时段判断(午休 / 开盘 / 收盘)。
     /// forceOpen 用户认为今天该开,我们就跳过周末检查走这里。
-    private func statusByHours(_ market: Market, at date: Date) -> MarketStatus {
+    private func statusByHours(_ market: Market, at date: Date, close: Int) -> MarketStatus {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = market.timeZone
         let comps = cal.dateComponents([.hour, .minute], from: date)
         let minutes = (comps.hour ?? 0) * 60 + (comps.minute ?? 0)
 
+        if minutes > close { return .closed }
         switch market {
         case .a:
             if minutes >= 9 * 60 + 30 && minutes <= 11 * 60 + 30 { return .open }
@@ -82,17 +80,17 @@ final class MarketClock: Sendable {
     func referenceClose(_ market: Market, at now: Date) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = market.timeZone
-        let hour = market == .a ? 15 : 16
+        let override = settingsRepo?.overrideValue(market)
         let status = status(market, at: now)
         if status == .lunchBreak {
             return calendar.date(bySettingHour: market == .a ? 11 : 12,
                                  minute: market == .a ? 30 : 0, second: 0, of: now) ?? now
         }
-        for offset in 0...7 {
-            guard let day = calendar.date(byAdding: .day, value: -offset, to: now),
-                  let end = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day),
-                  end <= now, self.status(market, at: end) == .open else { continue }
-            return end
+        for offset in 0...31 {
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: now) else { continue }
+            let session = day(market, at: date, override: override)
+            let end = session.close(on: date)
+            if session.trades && end <= now { return end }
         }
         return now
     }
@@ -111,19 +109,18 @@ final class MarketClock: Sendable {
         return false
     }
 
-    // MARK: - Override(节假日纠错)
-
-    /// 读取 settings 里这个市场的 override,仅当 override 日期匹配「该市场时区下今天」时才生效。
-    /// 隔天会因为日期对不上自动失效。
-    func overrideToday(for market: Market, at date: Date = Date()) -> MarketOverride? {
-        guard let repo = settingsRepo,
-              let raw = repo.overrideValue(market) else { return nil }
-        // 格式 "YYYY-MM-DD:open" / "YYYY-MM-DD:closed"
-        let parts = raw.split(separator: ":")
-        guard parts.count == 2 else { return nil }
-        let savedDate = String(parts[0])
-        guard savedDate == Self.dateString(date, tz: market.timeZone) else { return nil }
-        return MarketOverride(rawValue: String(parts[1]))
+    /// Walk calendar days in exchange time. The current day is counted only after
+    /// the final trading minute, never during lunch or before the open.
+    func completedDays(_ market: Market, through now: Date, count: Int) -> [ExchangeDay] {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = market.timeZone
+        let override = settingsRepo?.overrideValue(market)
+        return (0..<max(0, count)).compactMap { offset in
+            guard let date = calendar.date(byAdding: .day, value: -offset, to: now) else { return nil }
+            let session = day(market, at: date, override: override)
+            guard !session.trades || session.close(on: date).addingTimeInterval(60) <= now else { return nil }
+            return session
+        }
     }
 
     static func dateString(_ date: Date, tz: TimeZone) -> String {

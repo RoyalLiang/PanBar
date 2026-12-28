@@ -8,6 +8,8 @@ struct SessionReturn: Codable, Identifiable, Sendable, Equatable {
     let profit: Decimal
     let capital: Decimal
     var benchmarks: [String: Double]
+    var revisions: [SessionRevision]? = nil
+    var isManual: Bool { revisions?.isEmpty == false }
     static func prefix(scope: UUID?, market: Market) -> String {
         (scope?.uuidString ?? "all") + "." + market.rawValue + "."
     }

@@ -50,6 +50,8 @@ final class QuoteRefresher: ObservableObject {
     @Published private(set) var activityRevision = 0
     private var recorder = ActivityRecorder()
     @Published private(set) var performanceRevision = 0
+    private var lastChecks: [String: [DayAttribution.Gap]] = [:]
+    func historyChanged() { performanceRevision &+= 1 }
     private var lastSessions: [String: SessionReturn] = [:]
     private var lastPersisted: [SymbolID: Quote] = [:]
     private var revision = 0
@@ -124,6 +126,7 @@ final class QuoteRefresher: ObservableObject {
         lastError = nil
         alertEngine?.reset()
         recorder = ActivityRecorder()
+        lastChecks = [:]
         lastSessions = [:]
         performanceRevision &+= 1
         activityRevision &+= 1
@@ -294,11 +297,15 @@ final class QuoteRefresher: ObservableObject {
     private func recordSessions(_ snap: PortfolioSnapshot) async throws {
         let records = SessionReturn.observations(snap, indices: indexQuotes, clock: clock)
             .filter { lastSessions[$0.id] != $0 }
-        guard !records.isEmpty else { return }
+        let checks = CloseCheck.observations(snap, clock: clock)
+            .filter { lastChecks[$0.id] != $0.reasons }
+        guard !records.isEmpty || !checks.isEmpty else { return }
         let version = revision
-        try await portfolios.recordSessions(records)
+        try await portfolios.recordSessions(records, checks: checks)
         guard version == revision else { return }
         if lastSessions.count > 60 { lastSessions.removeAll() }
+        if lastChecks.count > 60 { lastChecks.removeAll() }
+        for check in checks { lastChecks[check.id] = check.reasons }
         for item in records { lastSessions[item.id] = item }
         performanceRevision &+= 1
     }

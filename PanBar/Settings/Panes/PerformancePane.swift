@@ -10,6 +10,7 @@ struct PerformancePane: View {
         let day: String
         let revision: Int
     }
+    @State private var showHistory = false
     @State private var loaded: ReviewKey?
     @State private var report: PeriodReview?
     @EnvironmentObject private var navigation: SettingsNavigation
@@ -32,6 +33,9 @@ struct PerformancePane: View {
                     if let container { PortfolioSelector(container: container) }
                 }
                 PeriodControls(selection: $navigation.reviewSelection)
+                Button { showHistory = true } label: {
+                    Label(L("history.title"), systemImage: "calendar.badge.clock")
+                }
                 if let review { series(review.current.curve) }
                 else if loaded != key { ProgressView().controlSize(.small) }
                 Text(L("performance.explain")).font(.caption).foregroundColor(.secondary)
@@ -51,6 +55,9 @@ struct PerformancePane: View {
             }
         }
         .formStyle(.grouped)
+        .sheet(isPresented: $showHistory) {
+            CloseHistorySheet(scope: key.scope, selection: key.selection)
+        }
         .task(id: key) {
             guard let repo = container?.portfolios else { return }
             do {

@@ -1,6 +1,168 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "history.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close calendar and corrections" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘日历与补录" } }
+      }
+    },
+    "history.holiday" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Holiday" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "休市" } }
+      }
+    },
+    "history.weekend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Weekend" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "周末" } }
+      }
+    },
+    "history.conflict" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close on a non-trading day" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "记录与休市日冲突" } }
+      }
+    },
+    "history.noIndex" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Benchmark missing" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺少同期基准" } }
+      }
+    },
+    "history.manual" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Statement" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对账单补录" } }
+      }
+    },
+    "history.observed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recorded" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已记录" } }
+      }
+    },
+    "history.absent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No close recorded" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无收盘样本" } }
+      }
+    },
+    "history.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check amounts and index return. Capital must be positive and losses cannot exceed 100%." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对金额与指数涨跌幅。投入资本须大于零，跌幅不能超过 100%。" } }
+      }
+    },
+    "history.notClosed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only completed trading sessions can be entered." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只可补录已结束的交易日。" } }
+      }
+    },
+    "history.unchanged" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This matches the existing record." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "与已有记录相同，无需修改。" } }
+      }
+    },
+    "history.done" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Done" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "完成" } }
+      }
+    },
+    "history.through" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "31-day window ending" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "31 天窗口结束日" } }
+      }
+    },
+    "history.only" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Needs review only" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只看待核对" } }
+      }
+    },
+    "history.count" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld trading days, %ld missing closes, %ld missing benchmarks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易日 %ld 天，缺收盘 %ld 天，缺基准 %ld 天" } }
+      }
+    },
+    "history.unknown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Some dates lack exchange coverage. Mainland 2027 uses statutory holidays. Other uncovered years assume weekdays. Verify these dates." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分日期缺少交易所日历。2027 年 A 股按法定假期推算，其他未覆盖年份按工作日估算，请核对。" } }
+      }
+    },
+    "history.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dates use exchange time. Missing data may mean no holdings, an inactive portfolio or a closed app. Corrections affect review history only." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按市场当地日期显示。无样本也可能因为当时未持仓、未选此组合或应用未运行。补录只改变复盘收益，不改变交易和持仓。" } }
+      }
+    },
+    "history.early" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Early close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "提前收盘" } }
+      }
+    },
+    "history.fill" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fill" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "补录" } }
+      }
+    },
+    "history.inspect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对" } }
+      }
+    },
+    "history.guidance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use statement amounts in market currency. Capital is opening value plus purchases. Enter the index change in percent or leave it blank to preserve it. Confirmed amounts override automatic closes." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请按对账单输入原币数据。投入资本为期初市值加当日买入额。指数按百分数填写，留空保留原值。确认后的盈亏和资本优先于自动收盘值。" } }
+      }
+    },
+    "history.capital" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capital deployed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "投入资本" } }
+      }
+    },
+    "history.rate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Return (%)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "涨跌幅 (%)" } }
+      }
+    },
+    "history.revisions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prior profit, capital and benchmark" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "修订前的盈亏、资本与基准" } }
+      }
+    },
+    "history.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reviewed return" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对后收益率" } }
+      }
+    },
+    "history.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm changes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认写入" } }
+      }
+    },
+    "history.previewButton" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview return" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预览收益率" } }
+      }
+    },
     "period.path" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Deepest drawdown" } },
@@ -1840,8 +2002,8 @@
     },
     "market.hours.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Holiday detection isn't reliable (no free, accurate API). When PanBar gets it wrong on a holiday or special trading day, use the override below — it auto-clears at the next market-local midnight." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "节假日判断没有可靠的免费 API,可能出错。如果某天判断不对(节日开盘 / 工作日休市),用下面的「今天强制开/关」临时纠错,过了当地零点自动失效。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline schedules cover 2024–2027. Mainland 2027 uses statutory holidays. Other years use weekdays. You can override today's schedule." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "离线日历覆盖 2024 至 2027 年。2027 年 A 股按法定假期推算。未覆盖年份采用工作日规则，临时变动可手动调整当天。" } }
       }
     },
     "market.override.label" : {
