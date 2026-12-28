@@ -104,6 +104,11 @@ final class BackupService {
                 format: L("backup.confirmReplace.body", comment: ""),
                 bundle.holdings.count, bundle.watchlist.count, bundle.alerts.count, bundle.settings.count
             )
+            let conflicts = try BackupStore(dbPool: container.database.dbPool).mergeConflicts(bundle)
+            if !conflicts.isEmpty {
+                let names = conflicts.prefix(8).map(\.description).joined(separator: ", ")
+                confirm.informativeText += "\n\n" + String(format: L("backup.conflicts"), conflicts.count, names)
+            }
             confirm.alertStyle = .warning
             confirm.addButton(withTitle: L("backup.confirmReplace.yes", comment: ""))
             confirm.addButton(withTitle: L("backup.merge"))

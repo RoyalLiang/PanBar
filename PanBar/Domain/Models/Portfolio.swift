@@ -36,7 +36,7 @@ struct DailyValue: Codable, Identifiable, Equatable, Sendable {
 struct Trade: Identifiable, Equatable, Codable, Sendable {
     enum Kind: String, CaseIterable, Codable, Sendable { case buy, sell, dividend, split }
     var id = UUID()
-    let date: Date
+    var date: Date
     let account: UUID
     let holdingID: UUID
     let symbol: SymbolID

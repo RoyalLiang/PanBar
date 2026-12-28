@@ -116,8 +116,9 @@ final class ValuationTests: XCTestCase {
     }
 
     func testCloseIsNotDelayedWhenMarketIsClosed() {
-        let late = [apple: quote(apple, at: Date().addingTimeInterval(-3600)), mainland: quote(mainland)]
-        let snap = PortfolioService.assemble(input, updates: late, cached: [:], converter: fx, openMarkets: [])
+        let now = ISO8601DateFormatter().date(from: "2026-06-05T21:00:00Z")!
+        let late = [apple: quote(apple, at: now.addingTimeInterval(-3600)), mainland: quote(mainland, at: now)]
+        let snap = PortfolioService.assemble(input, updates: late, cached: [:], converter: fx, now: now, openMarkets: [])
         XCTAssertFalse(snap.hasEstimate)
     }
 

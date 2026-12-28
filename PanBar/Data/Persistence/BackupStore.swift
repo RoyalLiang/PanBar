@@ -91,7 +91,46 @@ struct BackupStore {
         }
     }
 
-    /// Merge only new identities. Preserve local preferences and any locally edited row.
+    /// Holdings and their executions form one merge unit. A closed lot still owns
+    /// its identity through its executions, even when no holding row remains.
+    private func conflicts(_ incoming: BackupBundle, in db: GRDB.Database) throws -> Set<UUID> {
+        let local = try HoldingRecord.fetchAll(db).compactMap { $0.toDomain() }
+        let history = try Journal.list(Trade.self, in: db)
+        let left = Dictionary(uniqueKeysWithValues: local.map { ($0.id, $0) })
+        let right = Dictionary(uniqueKeysWithValues: incoming.holdings.map { ($0.id, $0) })
+        let posted = Dictionary(grouping: history, by: \.holdingID)
+        let additions = Dictionary(grouping: incoming.trades ?? [], by: \.holdingID)
+        let shared = Set(left.keys).union(posted.keys).intersection(Set(right.keys).union(additions.keys))
+        var blocked = Set<UUID>()
+        for id in shared {
+            let a = left[id], b = right[id]
+            if a?.account != b?.account || a?.symbol != b?.symbol || a?.quantity != b?.quantity ||
+                a?.costPrice != b?.costPrice || posted[id]?.map(\.id) != additions[id]?.map(\.id) {
+                blocked.insert(id)
+            }
+        }
+        let byTrade = Dictionary(uniqueKeysWithValues: history.map { ($0.id, $0) })
+        for entry in incoming.trades ?? [] {
+            guard var old = byTrade[entry.id] else { continue }
+            // ISO-8601 backups may lose fractional seconds.
+            let timeChanged = floor(old.date.timeIntervalSince1970) != floor(entry.date.timeIntervalSince1970)
+            old.date = entry.date
+            if timeChanged || old != entry { blocked.formUnion([old.holdingID, entry.holdingID]) }
+        }
+        return blocked
+    }
+
+    func mergeConflicts(_ bundle: BackupBundle) throws -> [SymbolID] {
+        try bundle.validate()
+        return try dbPool.read { db in
+            let ids = try conflicts(bundle, in: db)
+            let held = bundle.holdings.filter { ids.contains($0.id) }.map(\.symbol)
+            let traded = (bundle.trades ?? []).filter { ids.contains($0.holdingID) }.map(\.symbol)
+            return Set(held + traded).sorted { $0.storageKey < $1.storageKey }
+        }
+    }
+
+    /// Recheck inside the write transaction, including changes after preview.
     func restore(_ bundle: BackupBundle, merge: Bool) throws {
         try bundle.validate()
         try dbPool.write { db in
@@ -111,10 +150,11 @@ struct BackupStore {
                 for row in entries where !existing.contains(row.id) { try Journal.save(row, in: db) }
             }
             try add(bundle.portfolios ?? [])
-            try add(bundle.trades ?? [])
-            try add(bundle.daily ?? [])
+            let blocked = merge ? try conflicts(bundle, in: db) : []
+            try add((bundle.trades ?? []).filter { !blocked.contains($0.holdingID) })
+            if blocked.isEmpty { try add(bundle.daily ?? []) }
             try add(bundle.events ?? [])
-            for h in bundle.holdings {
+            for h in bundle.holdings where !blocked.contains(h.id) {
                 if merge, try HoldingRecord.exists(db, key: h.id.uuidString) { continue }
                 try HoldingRecord.from(h).insert(db)
             }

@@ -77,6 +77,26 @@ final class MarketClock: Sendable {
         }
     }
 
+    /// A valid number may still be from a prior session. A lunch break uses
+    /// the morning close. A closed weekend uses the most recent weekday.
+    func referenceClose(_ market: Market, at now: Date) -> Date {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = market.timeZone
+        let hour = market == .a ? 15 : 16
+        let status = status(market, at: now)
+        if status == .lunchBreak {
+            return calendar.date(bySettingHour: market == .a ? 11 : 12,
+                                 minute: market == .a ? 30 : 0, second: 0, of: now) ?? now
+        }
+        for offset in 0...7 {
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: now),
+                  let end = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day),
+                  end <= now, self.status(market, at: end) == .open else { continue }
+            return end
+        }
+        return now
+    }
+
     /// 任一市场开盘则视为活跃。午休不算活跃(行情确实不动)。
     func anyOpen(at date: Date = Date()) -> Bool {
         for m in Market.allCases where status(m, at: date) == .open {

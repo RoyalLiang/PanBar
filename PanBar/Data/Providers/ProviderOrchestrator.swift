@@ -63,10 +63,15 @@ actor ProviderOrchestrator: QuoteProvider {
     private let providers: [ProviderID: QuoteProvider]
     private var preferences: [Market: ProviderPreference]
     private(set) var health: [Market: [ProviderID: ProviderHealth]] = [:]
+    private let clock: MarketClock
+    private let now: @Sendable () -> Date
     private var generation = 0
     private let cooldownDuration: TimeInterval = 30
 
-    init(providers: [ProviderID: QuoteProvider], preferences: [Market: ProviderPreference]) {
+    init(providers: [ProviderID: QuoteProvider], preferences: [Market: ProviderPreference],
+         clock: MarketClock = MarketClock(), now: @escaping @Sendable () -> Date = { Date() }) {
+        self.clock = clock
+        self.now = now
         self.providers = providers
         self.preferences = preferences
     }
@@ -98,6 +103,8 @@ actor ProviderOrchestrator: QuoteProvider {
     private func fetchForMarket(_ market: Market, symbols: [SymbolID]) async -> [SymbolID: Quote] {
         guard let pref = preferences[market] ?? ProviderPreference.defaults[market] else { return [:] }
         let version = generation
+        let at = now()
+        let close = clock.status(market, at: at) == .open ? nil : clock.referenceClose(market, at: at)
         var pending = Set(symbols)
         var found: [SymbolID: Quote] = [:]
         for pid in pref.order where !pending.isEmpty {
@@ -114,9 +121,16 @@ actor ProviderOrchestrator: QuoteProvider {
                 do {
                     let result = try await provider.fetch(slice)
                     for symbol in slice {
-                        guard let quote = result[symbol], quote.symbol == symbol, quote.isValid else { continue }
-                        found[symbol] = quote
-                        pending.remove(symbol)
+                        guard var quote = result[symbol], quote.symbol == symbol, quote.isValid,
+                              quote.timestamp.timeIntervalSince(at) <= 60 else { continue }
+                        quote.source = pid
+                        if quote.isTimely(at: at, sessionClose: close) {
+                            found[symbol] = quote
+                            pending.remove(symbol)
+                        } else if found[symbol].map({ $0.timestamp < quote.timestamp }) ?? true {
+                            // Keep the best estimate while trying other enabled providers.
+                            found[symbol] = quote
+                        }
                     }
                 } catch {
                     retry = Date().addingTimeInterval(cooldownDuration)

@@ -21,8 +21,10 @@ actor PortfolioService {
     private let store: PortfolioReading
     private let provider: QuoteProvider
     private let fx: FXService
+    private let clock: MarketClock
 
-    init(store: PortfolioReading, provider: QuoteProvider, fx: FXService) {
+    init(store: PortfolioReading, provider: QuoteProvider, fx: FXService, clock: MarketClock = MarketClock()) {
+        self.clock = clock
         self.store = store
         self.provider = provider
         self.fx = fx
@@ -35,7 +37,7 @@ actor PortfolioService {
             prices.merge(store.savedQuotes()) { current, disk in current.timestamp >= disk.timestamp ? current : disk }
         }
         return Self.assemble(input, updates: [:], cached: prices, converter: await fx.currentConverter(),
-                             openMarkets: openMarkets)
+                             openMarkets: openMarkets, clock: clock)
     }
 
     func computeSnapshot(cached: [SymbolID: Quote], fetch: Bool = true,
@@ -47,12 +49,12 @@ actor PortfolioService {
         }
         try Task.checkCancellation()
         return Self.assemble(input, updates: updates, cached: cached, converter: await fx.currentConverter(),
-                             openMarkets: openMarkets)
+                             openMarkets: openMarkets, clock: clock)
     }
 
     static func assemble(_ input: PortfolioInputs, updates: [SymbolID: Quote], cached: [SymbolID: Quote],
                          converter: CurrencyConverter, now: Date = Date(),
-                         openMarkets: Set<Market>? = nil) -> PortfolioSnapshot {
+                         openMarkets: Set<Market>? = nil, clock: MarketClock = MarketClock()) -> PortfolioSnapshot {
         let requested = input.symbols
         let valid = updates.filter { requested.contains($0.key) && $0.key == $0.value.symbol && $0.value.isValid }
         let merged = cached.filter { requested.contains($0.key) }.merging(valid) { old, new in
@@ -64,11 +66,12 @@ actor PortfolioService {
             result.allQuotes[key] == quote ? key : nil
         })
         result.cachedSymbols = Set(result.allQuotes.keys).subtracting(result.freshSymbols)
-        let open = openMarkets ?? Set(Market.allCases.filter { MarketClock().status($0, at: now) == .open })
+        let open = openMarkets ?? Set(Market.allCases.filter { clock.status($0, at: now) == .open })
+        let closes = Dictionary(uniqueKeysWithValues: Set(requested.map(\.market)).subtracting(open).map {
+            ($0, clock.referenceClose($0, at: now))
+        })
         result.delayedSymbols = Set(result.allQuotes.compactMap { key, quote in
-            if quote.timestamp <= Quote.unknownTime || quote.timestamp.timeIntervalSince(now) > 60 ||
-                (open.contains(key.market) && !quote.isRecent(at: now)) { return key }
-            return nil
+            quote.isTimely(at: now, sessionClose: closes[key.market]) ? nil : key
         })
         result.missingSymbols = requested.subtracting(result.allQuotes.keys)
         result.watchlist = input.watchlist

@@ -54,13 +54,9 @@ final class AlertEngine {
             let position = positions[alert.symbol]
             let scoped = alert.condition.needsPosition || alert.secondaryCondition?.needsPosition == true
             let scope = scoped ? snapshot?.portfolioID : nil
-            if scoped && (position == nil || snapshot?.allQuotes[alert.symbol] != quote) {
-                previous[alert.id] = nil
-                continue
-            }
-            if (alert.condition == .weightAbove || alert.secondaryCondition == .weightAbove) &&
-                position?.weight == nil { continue }
-            let matches = matchesAllConditions(alert: alert, quote: quote, position: position)
+            if scoped, let snapshot, snapshot.allQuotes[alert.symbol] != quote { continue }
+            // An unknown branch neither arms nor disarms a crossing.
+            guard let matches = decision(alert: alert, quote: quote, position: position) else { continue }
             let prior = previous[alert.id]
             previous[alert.id] = (alert, matches, scope)
             guard matches, !alert.inCooldown(at: now) else { continue }
@@ -86,10 +82,21 @@ final class AlertEngine {
     }
 
     func matchesAllConditions(alert: Alert, quote: Quote, position: AlertPosition? = nil) -> Bool {
-        let primary = match(cond: alert.condition, threshold: alert.threshold, quote: quote, position: position)
-        guard let secondary = alert.secondaryCondition, let threshold = alert.secondaryThreshold else { return primary }
-        let second = match(cond: secondary, threshold: threshold, quote: quote, position: position)
-        return alert.conditionLogic == .and ? primary && second : primary || second
+        decision(alert: alert, quote: quote, position: position) == true
+    }
+
+    func decision(alert: Alert, quote: Quote, position: AlertPosition?) -> Bool? {
+        func branch(_ condition: AlertCondition, _ threshold: Decimal) -> Bool? {
+            if condition.needsPosition && position == nil { return nil }
+            if condition == .weightAbove && position?.weight == nil { return nil }
+            return match(cond: condition, threshold: threshold, quote: quote, position: position)
+        }
+        let first = branch(alert.condition, alert.threshold)
+        guard let condition = alert.secondaryCondition, let value = alert.secondaryThreshold else { return first }
+        let second = branch(condition, value)
+        let decisive = alert.conditionLogic == .or
+        if first == decisive || second == decisive { return decisive }
+        return first == nil || second == nil ? nil : !decisive
     }
 
     func match(cond: AlertCondition, threshold: Decimal, quote: Quote, position: AlertPosition? = nil) -> Bool {
@@ -116,13 +123,13 @@ final class AlertEngine {
             let actual: String
             switch condition {
             case .returnAbove, .returnBelow:
-                guard let position else { return "—" }
+                guard let position else { return L("alert.noPosition") }
                 actual = String(format: "%+.2f%%", NSDecimalNumber(decimal: position.pnl / position.cost).doubleValue * 100)
             case .pnlAbove, .pnlBelow:
-                guard let position else { return "—" }
+                guard let position else { return L("alert.noPosition") }
                 actual = currency.format(position.pnl)
             case .weightAbove:
-                guard let weight = position?.weight else { return "—" }
+                guard let weight = position?.weight else { return L("alert.noWeight") }
                 actual = String(format: "%.2f%%", NSDecimalNumber(decimal: weight).doubleValue * 100)
             default: actual = condition.isPercent ? pct : price
             }

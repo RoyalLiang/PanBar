@@ -57,7 +57,7 @@ final class DependencyContainer {
         })
         let orchestrator = ProviderOrchestrator(
             providers: registry,
-            preferences: dataSourcePrefs.preferences
+            preferences: dataSourcePrefs.preferences, clock: MarketClock(settingsRepo: settingsRepo)
         )
         self.orchestrator = orchestrator
         self.provider = orchestrator
@@ -73,7 +73,7 @@ final class DependencyContainer {
         self.portfolioService = PortfolioService(
             store: portfolios,
             provider: orchestrator,
-            fx: fx
+            fx: fx, clock: clock
         )
         self.alertEngine = AlertEngine(alertsRepo: alertsRepo, notifier: NotificationService.shared, clock: clock)
         self.refresher = QuoteRefresher(

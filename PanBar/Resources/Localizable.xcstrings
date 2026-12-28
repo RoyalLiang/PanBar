@@ -1,6 +1,24 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "backup.conflicts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld conflicting symbols (%@). Merge keeps local positions and trades and skips conflicting records and incoming valuations. Replace uses the entire backup." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "发现 %ld 个冲突标的（%@）。合并将保留本机对应持仓与交易，不导入冲突记录及历史估值。整库替换将采用备份中的数据。" } }
+      }
+    },
+    "alert.noWeight" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Weight unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仓位缺少完整估值" } }
+      }
+    },
+    "alert.noPosition" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Position unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓数据不足" } }
+      }
+    },
     "provider.tencent" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Tencent" } },
@@ -105,8 +123,8 @@
     },
     "alerts.positionHint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "These rules combine all lots of this symbol in the current view. They pause when the position is absent. Weight requires a complete valuation without estimates." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按当前视图合并同一标的的全部持仓。未持有时跳过该规则。仓位占比需要完整且无估算的市值。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Positions use the current view. Weight needs complete valuations. For OR, a known match can trigger even if the other branch lacks data." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅按当前视图合并持仓。仓位占比需要完整市值。“或”条件中，满足的分支可以独立触发，缺数据的分支不会单独触发。" } }
       }
     },
     "alerts.crossing" : {
@@ -399,8 +417,8 @@
     },
     "ticker.focus" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Focus · Today’s P&L" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "专注 · 今日盈亏" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Focus · Since close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "专注 · 较昨收变动" } }
       }
     },
     "ticker.overview" : {
@@ -502,14 +520,14 @@
     },
     "summary.today" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Today" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "今日" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Since close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "较昨收变动" } }
       }
     },
     "summary.totalAssets" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Total Assets" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "总资产" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Market value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓市值" } }
       }
     },
     "summary.allTime" : {
@@ -646,8 +664,8 @@
     },
     "compact.label.today" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "TODAY" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "今" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Δ CLOSE" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "昨收差" } }
       }
     },
     "compact.label.allTime" : {
@@ -658,8 +676,8 @@
     },
     "compact.label.total" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "ASSETS" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "总" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "VALUE" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "市值" } }
       }
     },
     "ticker.showDirectionArrow" : {
@@ -1012,14 +1030,14 @@
     },
     "ticker.showTodayPnL" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show today's P&L" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示今日盈亏" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show current holdings vs prior close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示现有持仓较昨收变动" } }
       }
     },
     "ticker.showTotalAssets" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show total assets" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示当前市值" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show holdings market value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示持仓市值" } }
       }
     },
     "ticker.showAllTimePnL" : {

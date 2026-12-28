@@ -47,7 +47,7 @@ struct PopoverRoot: View {
                     Text(refresher.privacyHidden ? "PanBar" : (refresher.snapshot.portfolioName ?? "PanBar"))
                         .lineLimit(1)
                         .font(.system(size: 14, weight: .semibold))
-                    if let updated = refresher.lastUpdated, isLive(updated) {
+                    if let updated = refresher.lastUpdated, isLive(updated), !refresher.snapshot.isPartial {
                         Text("Live")
                             .font(.system(size: 9, weight: .semibold))
                             .padding(.horizontal, 5)
