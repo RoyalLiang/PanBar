@@ -14,14 +14,8 @@ enum Currency: String, Codable, CaseIterable, Sendable {
     }
 
     func format(_ value: Decimal, fractionDigits: Int = 2) -> String {
-        let formatter = NumberFormatter()
-        formatter.minimumFractionDigits = fractionDigits
-        formatter.maximumFractionDigits = fractionDigits
-        formatter.groupingSeparator = ","
-        formatter.usesGroupingSeparator = true
-        formatter.numberStyle = .decimal
-        let n = NSDecimalNumber(decimal: value)
-        let text = formatter.string(from: n) ?? "\(value)"
-        return "\(symbol)\(text)"
+        let text = value.formatted(.number.locale(Locale(identifier: "en_US"))
+            .precision(.fractionLength(fractionDigits)))
+        return symbol + text
     }
 }

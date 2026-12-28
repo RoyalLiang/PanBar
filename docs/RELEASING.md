@@ -35,22 +35,7 @@ xcrun notarytool store-credentials panbar-notary \
   --password "xxxx-xxxx-xxxx-xxxx"
 ```
 
-### 0.4 Sparkle EdDSA 签名密钥
-
-```bash
-# 1) 下载 Sparkle 工具包(release 页里 Sparkle-2.x.tar.xz)
-mkdir -p build/sparkle-tools && cd build/sparkle-tools
-curl -L https://github.com/sparkle-project/Sparkle/releases/download/2.6.0/Sparkle-2.6.0.tar.xz | tar xJ
-cd ../..
-
-# 2) 生成 EdDSA 密钥对(只做一次,妥善保管私钥)
-build/sparkle-tools/bin/generate_keys
-
-# 3) 输出的 Public key 填入 project.yml 的 SUPublicEDKey
-# 4) 私钥保存在 Keychain 名为 "Sparkle Account",签发时自动用到
-```
-
-### 0.5 GitHub Actions Secrets
+### 0.4 GitHub Actions Secrets
 
 打 Tag 自动发布前,在 GitHub 仓库 Settings → Secrets and variables → Actions 添加:
 
@@ -63,16 +48,9 @@ build/sparkle-tools/bin/generate_keys
 | `APPLE_APP_SPECIFIC_PASSWORD` | 0.2 生成的 app-specific 密码 |
 | `APPLE_TEAM_ID` | 10 位 Team ID |
 
-### 0.6 appcast.xml(Sparkle feed)
+### 0.5 版本来源
 
-appcast.xml 直接放在仓库根目录,通过 `raw.githubusercontent.com` 提供:
-`https://raw.githubusercontent.com/TNT-Likely/PanBar/main/appcast.xml`
-
-CI(release.yml 里的「Append appcast item + push to main」step)在每次成功发版后
-会自动往 appcast.xml 里追加一条 `<item>` 并 push 回 main,**不需要手动维护**。
-也因此**不需要启用 GitHub Pages**,省一层托管。
-
----
+AppVersion.repository 指向 RoyalLiang/PanBar。正式版启动时和手动检查更新时查询 GitHub Releases 的最新公开版本。用户确认后在浏览器中下载，安装由用户完成。Debug 只支持手动检查。
 
 ## 1. 本地发布(逐步操作)
 
@@ -92,19 +70,11 @@ make notarize VERSION=$VERSION
 # 5) 打 DMG
 make dmg VERSION=$VERSION
 
-# 6) 生成 Sparkle 的 appcast 条目
-build/sparkle-tools/bin/generate_appcast build/
-# → 把生成的 build/appcast.xml 内容合并到根目录 appcast.xml 并 push
-
-# 7) 创建 tag 与 GitHub Release
-git tag $VERSION
-git push origin $VERSION
-gh release create $VERSION \
-  --title "PanBar $VERSION" \
-  --generate-notes \
-  build/PanBar-$VERSION.dmg \
-  build/PanBar-$VERSION.zip
+# 6) 将公证后的应用重新打包
+make zip VERSION=$VERSION
 ```
+
+如需手动发布，可将 build 下的 DMG 和 ZIP 上传到对应版本的 GitHub Release。已启用以下 tag 工作流时，让工作流创建 Release 即可。
 
 ## 2. 自动发布(推荐)
 
@@ -121,12 +91,6 @@ GitHub Actions `.github/workflows/release.yml` 会自动:
 3. 公证 + staple
 4. 打 DMG + ZIP
 5. 创建 GitHub Release 并上传产物
-6. 往根目录 `appcast.xml` 追加一条 `<item>` 并 push 回 main
-
-Sparkle 客户端拉 `https://raw.githubusercontent.com/TNT-Likely/PanBar/main/appcast.xml`
-读到最新 item 后就能弹更新对话框,**全自动**。
-
----
 
 ## 3. 用户安装路径
 
@@ -145,15 +109,3 @@ Developer ID 证书没装上,或 `DEV_ID` 串写错。用 `security find-identit
 ### 公证一直 In Progress
 
 `xcrun notarytool log <submission-id> --keychain-profile panbar-notary` 查看具体错误,常见是 entitlements 不匹配或漏签了内嵌的 framework。
-
-### Sparkle 提示 "Code-signing failed"
-
-EdDSA 公钥(Info.plist 中 `SUPublicEDKey`)和签发用的私钥不匹配。检查 Keychain 中 "Sparkle Account" 是否对应。
-
-### App Store 上架版本要做什么不同?
-
-- 移除 Sparkle 依赖(走 App Store 自更新)
-- `SUFeedURL` / `SUPublicEDKey` 删掉
-- 走 `xcodebuild ... archive` 后用 `xcrun altool` 或 Xcode UI 上传
-
-详细的 App Store 上架步骤见 `docs/APPSTORE.md`。

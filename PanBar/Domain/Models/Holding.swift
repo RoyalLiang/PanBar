@@ -2,6 +2,7 @@ import Foundation
 
 struct Holding: Equatable, Codable, Sendable, Identifiable {
     let id: UUID
+    var portfolioID: UUID? = nil
     var symbol: SymbolID
     var name: String
     var quantity: Decimal
@@ -14,6 +15,7 @@ struct Holding: Equatable, Codable, Sendable, Identifiable {
 
     init(
         id: UUID = UUID(),
+        portfolioID: UUID? = nil,
         symbol: SymbolID,
         name: String,
         quantity: Decimal,
@@ -25,6 +27,7 @@ struct Holding: Equatable, Codable, Sendable, Identifiable {
         createdAt: Date = Date()
     ) {
         self.id = id
+        self.portfolioID = portfolioID
         self.symbol = symbol
         self.name = name
         self.quantity = quantity

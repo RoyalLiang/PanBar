@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-private struct WatchRecord: Codable, FetchableRecord, PersistableRecord {
+struct WatchRecord: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "watchItem"
 
     var id: String
@@ -50,6 +50,13 @@ struct WatchlistRepository {
     func upsert(_ item: WatchItem) throws {
         try dbPool.write { db in
             try WatchRecord.from(item).save(db)
+        }
+    }
+
+    func setInTicker(_ value: Bool, id: UUID) throws {
+        try dbPool.write { db in
+            try db.execute(sql: "UPDATE watchItem SET inTicker = ? WHERE id = ?", arguments: [value, id.uuidString])
+            guard db.changesCount == 1 else { throw StoreError.changed }
         }
     }
 

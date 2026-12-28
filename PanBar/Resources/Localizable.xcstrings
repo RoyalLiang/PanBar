@@ -1,6 +1,432 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "provider.tencent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tencent" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "腾讯财经" } }
+      }
+    },
+    "provider.eastmoney" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Eastmoney" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "东方财富" } }
+      }
+    },
+    "provider.healthHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Each row shows valid quotes, requested symbols and elapsed time for the latest attempt. Only missing stocks go to the next feed. Indices use Eastmoney and Tencent independently." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数字为该市场最近一次请求中返回的有效报价数、请求数和耗时。个股按顺序补查缺项。大盘指数单独使用东方财富和腾讯财经。" } }
+      }
+    },
+    "provider.result" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld/%ld · %ld ms" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%ld/%ld · %ld 毫秒" } }
+      }
+    },
+    "provider.cooldown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Retry paused" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂缓重试" } }
+      }
+    },
+    "data.estimated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cached, delayed or undated" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缓存、延迟或时间未知" } }
+      }
+    },
+    "alert.cond.returnAbove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized return ≥" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓收益率 ≥" } }
+      }
+    },
+    "alert.cond.returnBelow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized return ≤" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓收益率 ≤" } }
+      }
+    },
+    "alert.cond.pnlAbove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized P&L ≥" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓盈亏 ≥" } }
+      }
+    },
+    "alert.cond.pnlBelow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized P&L ≤" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓盈亏 ≤" } }
+      }
+    },
+    "alert.cond.weightAbove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio weight ≥" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仓位占比 ≥" } }
+      }
+    },
+    "alert.body.returnAbove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized return %@ ≥ %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓收益率 %@ ≥ %@" } }
+      }
+    },
+    "alert.body.returnBelow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized return %@ ≤ %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓收益率 %@ ≤ %@" } }
+      }
+    },
+    "alert.body.pnlAbove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized P&L %@ ≥ %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓盈亏 %@ ≥ %@" } }
+      }
+    },
+    "alert.body.pnlBelow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized P&L %@ ≤ %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓盈亏 %@ ≤ %@" } }
+      }
+    },
+    "alert.body.weightAbove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio weight %@ ≥ %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仓位占比 %@ ≥ %@" } }
+      }
+    },
+    "alerts.thresholdAmount" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized P&L threshold in the stock’s currency" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓盈亏阈值（原币）" } }
+      }
+    },
+    "alerts.positionHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "These rules combine all lots of this symbol in the current view. They pause when the position is absent. Weight requires a complete valuation without estimates." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按当前视图合并同一标的的全部持仓。未持有时跳过该规则。仓位占比需要完整且无估算的市值。" } }
+      }
+    },
+    "alerts.crossing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Notify only when the condition becomes true" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅在条件从不满足变为满足时提醒" } }
+      }
+    },
+    "alerts.history" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "History" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "触发记录" } }
+      }
+    },
+    "alerts.noHistory" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No alerts have fired yet" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "还没有触发记录" } }
+      }
+    },
+    "backup.merge" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Merge" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "合并" } }
+      }
+    },
+    "backup.version" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unsupported backup format version %ld." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不支持版本为 %ld 的备份。" } }
+      }
+    },
+    "csv.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Append %ld records?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "追加导入 %ld 条记录？" } }
+      }
+    },
+    "csv.invalidRow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid CSV record %ld. Check the header, symbol, quantity and currency." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CSV 第 %ld 条记录格式或内容有误，请检查表头、代码、数量和币种。" } }
+      }
+    },
+    "data.cached" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cached" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缓存" } }
+      }
+    },
+    "data.fx" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Missing FX rates" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺少汇率" } }
+      }
+    },
+    "data.fxStale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stale exchange rates · estimated values" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "汇率已过期，金额为估算值" } }
+      }
+    },
+    "data.incomplete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Incomplete" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据不全" } }
+      }
+    },
+    "data.partial" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld estimated · %ld missing" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "估算 %ld 项 · 缺失 %ld 项" } }
+      }
+    },
+    "data.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无数据" } }
+      }
+    },
+    "dataSource.keyError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Keychain is unavailable. Your key has not changed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法访问系统钥匙串，密钥未更改。" } }
+      }
+    },
+    "indices.pin" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show or remove this index in the menu bar" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在菜单栏显示或移除此指数" } }
+      }
+    },
+    "indices.retry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld/%ld updated · Retry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已更新 %ld/%ld · 点击重试" } }
+      }
+    },
+    "portfolio.account" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合" } }
+      }
+    },
+    "portfolio.accounts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolios" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "投资组合" } }
+      }
+    },
+    "portfolio.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New portfolio" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新建组合" } }
+      }
+    },
+    "portfolio.all" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Combined" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "合并视图" } }
+      }
+    },
+    "portfolio.days" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld days" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%ld 天" } }
+      }
+    },
+    "portfolio.default" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Default" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "默认组合" } }
+      }
+    },
+    "portfolio.excluded" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Excluded" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未合并" } }
+      }
+    },
+    "portfolio.include" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Include in combined view" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计入合并视图" } }
+      }
+    },
+    "portfolio.period" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Period" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "时间范围" } }
+      }
+    },
+    "portfolio.trend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Holdings value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓市值走势" } }
+      }
+    },
+    "portfolio.trendHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Each day shows the last complete valuation for this view using fresh data. Trades affect the chart. Cash is excluded." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按本地日期记录当前视图每天最后一次完整、无缓存的市值。买卖会影响曲线，金额不含现金。" } }
+      }
+    },
+    "privacy.hidden" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Privacy mode is hiding your data" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "隐私模式已隐藏数据" } }
+      }
+    },
+    "store.changed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This record changed or the transaction was already posted. Refresh and try again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "记录已变更或交易已入账，请刷新后重试。" } }
+      }
+    },
+    "store.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unable to save. Check local storage." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法保存更改，请检查本地存储。" } }
+      }
+    },
+    "store.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid data. Check the symbol, numbers, currency and portfolio." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据无效，请检查代码、数值、币种和组合。" } }
+      }
+    },
+    "trade.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Record transaction" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "记录交易" } }
+      }
+    },
+    "trade.buy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Buy" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买入" } }
+      }
+    },
+    "trade.sell" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sell" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖出" } }
+      }
+    },
+    "trade.dividend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cash dividend" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "现金分红" } }
+      }
+    },
+    "trade.split" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stock split" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拆股或合股" } }
+      }
+    },
+    "trade.fee" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fee" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手续费" } }
+      }
+    },
+    "trade.gross" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Gross dividend" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分红总额（税费前）" } }
+      }
+    },
+    "trade.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Existing holdings serve as opening balances. Records use weighted average cost in posting order. Realized P&L includes net dividends in the original currency. Manual edits do not create trades." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "以现有持仓为期初余额，按录入顺序计算加权平均成本。卖出盈亏和净分红按原币统计，手动编辑持仓不产生交易。" } }
+      }
+    },
+    "trade.insufficient" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insufficient shares for this sale." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖出数量超过可用持仓。" } }
+      }
+    },
+    "trade.kind" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Transaction type" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易类型" } }
+      }
+    },
+    "trade.ledger" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Transactions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易记录" } }
+      }
+    },
+    "trade.new" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New position" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新建持仓" } }
+      }
+    },
+    "trade.price" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Price per share" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交单价" } }
+      }
+    },
+    "trade.ratio" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New shares per old share (2 for a 2-for-1 split)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每股换得股数（如 1 拆 2 填 2）" } }
+      }
+    },
+    "trade.realized" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Realized P&L" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已实现盈亏" } }
+      }
+    },
+    "trade.select" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select a holding" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请选择持仓" } }
+      }
+    },
+    "ticker.presets" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apply a preset" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "应用显示预设" } }
+      }
+    },
+    "ticker.focus" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Focus · Today’s P&L" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "专注 · 今日盈亏" } }
+      }
+    },
+    "ticker.overview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio overview · Fixed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合概览 · 固定" } }
+      }
+    },
+    "ticker.markets" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mainland indices · Carousel" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "沪深大盘 · 轮播" } }
+      }
+    },
+    "ticker.presetsHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Presets change the display mode, summaries and selected indices. The mainland carousel keeps rotating after hours." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预设会更改显示模式、汇总项和已选指数。沪深大盘会在休市时继续轮播。" } }
+      }
+    },
+    "ticker.openMarketsFirst" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show open markets first" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "优先显示正在交易的市场" } }
+      }
+    },
     "market.a" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -88,8 +514,8 @@
     },
     "summary.allTime" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "All-Time" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "累计" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unrealized P&L" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓盈亏" } }
       }
     },
     "summary.positions" : {
@@ -208,8 +634,8 @@
     },
     "displayMode.compact.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Three abbreviated numbers (today / total P&L / assets) with K/M suffix. No animation." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "三个简写数字(今日 / 累计 / 总市值),K/M 后缀,不动。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Keep selected indices and abbreviated totals visible." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "固定显示已选指数和汇总数据，金额使用简写。" } }
       }
     },
     "displayMode.minimal.hint" : {
@@ -233,7 +659,7 @@
     "compact.label.allTime" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "P&L" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "累" } }
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持" } }
       }
     },
     "compact.label.total" : {
@@ -604,14 +1030,14 @@
     },
     "ticker.showAllTimePnL" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show all-time P&L" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示累计盈亏" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show unrealized P&L" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示持仓盈亏" } }
       }
     },
     "ticker.summaryHint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Applies to all display modes (scroll / carousel / fixed). Fixed mode shows only these, no individual quotes." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对全部展现形式生效(滚动 / 轮播 / 固定)。固定模式只显示这几项,不展示个股。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Summaries use the current portfolio. ≈ indicates cached or delayed prices or stale FX rates. A dash means data is missing." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "汇总按当前组合计算。≈ 表示缓存、延迟行情或过期汇率，数据缺失时显示 —。" } }
       }
     },
     "ticker.itemsHint.title" : {
@@ -766,8 +1192,8 @@
     },
     "settings.maxItems" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Max items in ticker: %d" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "滚动条最多展示数: %d" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stock limit of %ld" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最多显示 %ld 只个股" } }
       }
     },
     "speed.slow" : {
@@ -976,8 +1402,8 @@
     },
     "settings.hideOnScreenShare.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "macOS has no public API to detect ongoing screen recording. We scan for known sharing indicator windows (Zoom toolbar, Teams floating bar, etc.) — best effort, may miss some. For reliable hide use ⌘⌃M." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "macOS 没有公开 API 让 app 检测「正在录屏」。这里通过扫描 Zoom / Teams 等共享时才会出现的浮动窗口来识别,best-effort 可能漏报。需要 100% 可靠时用 ⌘⌃M 手动切换。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide details in the menu bar, popover and new notifications during detected sharing. Window detection can miss sessions. Use the privacy shortcut to hide manually." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检测到共享时隐藏菜单栏、弹窗和新通知中的详情。此功能通过会议窗口识别共享，可能漏报。可使用隐私快捷键手动隐藏。" } }
       }
     },
     "menu.privacy.hideNow" : {
@@ -1036,8 +1462,8 @@
     },
     "settings.backup.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exports everything (holdings / watchlist / alerts / settings / hotkeys / data sources / Finnhub key) to a single JSON file. Importing REPLACES all current data after confirmation." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出包含所有持仓 / 自选 / 预警 / 设置(语言 / 主题 / 配色 / 快捷键 / 数据源优先级 / Finnhub Key 等)为一个 JSON 文件。导入会先二次确认,然后整体覆盖当前数据。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The JSON file includes portfolios, holdings, watchlists, trades, valuation history, alerts and settings. It excludes the Finnhub key. Keep this plain-text file private. The latest pre-import snapshot is saved as before-import.json beside the database." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "JSON 包含组合、持仓、自选、交易、历史市值、预警及设置，不含 Finnhub 密钥。请妥善保管明文文件。在导入前，应用会在数据库目录保存 before-import.json，仅保留最近一次快照。" } }
       }
     },
     "backup.exportAll" : {
@@ -1066,14 +1492,14 @@
     },
     "backup.confirmReplace.title" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace current data?" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "替换当前所有数据?" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "How would you like to restore this backup?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "如何导入这份备份？" } }
       }
     },
     "backup.confirmReplace.body" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "The backup contains %d holdings, %d watchlist items, %d alerts and %d settings. All current data will be wiped and replaced." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "备份文件包含 %d 条持仓、%d 条自选、%d 条预警、%d 项设置。当前数据将被完全清空并替换。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This file contains %ld holdings, %ld watchlist items, %ld alerts and %ld settings. Merge keeps local settings and records with matching IDs. Replace overwrites local data. PanBar saves a snapshot first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件包含 %ld 条持仓、%ld 条自选、%ld 条预警和 %ld 项设置。合并会保留本机设置与相同 ID 的本机记录。替换会覆盖本机数据。导入前会自动保存一份快照。" } }
       }
     },
     "backup.confirmReplace.yes" : {
@@ -1090,8 +1516,8 @@
     },
     "backup.imported.body" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restored %d holdings, %d watchlist items, %d alerts, %d settings." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已恢复 %d 条持仓、%d 条自选、%d 条预警、%d 项设置。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Your library now has %ld holdings, %ld watchlist items, %ld alerts and %ld settings." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导入后共有 %ld 条持仓、%ld 条自选、%ld 条预警和 %ld 项设置。" } }
       }
     },
     "backup.error.title" : {
@@ -1126,14 +1552,14 @@
     },
     "ticker.indicesSection" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Indices in Ticker" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "滚动条 · 大盘指数" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Menu bar indices" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "菜单栏指数" } }
       }
     },
     "ticker.indicesHint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pick which indices appear in the menu bar scroller. Refreshed every 15s." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "勾选哪些大盘指数显示在菜单栏滚动条。15 秒刷新一次。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pinned indices work in all modes and do not count toward the stock limit. They refresh about every 15 seconds during market hours. For multiple indices in limited space, use the carousel." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "滚动、轮播和固定模式均可显示指数，指数不占用个股名额。开市时约每 15 秒刷新。固定模式空间有限，多选时建议使用轮播。" } }
       }
     },
     "ticker.holdingsSection" : {
@@ -1300,8 +1726,8 @@
     },
     "alerts.advanced.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily cap resets at midnight (CN time). Trading-hours-only checks if any of A/HK/US market is open." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每日次数上限按北京时间凌晨重置。仅交易时段=任一 A/港/美 市场开盘即可。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily limits and hours follow the symbol’s market. A crossing needs an earlier valid quote that did not meet the rule." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每日上限和交易时段按标的所在市场计算。穿越提醒需要先观察到一次不满足条件的有效行情。" } }
       }
     },
     "alerts.dailyCap" : {
@@ -1564,8 +1990,8 @@
     },
     "dataSource.finnhub.help" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Free tier: 60 req/min for US stocks. Get an API key at finnhub.io." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "免费档 60 次/分钟,仅美股。前往 finnhub.io 注册获取 Key。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The free tier allows up to 60 US quote requests per minute. The key is stored in Keychain. Save an empty field to remove it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "美股免费档每分钟最多 60 次请求。密钥保存在本机钥匙串，留空保存可删除。" } }
       }
     },
     "dataSource.finnhub.keyPlaceholder" : {

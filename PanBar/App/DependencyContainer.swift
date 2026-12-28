@@ -18,6 +18,7 @@ final class DependencyContainer {
     let indexService: IndexService
     let symbolSearch: SymbolSearch
     let fx: FXService
+    let portfolios: PortfolioRepository
     let portfolioService: PortfolioService
     let clock: MarketClock
     let alertEngine: AlertEngine
@@ -46,19 +47,14 @@ final class DependencyContainer {
             port: settingsRepo.proxyPort
         )
 
-        let tencent = TencentProvider()
-        let eastMoney = EastMoneyProvider()
-        let yahoo = YahooProvider()
         let finnhub = FinnhubProvider()
         self.finnhub = finnhub
         self.dataSourcePrefs = DataSourcePreferences(repo: settingsRepo)
         finnhub.setApiKey(dataSourcePrefs.finnhubKey)
-        let registry: [ProviderID: QuoteProvider] = [
-            .tencent: tencent,
-            .eastmoney: eastMoney,
-            .yahoo: yahoo,
-            .finnhub: finnhub
-        ]
+        let feeds: [QuoteProvider] = [TencentProvider(), EastMoneyProvider(), YahooProvider(), finnhub]
+        let registry = Dictionary(uniqueKeysWithValues: feeds.compactMap { feed in
+            ProviderID(rawValue: feed.id).map { ($0, feed) }
+        })
         let orchestrator = ProviderOrchestrator(
             providers: registry,
             preferences: dataSourcePrefs.preferences
@@ -73,10 +69,9 @@ final class DependencyContainer {
         self.fx = fx
 
         self.clock = MarketClock(settingsRepo: settingsRepo)
+        self.portfolios = PortfolioRepository(dbPool: database.dbPool)
         self.portfolioService = PortfolioService(
-            holdingsRepo: holdingsRepo,
-            watchlistRepo: watchlistRepo,
-            settingsRepo: settingsRepo,
+            store: portfolios,
             provider: orchestrator,
             fx: fx
         )
@@ -87,13 +82,30 @@ final class DependencyContainer {
             clock: clock,
             quoteCacheRepo: quoteCacheRepo,
             fxCacheRepo: fxCacheRepo,
-            holdingsRepo: holdingsRepo,
-            settingsRepo: settingsRepo,
+            portfolios: portfolios,
             alertEngine: alertEngine
         )
         self.networkMonitor = NetworkMonitor()
         self.tickerPrefs = TickerPreferences(repo: settingsRepo)
         self.appearancePrefs = AppearancePreferences(repo: settingsRepo)
+    }
+
+    func reloadAfterRestore() {
+        tickerPrefs.reload()
+        let appearance = AppearancePreferences(repo: settingsRepo)
+        appearancePrefs.density = appearance.density
+        appearancePrefs.theme = appearance.theme
+        NetworkConfig.apply(mode: settingsRepo.proxyMode, host: settingsRepo.proxyHost, port: settingsRepo.proxyPort)
+        let language = settingsRepo.string(SettingsRepository.Keys.language) ?? "auto"
+        UserDefaults.standard.set(language, forKey: "panbar." + SettingsRepository.Keys.language)
+        let sources = DataSourcePreferences(repo: settingsRepo)
+        dataSourcePrefs.updatePreferences(sources.preferences)
+        refresher.tickerInterval = TimeInterval(settingsRepo.quoteRefreshInterval)
+        refresher.pauseWhenClosed = settingsRepo.pauseRefreshWhenClosed
+        Task { await fx.setAutoRefreshInterval(settingsRepo.fxRefreshInterval) }
+        NotificationCenter.default.post(name: .privacyPreferenceChanged, object: nil)
+        alertEngine.reset()
+        refresher.resetAfterRestore()
     }
 
     static func bootstrap() throws -> DependencyContainer {
@@ -119,6 +131,9 @@ final class DependencyContainer {
         // 需要它有数据)
         await fx.seedFromDisk()
 
+        await fx.setOnUpdate { [weak refresher] in
+            Task { @MainActor in refresher?.revalue() }
+        }
         refresher.start()
 
         // 后台拉新值

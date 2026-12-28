@@ -4,7 +4,7 @@ import Foundation
 ///
 /// 默认规则:
 ///   - A 股:09:30-11:30 + 13:00-15:00(Asia/Shanghai),周六/日休市
-///   - 港股:09:30-12:00 + 13:00-16:00(Asia/Shanghai),周六/日休市
+///   - 港股:09:30-12:00 + 13:00-16:00(Asia/Hong_Kong),周六/日休市
 ///   - 美股:09:30-16:00(America/New_York),周六/日休市
 ///
 /// 节假日:无法做到 100% 准确(没有可靠免费 API),依赖用户手动 override
@@ -21,10 +21,14 @@ enum MarketOverride: String, Equatable, Sendable {
     case forceClosed = "closed"
 }
 
-final class MarketClock: @unchecked Sendable {
-    private let settingsRepo: SettingsRepository?
+protocol MarketOverrides: Sendable {
+    func overrideValue(_ market: Market) -> String?
+}
 
-    init(settingsRepo: SettingsRepository? = nil) {
+final class MarketClock: Sendable {
+    private let settingsRepo: MarketOverrides?
+
+    init(settingsRepo: MarketOverrides? = nil) {
         self.settingsRepo = settingsRepo
     }
 
@@ -87,7 +91,7 @@ final class MarketClock: @unchecked Sendable {
     /// 隔天会因为日期对不上自动失效。
     func overrideToday(for market: Market, at date: Date = Date()) -> MarketOverride? {
         guard let repo = settingsRepo,
-              let raw = repo.string(SettingsRepository.Keys.marketOverride(market)) else { return nil }
+              let raw = repo.overrideValue(market) else { return nil }
         // 格式 "YYYY-MM-DD:open" / "YYYY-MM-DD:closed"
         let parts = raw.split(separator: ":")
         guard parts.count == 2 else { return nil }
@@ -97,11 +101,9 @@ final class MarketClock: @unchecked Sendable {
     }
 
     static func dateString(_ date: Date, tz: TimeZone) -> String {
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.timeZone = tz
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f.string(from: date)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = tz
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 }

@@ -168,7 +168,7 @@ private struct FXPaneContent: View {
             await MainActor.run {
                 isRefreshing = false
                 refreshMessage = ok ? .success(rows.count) : .failed
-                if ok { container.refresher.refreshNow() }
+                // The FX update callback revalues existing quotes.
             }
             // 3 秒后自动隐藏提示
             try? await Task.sleep(nanoseconds: 3_000_000_000)

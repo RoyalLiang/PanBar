@@ -60,23 +60,17 @@ struct QuoteCacheRepository {
         }) else { return [:] }
         var out: [SymbolID: Quote] = [:]
         for r in records {
-            guard let q = r.toQuote() else { continue }
+            guard let q = r.toQuote(), q.isValid else { continue }
+            if let old = out[q.symbol], old.timestamp >= q.timestamp { continue }
             out[q.symbol] = q
         }
         return out
     }
 
-    /// 批量写入。任何一条失败不抛错,只 log。
-    func upsertMany(_ quotes: [SymbolID: Quote]) {
+    func upsertMany(_ quotes: [SymbolID: Quote]) async throws {
         guard !quotes.isEmpty else { return }
-        do {
-            try dbPool.write { db in
-                for (_, q) in quotes {
-                    try QuoteCacheRecord.from(q).save(db)
-                }
-            }
-        } catch {
-            Log.db.warning("quoteCache upsert failed: \(String(describing: error), privacy: .public)")
+        try await dbPool.write { db in
+            for q in quotes.values where q.isValid { try QuoteCacheRecord.from(q).save(db) }
         }
     }
 }

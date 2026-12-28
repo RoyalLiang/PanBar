@@ -2,20 +2,6 @@ import Foundation
 import AppKit
 import UniformTypeIdentifiers
 
-/// 备份文件载荷:包含所有持仓 / 自选 / 预警 / 设置。
-struct BackupBundle: Codable {
-    let schemaVersion: Int
-    let exportedAt: Date
-    let appVersion: String
-    let holdings: [Holding]
-    let watchlist: [WatchItem]
-    let alerts: [Alert]
-    /// 全量 appSetting 表(包含语言、主题、配色、Provider Key、Hotkey 等所有 key-value)。
-    let settings: [String: String]
-
-    static let currentSchemaVersion: Int = 1
-}
-
 struct ImportSummary {
     let holdingsCount: Int
     let watchlistCount: Int
@@ -34,59 +20,24 @@ final class BackupService {
     // MARK: 导出
 
     func makeBundle() throws -> BackupBundle {
-        let holdings = (try? container.holdingsRepo.all()) ?? []
-        let watchlist = (try? container.watchlistRepo.all()) ?? []
-        let alerts = (try? container.alertsRepo.all()) ?? []
-        let settings = (try? container.settingsRepo.allEntries()) ?? [:]
-        let version = AppVersion.short
-        return BackupBundle(
-            schemaVersion: BackupBundle.currentSchemaVersion,
-            exportedAt: Date(),
-            appVersion: version,
-            holdings: holdings,
-            watchlist: watchlist,
-            alerts: alerts,
-            settings: settings
-        )
+        try BackupStore(dbPool: container.database.dbPool).export(version: AppVersion.short)
     }
 
-    func encode(_ bundle: BackupBundle) throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(bundle)
-    }
-
-    // MARK: 导入
-
-    func decode(_ data: Data) throws -> BackupBundle {
-        let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(BackupBundle.self, from: data)
-    }
-
-    /// 全量替换式导入。会清空当前 holdings / watchlist / alerts / settings 再写入。
-    /// 调用方需先用 UI 弹窗确认。
-    @discardableResult
-    func applyReplace(_ bundle: BackupBundle) throws -> ImportSummary {
-        guard bundle.schemaVersion <= BackupBundle.currentSchemaVersion else {
-            throw BackupError.unsupportedSchema(bundle.schemaVersion)
-        }
-
-        try container.holdingsRepo.deleteAll()
-        try container.watchlistRepo.deleteAll()
-        try container.alertsRepo.deleteAll()
-        try container.settingsRepo.replaceAll(bundle.settings)
-
-        for h in bundle.holdings { try container.holdingsRepo.upsert(h) }
-        for w in bundle.watchlist { try container.watchlistRepo.upsert(w) }
-        for a in bundle.alerts { try container.alertsRepo.upsert(a) }
-
+    func restore(_ bundle: BackupBundle, merge: Bool) throws -> ImportSummary {
+        try bundle.validate()
+        let store = BackupStore(dbPool: container.database.dbPool)
+        let before = try store.export(version: AppVersion.short)
+        let url = URL(fileURLWithPath: try Database.defaultPath())
+            .deletingLastPathComponent().appendingPathComponent("before-import.json")
+        try BackupCodec.encode(before).write(to: url, options: .atomic)
+        try store.restore(bundle, merge: merge)
+        container.reloadAfterRestore()
+        let counts = try store.export(version: AppVersion.short)
         return ImportSummary(
-            holdingsCount: bundle.holdings.count,
-            watchlistCount: bundle.watchlist.count,
-            alertsCount: bundle.alerts.count,
-            settingsCount: bundle.settings.count
+            holdingsCount: counts.holdings.count,
+            watchlistCount: counts.watchlist.count,
+            alertsCount: counts.alerts.count,
+            settingsCount: counts.settings.count
         )
     }
 
@@ -106,8 +57,8 @@ final class BackupService {
         if panel.runModal() == .OK, let url = panel.url {
             do {
                 let bundle = try makeBundle()
-                let data = try encode(bundle)
-                try data.write(to: url)
+                let data = try BackupCodec.encode(bundle)
+                try data.write(to: url, options: .atomic)
                 showExportDoneAlert(bundle: bundle, fileURL: url)
             } catch {
                 showError(error)
@@ -144,7 +95,8 @@ final class BackupService {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let data = try Data(contentsOf: url)
-            let bundle = try decode(data)
+            let bundle = try BackupCodec.decode(data)
+            try bundle.validate()
             // 二次确认
             let confirm = NSAlert()
             confirm.messageText = L("backup.confirmReplace.title", comment: "")
@@ -154,9 +106,12 @@ final class BackupService {
             )
             confirm.alertStyle = .warning
             confirm.addButton(withTitle: L("backup.confirmReplace.yes", comment: ""))
-            confirm.addButton(withTitle: L("action.cancel", comment: ""))
-            guard confirm.runModal() == .alertFirstButtonReturn else { return }
-            let summary = try applyReplace(bundle)
+            confirm.addButton(withTitle: L("backup.merge"))
+            confirm.addButton(withTitle: L("action.cancel", comment: "")).keyEquivalent = "\u{1b}"
+            confirm.buttons.first?.keyEquivalent = ""
+            let response = confirm.runModal()
+            guard response == .alertFirstButtonReturn || response == .alertSecondButtonReturn else { return }
+            let summary = try restore(bundle, merge: response == .alertSecondButtonReturn)
             onSuccess(summary)
         } catch {
             showError(error)
@@ -166,20 +121,9 @@ final class BackupService {
     private func showError(_ error: Error) {
         let alert = NSAlert()
         alert.messageText = L("backup.error.title", comment: "")
-        alert.informativeText = "\(error)"
+        alert.informativeText = error.localizedDescription
         alert.alertStyle = .critical
         alert.addButton(withTitle: L("action.ok", comment: ""))
         alert.runModal()
-    }
-}
-
-enum BackupError: Error, LocalizedError {
-    case unsupportedSchema(Int)
-
-    var errorDescription: String? {
-        switch self {
-        case .unsupportedSchema(let v):
-            return "Unsupported backup schema version: \(v)"
-        }
     }
 }

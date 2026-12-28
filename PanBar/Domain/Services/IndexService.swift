@@ -1,70 +1,85 @@
 import Foundation
 
-/// 批量拉取大盘指数报价(走 EM `ulist.np/get`,因为指数 secid 在 EM 上是公开的)。
-actor IndexService {
-    private let http: HTTPClient
+protocol IndexProviding: Sendable {
+    func fetch(_ indices: [IndexDescriptor]) async throws -> [IndexQuote]
+}
 
-    init(http: HTTPClient = HTTPClient(defaultHeaders: ["Referer": "https://quote.eastmoney.com/"])) {
-        self.http = http
+/// Independent of holdings, the stock search filter and the market clock.
+/// A bad row, a partial response or a failed provider must not erase the rest.
+actor IndexService {
+    private let providers: [IndexProviding]
+
+    init(providers: [IndexProviding] = [EastMoneyIndices(), TencentIndices()]) {
+        self.providers = providers
     }
 
     func fetchAll(_ indices: [IndexDescriptor] = IndexCatalog.all) async throws -> [IndexQuote] {
-        guard !indices.isEmpty else { return [] }
-        let secids = indices.map { $0.emSecid }.joined(separator: ",")
-        var comps = URLComponents(string: "https://push2.eastmoney.com/api/qt/ulist.np/get")!
-        comps.queryItems = [
-            URLQueryItem(name: "fltt", value: "2"),
-            URLQueryItem(name: "invt", value: "2"),
-            URLQueryItem(name: "fields", value: "f2,f3,f4,f12,f13,f14,f18"),
-            URLQueryItem(name: "secids", value: secids),
-            URLQueryItem(name: "_", value: "\(Int(Date().timeIntervalSince1970 * 1000))")
-        ]
-        guard let url = comps.url else { return [] }
-        Log.quote.info("index fetch: \(url.absoluteString, privacy: .public)")
-        let data = try await http.fetchData(url: url)
-        let parsed = try parse(data, indices: indices)
-        Log.quote.info("index parsed: \(parsed.count) items")
-        return parsed
+        var pending = indices
+        var found: [String: IndexQuote] = [:]
+        for provider in providers where !pending.isEmpty {
+            try Task.checkCancellation()
+            let batch = (try? await provider.fetch(pending)) ?? []
+            for row in batch where row.price > 0 && row.prevClose > 0 && found[row.id] == nil {
+                found[row.id] = row
+            }
+            pending.removeAll { found[$0.id] != nil }
+        }
+        try Task.checkCancellation()
+        if found.isEmpty && !indices.isEmpty { throw ProviderError.empty }
+        return indices.compactMap { found[$0.id] }
+    }
+}
+
+struct EastMoneyIndices: IndexProviding {
+    var http = HTTPClient(defaultHeaders: ["Referer": "https://quote.eastmoney.com/"])
+
+    func fetch(_ indices: [IndexDescriptor]) async throws -> [IndexQuote] {
+        let url = try EastMoneyRow.request(secids: indices.map(\.emSecid))
+        let data = try await http.fetchData(url: url, timeout: 5)
+        return try parse(data, indices: indices)
     }
 
-    private func parse(_ data: Data, indices: [IndexDescriptor]) throws -> [IndexQuote] {
-        struct Resp: Decodable {
-            let data: Block?
-            struct Block: Decodable { let diff: [Item]? }
-            struct Item: Decodable {
-                let f2: Double?
-                let f3: Double?
-                let f4: Double?
-                let f12: String?
-                let f13: Int?
-                let f14: String?
-                let f18: Double?
-            }
+    func parse(_ data: Data, indices: [IndexDescriptor] = IndexCatalog.all) throws -> [IndexQuote] {
+        let lookup = Dictionary(indices.map { ($0.emSecid, $0) }, uniquingKeysWith: { first, _ in first })
+        return try EastMoneyRow.decode(data).compactMap { row in
+            guard let key = row.secid, let desc = lookup[key], let prices = row.prices else { return nil }
+            let change = prices.current - prices.previous
+            let ratio = row.number("f3").map { $0 / 100 } ?? (change / prices.previous)
+            return IndexQuote(descriptor: desc, price: prices.current, prevClose: prices.previous,
+                              change: change, changePct: NSDecimalNumber(decimal: ratio).doubleValue, source: .eastmoney)
         }
-        let resp = try JSONDecoder().decode(Resp.self, from: data)
-        guard let items = resp.data?.diff else { return [] }
+    }
+}
 
-        let lookup = Dictionary(uniqueKeysWithValues: indices.map { ($0.emSecid, $0) })
-        var out: [IndexQuote] = []
-        for item in items {
-            guard let code = item.f12, let marketID = item.f13 else { continue }
-            let secid = "\(marketID).\(code)"
-            guard let desc = lookup[secid] else { continue }
-            let price = Decimal(item.f2 ?? 0)
-            let prevClose = Decimal(item.f18 ?? 0)
-            let change = Decimal(item.f4 ?? 0)
-            let pct = (item.f3 ?? 0) / 100.0   // EM 返回的是百分数 (e.g. 0.62 = 0.62%)
-            out.append(IndexQuote(
-                descriptor: desc,
-                price: price,
-                prevClose: prevClose,
-                change: change,
-                changePct: pct
-            ))
+struct TencentIndices: IndexProviding {
+    var http = HTTPClient(defaultHeaders: ["Referer": "https://gu.qq.com/"])
+
+    func fetch(_ indices: [IndexDescriptor]) async throws -> [IndexQuote] {
+        let codes = indices.compactMap(\.tencentCode)
+        guard !codes.isEmpty, let url = URL(string: "https://qt.gtimg.cn/?q=" + codes.joined(separator: ",")) else { return [] }
+        let data = try await http.fetchData(url: url, timeout: 5)
+        // Index names come from the catalog. Only ASCII fields are required.
+        return parse(String(decoding: data, as: UTF8.self), indices: indices)
+    }
+
+    func parse(_ text: String, indices: [IndexDescriptor] = IndexCatalog.all) -> [IndexQuote] {
+        text.split(whereSeparator: { $0 == ";" || $0.isNewline }).compactMap { line in
+            let pair = line.split(separator: "=", maxSplits: 1)
+            guard pair.count == 2 else { return nil }
+            let key = pair[0].trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            guard let desc = indices.first(where: { index in
+                guard let code = index.tencentCode?.uppercased() else { return false }
+                let expected = "V_" + code
+                return key == expected || (index.market == .us && key == expected.replacingOccurrences(of: ".", with: ""))
+            }) else { return nil }
+            let fields = pair[1].trimmingCharacters(in: CharacterSet(charactersIn: " \""))
+                .split(separator: "~", omittingEmptySubsequences: false)
+            guard fields.count >= 5,
+                  let price = MarketNumber.parse(String(fields[3])), price > 0,
+                  let prev = MarketNumber.parse(String(fields[4])), prev > 0 else { return nil }
+            let change = price - prev
+            return IndexQuote(descriptor: desc, price: price, prevClose: prev, change: change,
+                              changePct: NSDecimalNumber(decimal: change / prev).doubleValue, source: .tencent)
         }
-        // 按 IndexCatalog 顺序排序
-        let order = Dictionary(uniqueKeysWithValues: indices.enumerated().map { ($0.element.id, $0.offset) })
-        out.sort { (order[$0.descriptor.id] ?? 0) < (order[$1.descriptor.id] ?? 0) }
-        return out
     }
 }

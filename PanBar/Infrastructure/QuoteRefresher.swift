@@ -31,8 +31,7 @@ final class QuoteRefresher: ObservableObject {
     @Published private(set) var lastUpdated: Date?
     /// true 表示一次网络刷新正在进行中,UI 可以显示 spinner。
     @Published private(set) var isRefreshing: Bool = false
-    /// snapshot/quotes 当前值的来源是否是磁盘缓存(尚未拿到任何成功的网络响应)。
-    /// UI 据此显示「显示的是上次的数据,正在更新...」提示。
+    /// 本轮是否全部沿用上一轮或磁盘上的行情。
     @Published private(set) var snapshotIsFromCache: Bool = false
 
     private let service: PortfolioService
@@ -40,15 +39,26 @@ final class QuoteRefresher: ObservableObject {
     private let clock: MarketClock
     private let quoteCacheRepo: QuoteCacheRepository?
     private let fxCacheRepo: FXCacheRepository?
-    private let holdingsRepo: HoldingsRepository?
-    private let settingsRepo: SettingsRepository?
+    private let portfolios: PortfolioRepository
+    @Published private(set) var isRefreshingIndices = false
+    @Published private(set) var indexLastUpdated: Date?
+    @Published private(set) var privacyHidden = false
+    @Published private(set) var openMarkets: Set<Market> = []
+    var allClosed: Bool { openMarkets.isEmpty }
+    @Published private(set) var storageError: String?
+    private var lastPersisted: [SymbolID: Quote] = [:]
+    private var revision = 0
+    private var refreshPending = false
+    private var valuationPending = false
+    @Published private(set) var lastRecord: DailyValue?
+    private static let indexCacheKey = "index_cache_v1"
     private let alertEngine: AlertEngine?
     private var task: Task<Void, Never>?
     private var indexTask: Task<Void, Never>?
     private var pace: Pace = .tickerOnly
     private var popoverOpen = false
     private var sleeping = false
-    private var offline = false
+    @Published private var offline = false
     private var observers: [NSObjectProtocol] = []
 
     init(
@@ -57,8 +67,7 @@ final class QuoteRefresher: ObservableObject {
         clock: MarketClock,
         quoteCacheRepo: QuoteCacheRepository? = nil,
         fxCacheRepo: FXCacheRepository? = nil,
-        holdingsRepo: HoldingsRepository? = nil,
-        settingsRepo: SettingsRepository? = nil,
+        portfolios: PortfolioRepository,
         alertEngine: AlertEngine? = nil
     ) {
         self.service = service
@@ -66,57 +75,86 @@ final class QuoteRefresher: ObservableObject {
         self.clock = clock
         self.quoteCacheRepo = quoteCacheRepo
         self.fxCacheRepo = fxCacheRepo
-        self.holdingsRepo = holdingsRepo
-        self.settingsRepo = settingsRepo
+        self.portfolios = portfolios
         self.alertEngine = alertEngine
-
-        // 同步从磁盘 seed quotes,这样 popover 一打开就有数据。
-        let cachedQuotes = quoteCacheRepo?.loadAll() ?? [:]
-        if !cachedQuotes.isEmpty {
-            self.quotes = cachedQuotes
-            Log.quote.info("seeded \(cachedQuotes.count, privacy: .public) quotes from disk")
-        } else {
-            Log.quote.info("quote disk cache is empty")
+        if let data = UserDefaults.standard.data(forKey: Self.indexCacheKey),
+           let disk = try? JSONDecoder().decode([IndexQuote].self, from: data) {
+            indexQuotes = IndexQuote.merge([], cached: disk)
         }
-
-        // 同步从磁盘读 FX + 持仓,合成首屏 snapshot。
-        // 这样 popover 一打开 totalAssets / 累计盈亏立即正确,不用等 warmup 完成。
-        if let holdingsRepo = holdingsRepo, let settingsRepo = settingsRepo {
-            let holdings = (try? holdingsRepo.all()) ?? []
-            let fxCache = fxCacheRepo?.loadAll() ?? [:]
-            let converter = CurrencyConverter(fromCache: fxCache)
-            let baseCurrency = settingsRepo.baseCurrency
-            self.snapshot = PortfolioService.computeSnapshotSync(
-                holdings: holdings,
-                quotes: cachedQuotes,
-                converter: converter,
-                baseCurrency: baseCurrency
-            )
-            if !cachedQuotes.isEmpty || !fxCache.isEmpty {
-                self.snapshotIsFromCache = true
-            }
+        do {
+            let input = try portfolios.loadPortfolio()
+            let cache = quoteCacheRepo?.loadAll() ?? [:]
+            lastPersisted = cache
+            snapshot = PortfolioService.assemble(input, updates: [:], cached: cache,
+                converter: CurrencyConverter(fromCache: fxCacheRepo?.loadAll() ?? [:]))
+            quotes = snapshot.allQuotes
+            snapshotIsFromCache = !quotes.isEmpty
+        } catch {
+            storageError = error.localizedDescription
         }
-
         observeSystem()
+        recomputePace()
     }
 
-    /// 一旦网络拉到新 FX 值,可以再用最新 FX 重算一次 snapshot(init 阶段用的是磁盘 FX)。
-    /// 不阻塞 caller,在 lastUpdated 还没被 tick 占用时才覆盖。
-    func reseedSnapshotWithFreshFX() async {
-        let snap = await service.computeSnapshot(usingCachedQuotes: quotes)
-        guard lastUpdated == nil else { return }
-        snapshot = snap
+    func setPrivacy(_ value: Bool) {
+        privacyHidden = value
     }
 
     func setOffline(_ value: Bool) {
         offline = value
         recomputePace()
+        if value {
+            indexQuotes = IndexQuote.merge([], cached: indexQuotes)
+            portfolioDidChange()
+        } else { refreshNow() }
+    }
+
+    func resetAfterRestore() {
+        quotes = [:]
+        snapshot = .empty
+        lastUpdated = nil
+        lastRecord = nil
+        lastPersisted = [:]
+        snapshotIsFromCache = false
+        lastError = nil
+        alertEngine?.reset()
+        portfolioDidChange()
+        refreshIndices()
+    }
+
+    /// Show changes from local storage immediately, even during a slow request.
+    /// An obsolete response must not reselect a previous account or fire its alerts.
+    func portfolioDidChange() {
+        revision &+= 1
+        let version = revision
+        Task {
+            do {
+                let preview = try await service.localSnapshot(cached: quotes, openMarkets: openMarkets)
+                guard version == revision else { return }
+                publish(preview)
+                await tick()
+            } catch {
+                if version == revision { storageError = error.localizedDescription }
+            }
+        }
+    }
+
+    private func publish(_ snap: PortfolioSnapshot) {
+        snapshot = snap
+        quotes = snap.allQuotes
+        snapshotIsFromCache = snap.freshSymbols.isEmpty && !snap.cachedSymbols.isEmpty
+        storageError = nil
+    }
+
+    func revalue() {
+        Task { await tick(fetch: false) }
     }
 
     var isOffline: Bool { offline }
 
     deinit {
-        for o in observers { NotificationCenter.default.removeObserver(o) }
+        for o in observers { NSWorkspace.shared.notificationCenter.removeObserver(o) }
+        indexTask?.cancel()
         task?.cancel()
     }
 
@@ -140,6 +178,11 @@ final class QuoteRefresher: ObservableObject {
     /// 触发立即刷新一次(不影响调度)。
     func refreshNow() {
         Task { await tick() }
+        refreshIndices()
+    }
+
+    func refreshIndices() {
+        Task { await tickIndices() }
     }
 
     func setPopoverOpen(_ open: Bool) {
@@ -164,16 +207,19 @@ final class QuoteRefresher: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.sleeping = false
+                self?.refreshNow()
                 self?.recomputePace()
             }
         })
     }
 
     private func recomputePace() {
+        let markets = Set(Market.allCases.filter { clock.status($0) == .open })
+        if markets != openMarkets { openMarkets = markets }
         let next: Pace
         if sleeping || offline {
             next = .sleeping
-        } else if !clock.anyOpen() && pauseWhenClosed {
+        } else if allClosed && pauseWhenClosed {
             // 全市场休市 + 开关开着:完全暂停自动刷新,用户可点底部刷新按钮手动拉
             next = .sleeping
         } else if popoverOpen {
@@ -188,7 +234,7 @@ final class QuoteRefresher: ObservableObject {
         await tick()
         while !Task.isCancelled {
             recomputePace()
-            let nextInterval = await MainActor.run { self.interval(for: self.pace) }
+            let nextInterval = interval(for: pace)
             if nextInterval.isInfinite {
                 // .sleeping:每 5s 轮询一次 pace,等市场开 / 用户开 popover 时立刻醒
                 try? await Task.sleep(nanoseconds: 5_000_000_000)
@@ -196,7 +242,8 @@ final class QuoteRefresher: ObservableObject {
             }
             try? await Task.sleep(nanoseconds: UInt64(nextInterval * 1_000_000_000))
             if Task.isCancelled { break }
-            await tick()
+            recomputePace()
+            if pace != .sleeping { await tick() }
         }
     }
 
@@ -213,44 +260,74 @@ final class QuoteRefresher: ObservableObject {
     }
 
     private func tickIndices() async {
-        do {
-            let result = try await indexService.fetchAll()
-            await MainActor.run {
-                self.indexQuotes = result
+        guard !isRefreshingIndices, !offline, !sleeping else { return }
+        isRefreshingIndices = true
+        defer { isRefreshingIndices = false }
+        let result = (try? await indexService.fetchAll()) ?? []
+        guard !Task.isCancelled, !offline, !sleeping else { return }
+        indexQuotes = IndexQuote.merge(result, cached: indexQuotes)
+        if !result.isEmpty {
+            indexLastUpdated = Date()
+            if let data = try? JSONEncoder().encode(indexQuotes) {
+                UserDefaults.standard.set(data, forKey: Self.indexCacheKey)
             }
-        } catch {
-            Log.quote.warning("index fetch failed: \(String(describing: error), privacy: .public)")
         }
     }
 
-    private func tick() async {
-        guard !isRefreshing else { return }
+    /// Coalesce refreshes while preserving edits made during an in-flight request.
+    private func tick(fetch: Bool = true) async {
+        guard !isRefreshing else {
+            if fetch { refreshPending = true } else { valuationPending = true }
+            return
+        }
         isRefreshing = true
-        defer { isRefreshing = false }
+        defer {
+            isRefreshing = false
+            if refreshPending || valuationPending {
+                let needsFetch = refreshPending
+                refreshPending = false
+                valuationPending = false
+                Task { await tick(fetch: needsFetch) }
+            }
+        }
 
         do {
-            let snap = try await service.computeSnapshot()
-            let hasFreshData = !snap.allQuotes.isEmpty
-            let isEmptyPortfolio = snap.positions.isEmpty && snap.allQuotes.isEmpty
-            if hasFreshData || isEmptyPortfolio {
-                snapshot = snap
-                snapshotIsFromCache = false
-                if isEmptyPortfolio {
-                    quotes = [:]
+            let version = revision
+            let network = fetch && !offline && !sleeping
+            var snap = try await service.computeSnapshot(cached: quotes, fetch: network, openMarkets: openMarkets)
+            guard !Task.isCancelled, !refreshPending, version == revision else { return }
+            if !fetch {
+                // An FX-only recalculation must not fire rules or discard prior provenance.
+                snap.freshSymbols = snapshot.freshSymbols.intersection(snap.allQuotes.keys)
+                snap.cachedSymbols.subtract(snap.freshSymbols)
+            }
+            publish(snap)
+            if network {
+                if !snap.freshSymbols.isEmpty {
+                    lastUpdated = Date()
+                    lastError = nil
+                    let fresh = snap.freshQuotes
+                    try alertEngine?.evaluate(quotes: fresh, snapshot: snap)
+                    let changed = fresh.filter { lastPersisted[$0.key] != $0.value }
+                    if !changed.isEmpty {
+                        try await quoteCacheRepo?.upsertMany(changed)
+                        guard revision == version else { return }
+                        lastPersisted.merge(changed) { _, new in new }
+                    }
                 } else {
-                    quotes.merge(snap.allQuotes) { _, new in new }
+                    lastUpdated = nil
+                    lastError = snap.isPartial ? L("footer.quoteFailed") : nil
                 }
-                lastUpdated = Date()
-                lastError = nil
-                alertEngine?.evaluate(quotes: quotes)
             }
-            // 拉到了就异步写盘,下次冷启动可以秒读
-            if hasFreshData {
-                quoteCacheRepo?.upsertMany(snap.allQuotes)
+            if !refreshPending, version == revision, let value = DailyValue(snap), value != lastRecord {
+                try await portfolios.record(value)
+                lastRecord = value
             }
+        } catch is CancellationError {
+            return
         } catch {
-            lastError = String(describing: error)
-            Log.quote.error("refresh failed: \(String(describing: error), privacy: .public)")
+            storageError = error.localizedDescription
+            Log.db.error("Could not load or persist portfolio")
         }
     }
 }

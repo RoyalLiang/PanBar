@@ -1,0 +1,201 @@
+#if canImport(GRDB)
+import XCTest
+import GRDB
+#if SWIFT_PACKAGE
+@testable import PanBarCore
+#else
+@testable import PanBar
+#endif
+
+final class PersistenceTests: XCTestCase {
+    private var dir: URL!
+    private var pool: DatabasePool!
+    private var store: PortfolioRepository { PortfolioRepository(dbPool: pool) }
+    private var backup: BackupStore { BackupStore(dbPool: pool) }
+    private var item = Holding(symbol: apple, name: "A", quantity: 2, costPrice: 100)
+
+    override func setUpWithError() throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        pool = try DatabasePool(path: dir.appendingPathComponent("test.sqlite").path)
+        try Migrations.register(pool)
+        try store.append(holdings: [item])
+        item = try XCTUnwrap(store.loadPortfolio().holdings.first)
+    }
+
+    override func tearDownWithError() throws {
+        pool = nil
+        if let dir { try FileManager.default.removeItem(at: dir) }
+    }
+
+    func testMigratingV6PreservesCostAndAccount() throws {
+        let legacy = try DatabasePool(path: dir.appendingPathComponent("v6.sqlite").path)
+        try Migrations.migrations().migrate(legacy, upTo: "v6_holding_sort_order")
+        try legacy.write { db in
+            try db.execute(sql: """
+                INSERT INTO holding(id,code,market,quantity,costPrice,currency,createdAt)
+                VALUES(?, 'aapl', 'us', '3', '91.4567', 'USD', ?)
+                """, arguments: [UUID().uuidString, Date()])
+        }
+        try Migrations.register(legacy)
+        try Migrations.register(legacy)
+        let saved = try XCTUnwrap(PortfolioRepository(dbPool: legacy).loadPortfolio().holdings.first)
+        XCTAssertEqual(saved.account, Portfolio.defaultID)
+        XCTAssertEqual(saved.symbol, apple)
+        XCTAssertEqual(saved.costPrice, Decimal(string: "91.4567"))
+    }
+
+    func testAccountSelectionAndInclusion() throws {
+        let account = Portfolio(name: "B", baseCurrency: .usd, included: false)
+        try store.save(account)
+        let second = Holding(portfolioID: account.id, symbol: apple, name: "B", quantity: 5, costPrice: 5)
+        try store.append(holdings: [second])
+        XCTAssertEqual(try store.loadPortfolio().holdings.map(\.id), [item.id])
+        try store.select(account.id)
+        XCTAssertEqual(try store.loadPortfolio().holdings.map(\.id), [second.id])
+        XCTAssertEqual(try store.loadPortfolio().baseCurrency, .usd)
+    }
+
+    func testSaleAndReopening() throws {
+        let sale = Trade(date: Date(), account: item.account, holdingID: item.id, symbol: apple,
+                         kind: .sell, quantity: 2, price: 130, fee: 1)
+        try store.post(sale, against: item)
+        XCTAssertTrue(try store.loadPortfolio().holdings.isEmpty)
+        XCTAssertEqual(try store.list(Trade.self).first?.realized, 59)
+        XCTAssertThrowsError(try store.post(sale, against: item))
+    }
+
+    func testDuplicateDividendCannotBePostedTwice() throws {
+        let credit = Trade(date: Date(), account: item.account, holdingID: item.id, symbol: apple,
+                           kind: .dividend, quantity: 1, price: 15, fee: 1)
+        try store.post(credit, against: item)
+        XCTAssertThrowsError(try store.post(credit, against: item))
+        XCTAssertEqual(try store.list(Trade.self).count, 1)
+    }
+
+    func testEditingRulePreservesConcurrentTriggerAndPause() throws {
+        var a = Alert(symbol: apple, name: "Test", condition: .priceAbove, threshold: 10)
+        let alerts = AlertsRepository(dbPool: pool)
+        try alerts.saveRule(a, editing: false)
+        try alerts.record(a, quote: quote(apple), at: Date())
+        try alerts.setActive(false, id: a.id)
+        a.threshold = 15
+        try alerts.saveRule(a, editing: true)
+        let result = try XCTUnwrap(alerts.all().first)
+        XCTAssertEqual(result.triggerCountToday, 1)
+        XCTAssertFalse(result.isActive)
+        XCTAssertEqual(result.threshold, 15)
+        try alerts.delete(id: a.id)
+        XCTAssertThrowsError(try alerts.saveRule(a, editing: true))
+    }
+
+    func testNoPartialCSVInsert() throws {
+        let first = Holding(symbol: microsoft, name: "B", quantity: 1, costPrice: 10)
+        XCTAssertThrowsError(try store.append(holdings: [first, item]))
+        XCTAssertEqual(try store.loadPortfolio().holdings.map(\.id), [item.id])
+    }
+
+    func testAlertOnlySymbolAndHistory() throws {
+        let a = Alert(symbol: microsoft, name: "MSFT", condition: .priceAbove, threshold: 10)
+        let alerts = AlertsRepository(dbPool: pool)
+        try alerts.upsert(a)
+        XCTAssertEqual(try store.loadPortfolio().alertSymbols, [microsoft])
+        try alerts.record(a, quote: quote(microsoft), at: Date())
+        XCTAssertEqual(try alerts.active().first?.triggerCountToday, 1)
+        XCTAssertEqual(try store.list(AlertEvent.self).first?.symbol, microsoft)
+    }
+
+    func testBackupRoundTripAndNoCredentials() throws {
+        try SettingsRepository(dbPool: pool).set(BackupBundle.legacyKey, "fixture")
+        let bundle = try backup.export(version: "test")
+        XCTAssertNil(bundle.settings[BackupBundle.legacyKey])
+        let data = try JSONEncoder().encode(bundle)
+        try HoldingsRepository(dbPool: pool).deleteAll()
+        try backup.restore(JSONDecoder().decode(BackupBundle.self, from: data), merge: false)
+        XCTAssertEqual(try store.loadPortfolio().holdings, [item])
+    }
+
+    func testLegacyISOBackupIgnoresKey() throws {
+        let json = """
+        {"schemaVersion":1,"exportedAt":"2026-06-01T00:00:00Z","appVersion":"0.1",
+         "holdings":[{"id":"\(item.id.uuidString)","name":"Apple","symbol":{"code":"aapl","market":"us"},
+         "quantity":2,"costPrice":95.5,"currency":"USD","inTicker":true,"sortOrder":0,
+         "createdAt":"2026-06-01T00:00:00Z"}],"watchlist":[],"alerts":[],
+         "settings":{"finnhub_api_key":"test-secret","base_currency":"USD"}}
+        """
+        try backup.restore(BackupCodec.decode(Data(json.utf8)), merge: false)
+        let input = try store.loadPortfolio()
+        XCTAssertEqual(input.holdings.first?.costPrice, 95.5)
+        XCTAssertEqual(input.holdings.first?.account, Portfolio.defaultID)
+        XCTAssertEqual(input.holdings.first?.symbol, apple)
+        XCTAssertNil(SettingsRepository(dbPool: pool).string(BackupBundle.legacyKey))
+        XCTAssertEqual(input.baseCurrency, .usd)
+    }
+
+    func testJournalRestoresAfterAFullExit() throws {
+        let sale = Trade(date: Date(), account: item.account, holdingID: item.id, symbol: apple,
+                         kind: .sell, quantity: 2, price: 130, fee: 1)
+        try store.post(sale, against: item)
+        let data = try BackupCodec.encode(backup.export(version: "test"))
+        let restored = try BackupCodec.decode(data)
+        try backup.restore(restored, merge: false)
+        XCTAssertEqual(try store.list(Trade.self).first?.realized, 59)
+        XCTAssertTrue(try store.loadPortfolio().holdings.isEmpty)
+    }
+
+    func testTickerChangeCannotUndoTrade() throws {
+        let sale = Trade(date: Date(), account: item.account, holdingID: item.id, symbol: apple,
+                         kind: .sell, quantity: 1, price: 130, fee: 1)
+        try store.post(sale, against: item)
+        try HoldingsRepository(dbPool: pool).setInTicker(false, id: item.id)
+        let remaining = try XCTUnwrap(store.loadPortfolio().holdings.first)
+        XCTAssertEqual(remaining.quantity, 1)
+        XCTAssertFalse(remaining.inTicker)
+    }
+
+    func testOfflineSwitchLoadsSelectedCache() async throws {
+        let repo = store
+        let other = Portfolio(name: "B", baseCurrency: .usd)
+        try await Task.detached {
+            try repo.save(other)
+            try repo.append(holdings: [Holding(portfolioID: other.id, symbol: microsoft, name: "B", quantity: 2, costPrice: 85)])
+            try repo.select(other.id)
+        }.value
+        let cache = QuoteCacheRepository(dbPool: pool)
+        try await cache.upsertMany([apple: quote(apple), microsoft: quote(microsoft)])
+        let service = PortfolioService(store: repo, provider: TencentProvider(), fx: FXService(provider: EastMoneyFXProvider()))
+        let value = try await service.localSnapshot(cached: [apple: quote(apple)], openMarkets: [])
+        XCTAssertEqual(value.portfolioID, other.id)
+        XCTAssertEqual(value.totalAssets, 240)
+        XCTAssertEqual(value.cachedSymbols, [microsoft])
+        XCTAssertNil(value.allQuotes[apple])
+        XCTAssertNil(DailyValue(value))
+    }
+
+    func testMergeIsIdempotent() throws {
+        var bundle = try backup.export(version: "test")
+        bundle.holdings.append(Holding(symbol: mainland, name: "B", quantity: 1, costPrice: 1))
+        for _ in 1...2 { try backup.restore(bundle, merge: true) }
+        XCTAssertEqual(try store.loadPortfolio().holdings.count, 2)
+    }
+
+    func testInvalidBackupCannotClearHoldings() throws {
+        var bundle = try backup.export(version: "test")
+        bundle.holdings[0].quantity = -1
+        XCTAssertThrowsError(try backup.restore(bundle, merge: false))
+        XCTAssertEqual(try store.loadPortfolio().holdings, [item])
+    }
+
+    func testRollbackAfterDelete() throws {
+        let bundle = try backup.export(version: "test")
+        try pool.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER simulate_failure BEFORE INSERT ON holding
+                BEGIN SELECT RAISE(ABORT, 'test failure'); END
+                """)
+        }
+        XCTAssertThrowsError(try backup.restore(bundle, merge: false))
+        XCTAssertEqual(try store.loadPortfolio().holdings, [item])
+    }
+}
+#endif

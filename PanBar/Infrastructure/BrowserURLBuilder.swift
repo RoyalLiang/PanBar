@@ -41,7 +41,7 @@ enum BrowserURLBuilder {
             case "SH000300": return URL(string: "https://xueqiu.com/S/SH000300")
             case "HSI":      return URL(string: "https://xueqiu.com/S/HKHSI")
             case "DJIA":     return URL(string: "https://xueqiu.com/S/.DJI")
-            case "NDX":      return URL(string: "https://xueqiu.com/S/.IXIC")
+            case "NDX":      return URL(string: "https://xueqiu.com/S/.NDX")
             case "SPX":      return URL(string: "https://xueqiu.com/S/.INX")
             default: return nil
             }

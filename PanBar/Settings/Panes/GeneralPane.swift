@@ -64,7 +64,7 @@ private struct GeneralPaneContent: View {
                 }
                 .onChange(of: baseCurrency) { value in
                     try? container.settingsRepo.setBaseCurrency(value)
-                    container.refresher.refreshNow()
+                    container.refresher.portfolioDidChange()
                 }
 
                 Picker(L("settings.language", comment: ""), selection: languageBinding) {
@@ -143,6 +143,7 @@ private struct GeneralPaneContent: View {
                 Toggle(L("settings.hideOnScreenShare", comment: ""), isOn: $hideOnScreenShare)
                     .onChange(of: hideOnScreenShare) { value in
                         try? container.settingsRepo.set(SettingsRepository.Keys.hideOnScreenShare, value ? "1" : "0")
+                        NotificationCenter.default.post(name: .privacyPreferenceChanged, object: nil)
                     }
                 Text(L("settings.hideOnScreenShare.hint", comment: ""))
                     .font(.caption)
@@ -172,7 +173,7 @@ private struct GeneralPaneContent: View {
                             if let delegate = NSApp.delegate as? AppDelegate {
                                 delegate.applyHotkeys(container: container)
                             }
-                            container.refresher.refreshNow()
+                            reloadSettings()
                             showImportDoneAlert(summary)
                         }
                     } label: {
@@ -187,17 +188,19 @@ private struct GeneralPaneContent: View {
         }
         .formStyle(.grouped)
         .padding(20)
-        .onAppear {
-            baseCurrency = container.settingsRepo.baseCurrency
-            browserTemplate = container.settingsRepo.string(BrowserURLBuilder.templateKey) ?? BrowserURLBuilder.Template.xueqiu.rawValue
-            holdingPopoverMetric = HoldingPopoverMetric(
-                rawValue: container.settingsRepo.string(SettingsRepository.Keys.holdingPopoverMetric) ?? ""
-            ) ?? .allTime
-            hideOnScreenShare = container.settingsRepo.string(SettingsRepository.Keys.hideOnScreenShare) != "0"
-            proxyMode = container.settingsRepo.proxyMode
-            proxyHost = container.settingsRepo.proxyHost
-            proxyPortText = "\(container.settingsRepo.proxyPort)"
-        }
+        .onAppear(perform: reloadSettings)
+    }
+
+    private func reloadSettings() {
+        baseCurrency = container.settingsRepo.baseCurrency
+        browserTemplate = container.settingsRepo.string(BrowserURLBuilder.templateKey) ?? BrowserURLBuilder.Template.xueqiu.rawValue
+        holdingPopoverMetric = HoldingPopoverMetric(
+            rawValue: container.settingsRepo.string(SettingsRepository.Keys.holdingPopoverMetric) ?? ""
+        ) ?? .allTime
+        hideOnScreenShare = container.settingsRepo.string(SettingsRepository.Keys.hideOnScreenShare) != "0"
+        proxyMode = container.settingsRepo.proxyMode
+        proxyHost = container.settingsRepo.proxyHost
+        proxyPortText = "\(container.settingsRepo.proxyPort)"
     }
 
     private func applyProxy() {

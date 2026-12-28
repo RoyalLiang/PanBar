@@ -3,8 +3,8 @@ import Foundation
 /// Yahoo Finance v8 chart 接口。无需 crumb,覆盖全球。
 /// 缺点:不支持批量,需要每个 symbol 并发请求。
 struct YahooProvider: QuoteProvider {
-    let id = "yahoo"
-    let supportedMarkets: Set<Market> = [.a, .hk, .us]
+    let id = ProviderID.yahoo.rawValue
+    let supportedMarkets = ProviderID.yahoo.markets
 
     let http: HTTPClient
 
@@ -55,6 +55,7 @@ struct YahooProvider: QuoteProvider {
             }
             struct Meta: Decodable {
                 let currency: String?
+                let regularMarketTime: TimeInterval?
                 let regularMarketPrice: Double?
                 let previousClose: Double?
                 let chartPreviousClose: Double?
@@ -67,8 +68,8 @@ struct YahooProvider: QuoteProvider {
         }
         let resp = try JSONDecoder().decode(Resp.self, from: data)
         guard let meta = resp.chart.result?.first?.meta else { return nil }
-        guard let price = meta.regularMarketPrice else { return nil }
-        let prevClose = meta.previousClose ?? meta.chartPreviousClose ?? price
+        guard let price = meta.regularMarketPrice, price > 0,
+              let prevClose = meta.previousClose ?? meta.chartPreviousClose, prevClose > 0 else { return nil }
         let currency = Currency(rawValue: meta.currency ?? "") ?? symbol.market.defaultCurrency
 
         return Quote(
@@ -81,7 +82,7 @@ struct YahooProvider: QuoteProvider {
             low: meta.regularMarketDayLow.map { Decimal($0) },
             volume: meta.regularMarketVolume.map { Decimal($0) },
             currency: currency,
-            timestamp: Date(),
+            timestamp: meta.regularMarketTime.map { Date(timeIntervalSince1970: $0) } ?? Quote.unknownTime,
             isClosed: false
         )
     }

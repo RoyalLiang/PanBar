@@ -5,7 +5,7 @@ struct DataSourcesPane: View {
 
     var body: some View {
         if let prefs = container?.dataSourcePrefs {
-            DataSourcesPaneContent(prefs: prefs)
+            DataSourcesPaneContent(prefs: prefs, provider: container?.orchestrator)
         } else {
             Text(L("loading", comment: ""))
         }
@@ -14,6 +14,8 @@ struct DataSourcesPane: View {
 
 private struct DataSourcesPaneContent: View {
     @ObservedObject var prefs: DataSourcePreferences
+    let provider: ProviderOrchestrator?
+    @State private var health: [Market: [ProviderID: ProviderHealth]] = [:]
 
     var body: some View {
         ScrollView {
@@ -23,14 +25,22 @@ private struct DataSourcesPaneContent: View {
                     .padding(.bottom, 4)
 
                 ForEach(Market.allCases, id: \.self) { market in
-                    MarketProvidersSection(prefs: prefs, market: market)
+                    MarketProvidersSection(prefs: prefs, market: market, health: health[market] ?? [:])
                 }
 
+                Text(L("provider.healthHint")).font(.caption).foregroundColor(.secondary)
                 Divider().padding(.vertical, 8)
 
                 FinnhubKeySection(prefs: prefs)
             }
             .padding(20)
+        }
+        .task {
+            guard let provider else { return }
+            while !Task.isCancelled {
+                health = await provider.health
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+            }
         }
     }
 }
@@ -38,6 +48,7 @@ private struct DataSourcesPaneContent: View {
 private struct MarketProvidersSection: View {
     @ObservedObject var prefs: DataSourcePreferences
     let market: Market
+    let health: [ProviderID: ProviderHealth]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -53,14 +64,12 @@ private struct MarketProvidersSection: View {
                         Text(pid.displayName)
                             .font(.system(size: 13))
                             .foregroundColor(enabledFor(pid) ? .primary : .secondary)
-                        if pid == .finnhub && market != .us {
-                            Text(L("dataSource.usOnly", comment: ""))
-                                .font(.system(size: 10))
-                                .foregroundColor(.secondary)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .background(Color.secondary.opacity(0.1))
-                                .clipShape(RoundedRectangle(cornerRadius: 3))
+                        if let result = health[pid], enabledFor(pid) {
+                            Text(String(format: L("provider.result"), result.received, result.requested, result.elapsedMS))
+                                .font(.caption).monospacedDigit().foregroundColor(.secondary)
+                            if let retry = result.retryAfter, retry > Date() {
+                                Text(L("provider.cooldown")).font(.caption).foregroundColor(.orange)
+                            }
                         }
                         Spacer()
                         Button { moveUp(pid) } label: {
@@ -129,6 +138,7 @@ private struct MarketProvidersSection: View {
 
 private struct FinnhubKeySection: View {
     @ObservedObject var prefs: DataSourcePreferences
+    @State private var draft = ""
     @State private var revealed: Bool = false
 
     var body: some View {
@@ -140,19 +150,23 @@ private struct FinnhubKeySection: View {
                 .foregroundColor(.secondary)
             HStack {
                 if revealed {
-                    TextField(L("dataSource.finnhub.keyPlaceholder", comment: ""), text: $prefs.finnhubKey)
+                    TextField(L("dataSource.finnhub.keyPlaceholder", comment: ""), text: $draft)
                         .textFieldStyle(.roundedBorder)
                 } else {
-                    SecureField(L("dataSource.finnhub.keyPlaceholder", comment: ""), text: $prefs.finnhubKey)
+                    SecureField(L("dataSource.finnhub.keyPlaceholder", comment: ""), text: $draft)
                         .textFieldStyle(.roundedBorder)
                 }
                 Button(action: { revealed.toggle() }) {
                     Image(systemName: revealed ? "eye.slash" : "eye")
                 }
                 .buttonStyle(.borderless)
+                Button(L("action.save")) { prefs.setKey(draft) }
+                    .disabled(draft == prefs.finnhubKey && !prefs.credentialError)
                 Link(L("dataSource.finnhub.signup", comment: ""), destination: URL(string: "https://finnhub.io/dashboard")!)
                     .font(.system(size: 11))
             }
+            if prefs.credentialError { Text(L("dataSource.keyError")).foregroundColor(.red) }
         }
+        .onAppear { draft = prefs.finnhubKey }
     }
 }

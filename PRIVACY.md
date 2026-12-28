@@ -1,98 +1,31 @@
-# Privacy Policy / 隐私政策
+# PanBar 隐私说明
 
-**Last updated:** 2026-05-21
-**最近更新:** 2026-05-21
+## 本机数据
 
----
+持仓、组合、交易、预警、预警记录、每日市值、偏好以及个股和汇率缓存存放在本地 SQLite。正式版默认路径为 ~/Library/Application Support/PanBar/panbar.sqlite，开发版使用独立的 PanBar-Dev 目录。指数缓存和部分界面设置也会使用应用的 UserDefaults。应用不包含广告、遥测或自动云同步。
 
-## English
+Finnhub 密钥保存在 macOS 钥匙串。升级时，旧数据库中的密钥在钥匙串写入并回读成功后移除。如果钥匙串已有密钥，优先保留它。访问失败时界面会提示错误，旧值可能仍在数据库中。旧版备份可能包含密钥，请妥善保管。
 
-### TL;DR
+JSON 备份是明文，包含组合、交易、历史数据、持仓、自选、预警及设置，排除 Finnhub 密钥。导入时不会读取旧备份中的密钥。导入前会覆盖数据库同目录下的 before-import.json。CSV 同样为明文。请自行保护和删除导出的文件以及系统备份。
 
-PanBar does not collect, store, transmit, or share any personal data. Everything stays on your Mac.
+## 网络和系统服务
 
-### What data does PanBar process?
+- 获取个股行情时，启用的腾讯财经、东方财富、Yahoo Finance 或 Finnhub 会收到请求的代码，包括仅用于预警的代码。搜索框把查询词发送到腾讯 smartbox。Finnhub 通过 HTTPS 请求头接收你提供的密钥。
+- 即使没有持仓，应用也可向东方财富和腾讯请求预设指数，并向东方财富请求外汇报价。个股优先级只控制个股请求。网络服务可以看到 IP 地址、请求时间和常规 HTTP 元数据。请求不包含持股数量、成本、交易记录或预警阈值。
+- 正式版启动时和手动检查更新时会查询 GitHub Releases。打开外部行情、发布、问题反馈或捐赠链接会交给默认浏览器。
+- 共享检测在本机检查屏幕上的窗口元数据，不存储窗口标题或截图。它可能漏报或误报。隐私模式会遮蔽菜单栏、浮窗、敏感设置页和新通知的详情。已送达通知、外部窗口和导出文件仍可能显示内容。共享前请先手动隐藏并确认画面。
+- 如需清除数据，请在设置中清空并保存 Finnhub 密钥，退出应用后移除相应的应用支持目录、应用偏好和自行保存的文件。macOS 通知由系统管理。
 
-| Data | Where it lives | Sent to third parties? |
-|---|---|---|
-| Holdings, watchlist, alerts | Local SQLite at `~/Library/Application Support/PanBar/panbar.sqlite` | No |
-| Settings (theme, base currency, API keys) | Local SQLite | No |
-| Stock quote requests | HTTPS calls to the data sources **you have enabled** (Tencent / EastMoney / Yahoo / Finnhub) | Yes — each provider sees only your stock symbol queries (no identity) |
-| Crash logs / analytics | None | None |
+## Privacy in English
 
-### Third-party data sources
+PanBar stores portfolios, trades, valuations, alerts, history, preferences and caches locally in SQLite and UserDefaults. Debug and release builds have separate storage. PanBar has no advertising, telemetry or automatic cloud sync.
 
-When you enable a data source, PanBar makes HTTPS requests to that provider's quote endpoint. PanBar **does not** include any user identifier in these requests — providers only see the stock codes you're tracking.
+Finnhub keys use macOS Keychain. During migration, PanBar preserves an existing Keychain value or verifies a new write before removing the old database entry. If access fails, the legacy key can remain in SQLite. Older exports may contain credentials. Current plain-text JSON backups omit the key and ignore imported keys. CSV files and the latest automatic before-import.json snapshot beside the database are also plain text.
 
-- **Tencent / EastMoney** — public web endpoints, no authentication
-- **Yahoo Finance** — public chart API, no authentication
-- **Finnhub** — requires your API key, used for authentication only
+Enabled stock feeds receive requested tickers, including symbols tracked only by alerts. Tencent receives search queries. Finnhub receives the key in an HTTPS header. Index requests use Eastmoney and Tencent independently of stock settings. Eastmoney provides FX quotes. GitHub receives release checks on release builds at startup and on manual checks. Services can see your IP address and normal request metadata. PanBar does not send position sizes, costs, transactions or alert thresholds. External links open in your browser.
 
-You can disable any provider at **Settings → Data Sources**.
+Screen sharing detection checks local window metadata and can miss sessions. PanBar does not retain window titles or screenshots. Privacy mode masks the ticker, popover, sensitive settings pages and new notification details. Existing notifications, other windows and exported files may still be visible. Check your screen before sharing.
 
-### Analytics, telemetry, crash reporting
+To remove local data, save a blank Finnhub key, quit the app and remove the corresponding application support directory, preferences and exported files. macOS controls delivered notifications.
 
-**None.** PanBar contains no analytics, telemetry, ads, or crash reporting SDK. It does not "phone home" to any first-party server.
-
-### Auto-update
-
-PanBar checks for new releases via [Sparkle](https://sparkle-project.org/) against `https://tnt-likely.github.io/PanBar/appcast.xml`. The update request reveals only your IP address and User-Agent string (standard HTTPS metadata). No personal data is sent.
-
-### How to wipe local data
-
-Quit PanBar, then:
-
-```
-rm -rf ~/Library/Application\ Support/PanBar
-```
-
-### Contact
-
-Open an issue at <https://github.com/TNT-Likely/PanBar/issues>.
-
----
-
-## 简体中文
-
-### 一句话
-
-PanBar 不收集、不存储、不上报任何个人数据。所有数据都只保存在你的 Mac 上。
-
-### PanBar 会处理哪些数据?
-
-| 数据 | 存放位置 | 是否发给第三方 |
-|---|---|---|
-| 持仓、自选股、预警 | 本地 SQLite:`~/Library/Application Support/PanBar/panbar.sqlite` | 否 |
-| 设置(主题、本位币、API Key) | 本地 SQLite | 否 |
-| 行情请求 | 走你**在设置里启用**的数据源(腾讯 / 东方财富 / Yahoo / Finnhub)的 HTTPS 接口 | 是 — 仅股票代码,无任何身份信息 |
-| 崩溃日志 / 分析数据 | 无 | 无 |
-
-### 第三方数据源
-
-启用某个数据源后,PanBar 会对其行情接口发起 HTTPS 请求。**请求中不包含任何用户身份信息**,数据源只会看到你查询的股票代码。
-
-- **腾讯 / 东方财富** — 公开 web 接口,无需鉴权
-- **Yahoo Finance** — 公开 chart API,无需鉴权
-- **Finnhub** — 需要你提供的 API Key,仅用于鉴权
-
-你可以在 **设置 → 数据源** 中关闭任一 provider。
-
-### 分析、埋点、崩溃上报
-
-**完全没有。** PanBar 内不包含任何分析、埋点、广告或崩溃上报 SDK,不会向任何第一方服务器"打电话"。
-
-### 自动更新
-
-PanBar 通过 [Sparkle](https://sparkle-project.org/) 检查 `https://tnt-likely.github.io/PanBar/appcast.xml` 上的新版本。请求只会暴露你的 IP 与 User-Agent(任何 HTTPS 请求都会带),不会发送任何个人数据。
-
-### 如何清除本地数据
-
-退出 PanBar 后执行:
-
-```
-rm -rf ~/Library/Application\ Support/PanBar
-```
-
-### 联系方式
-
-到 <https://github.com/TNT-Likely/PanBar/issues> 提 issue。
+[问题反馈 / Contact](https://github.com/RoyalLiang/PanBar/issues)

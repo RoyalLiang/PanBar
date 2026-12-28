@@ -58,3 +58,4 @@ struct FXCacheRepository {
         return (f, t)
     }
 }
+extension FXCacheRepository: FXCaching {}

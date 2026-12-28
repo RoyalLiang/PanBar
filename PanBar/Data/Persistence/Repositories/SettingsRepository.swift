@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-private struct SettingRecord: Codable, FetchableRecord, PersistableRecord {
+struct SettingRecord: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "appSetting"
     var key: String
     var value: String
@@ -23,23 +23,8 @@ struct SettingsRepository {
         }
     }
 
-    /// 导出/备份用:返回所有 key-value。
-    func allEntries() throws -> [String: String] {
-        try dbPool.read { db in
-            try SettingRecord.fetchAll(db).reduce(into: [String: String]()) { acc, r in
-                acc[r.key] = r.value
-            }
-        }
-    }
-
-    /// 批量写入(导入用)。
-    func replaceAll(_ entries: [String: String]) throws {
-        try dbPool.write { db in
-            try db.execute(sql: "DELETE FROM appSetting")
-            for (k, v) in entries {
-                try SettingRecord(key: k, value: v).insert(db)
-            }
-        }
+    func remove(_ key: String) throws {
+        _ = try dbPool.write { try SettingRecord.deleteOne($0, key: key) }
     }
 
     // MARK: 类型化访问器
@@ -69,6 +54,7 @@ struct SettingsRepository {
         static let tickerCompactAutoWidth = "ticker_compact_auto_width"
         static let hideOnScreenShare = "hide_on_screen_share"
         static let privacyManualHide = "privacy_manual_hide"
+        static let openMarketsFirst = "ticker_open_markets_first"
         static let tickerIndexIDs = "ticker_index_ids"
         static let fxRefreshInterval = "fx_refresh_interval"   // seconds; 0 = off
         static let quoteRefreshInterval = "quote_refresh_interval"  // seconds during open hours
@@ -97,7 +83,7 @@ struct SettingsRepository {
 
     /// FX 自动刷新间隔(秒)。0 = 关闭自动刷新。
     var fxRefreshInterval: Int {
-        if let s = string(Keys.fxRefreshInterval), let v = Int(s), v >= 0 { return v }
+        if let s = string(Keys.fxRefreshInterval), let v = Int(s), (0...604800).contains(v) { return v }
         return FXService.defaultInterval
     }
 
@@ -107,7 +93,7 @@ struct SettingsRepository {
 
     /// 开盘期间行情刷新间隔(秒)。popover 打开时无视此值固定 3s。
     var quoteRefreshInterval: Int {
-        if let s = string(Keys.quoteRefreshInterval), let v = Int(s), v >= 3 { return v }
+        if let s = string(Keys.quoteRefreshInterval), let v = Int(s), (3...3600).contains(v) { return v }
         return 5
     }
 
@@ -180,5 +166,11 @@ enum HoldingPopoverMetric: String, CaseIterable, Identifiable, Codable {
         case .allTime: return L("summary.allTime", comment: "")
         case .today: return L("summary.today", comment: "")
         }
+    }
+}
+
+extension SettingsRepository: MarketOverrides {
+    func overrideValue(_ market: Market) -> String? {
+        string(Keys.marketOverride(market))
     }
 }

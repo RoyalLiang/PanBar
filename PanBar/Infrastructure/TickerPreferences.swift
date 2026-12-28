@@ -90,7 +90,10 @@ final class TickerPreferences: ObservableObject {
     @Published var compactAutoWidth: Bool {
         didSet { try? repo.set(SettingsRepository.Keys.tickerCompactAutoWidth, compactAutoWidth ? "1" : "0") }
     }
-    /// 哪些大盘指数显示在滚动条中(存 IndexDescriptor.id 集合)。
+    @Published var openMarketsFirst: Bool {
+        didSet { try? repo.set(SettingsRepository.Keys.openMarketsFirst, openMarketsFirst ? "1" : "0") }
+    }
+    /// 哪些大盘指数显示在菜单栏中(存 IndexDescriptor.id 集合)。
     @Published var tickerIndexIDs: Set<String> {
         didSet {
             if let data = try? JSONEncoder().encode(Array(tickerIndexIDs).sorted()),
@@ -139,7 +142,8 @@ final class TickerPreferences: ObservableObject {
         self.scrollSpeed = ScrollSpeed(rawValue: repo.string(SettingsRepository.Keys.tickerSpeed) ?? "") ?? .medium
         self.pauseOnHover = repo.string(SettingsRepository.Keys.pauseOnHover) != "0"
         self.pauseWhenClosed = repo.string(SettingsRepository.Keys.pauseWhenClosed) != "0"
-        self.maxItems = Int(repo.string(SettingsRepository.Keys.maxTickerItems) ?? "10") ?? 10
+        self.openMarketsFirst = repo.string(SettingsRepository.Keys.openMarketsFirst) == "1"
+        self.maxItems = min(50, max(1, Int(repo.string(SettingsRepository.Keys.maxTickerItems) ?? "") ?? 10))
         // Summary 三项默认不显示(避免菜单栏一启动就长),用户主动开启
         self.showTotalAssets = repo.string(SettingsRepository.Keys.tickerShowTotalAssets) == "1"
         self.showTodayPnL = repo.string(SettingsRepository.Keys.tickerShowTodayPnL) == "1"
@@ -158,7 +162,7 @@ final class TickerPreferences: ObservableObject {
             try? repo.set(SettingsRepository.Keys.tickerDisplayMode, TickerDisplayMode.scroll.rawValue)
         }
         self.minimalMetric = MinimalMetric(rawValue: repo.string(SettingsRepository.Keys.tickerMinimalMetric) ?? "") ?? .todayPnL
-        self.carouselDwell = Int(repo.string(SettingsRepository.Keys.tickerCarouselDwell) ?? "") ?? 4
+        self.carouselDwell = min(60, max(1, Int(repo.string(SettingsRepository.Keys.tickerCarouselDwell) ?? "") ?? 4))
         self.showAppIcon = repo.string(SettingsRepository.Keys.tickerShowAppIcon) != "0"
         self.showQuoteCode = migratesScrollNoCode ? false : repo.string(SettingsRepository.Keys.tickerShowQuoteCode) != "0"
         if migratesScrollNoCode {
@@ -184,6 +188,52 @@ final class TickerPreferences: ObservableObject {
         self.showDirectionArrow = repo.string(SettingsRepository.Keys.tickerShowDirectionArrow) == "1"
         migrateMinimalModeIfNeeded()
     }
+
+    func reload() {
+        let next = TickerPreferences(repo: repo)
+        colorScheme = next.colorScheme
+        scrollSpeed = next.scrollSpeed
+        pauseOnHover = next.pauseOnHover
+        pauseWhenClosed = next.pauseWhenClosed
+        openMarketsFirst = next.openMarketsFirst
+        maxItems = next.maxItems
+        showTotalAssets = next.showTotalAssets
+        showTodayPnL = next.showTodayPnL
+        showAllTimePnL = next.showAllTimePnL
+        showAppIcon = next.showAppIcon
+        showQuoteCode = next.showQuoteCode
+        showQuoteName = next.showQuoteName
+        menuBarWidth = next.menuBarWidth
+        scrollMenuBarWidth = next.scrollMenuBarWidth
+        carouselMenuBarWidth = next.carouselMenuBarWidth
+        compactMenuBarWidth = next.compactMenuBarWidth
+        scrollAutoWidth = next.scrollAutoWidth
+        carouselAutoWidth = next.carouselAutoWidth
+        compactAutoWidth = next.compactAutoWidth
+        tickerIndexIDs = next.tickerIndexIDs
+        displayMode = next.displayMode
+        minimalMetric = next.minimalMetric
+        carouselDwell = next.carouselDwell
+        showDirectionArrow = next.showDirectionArrow
+    }
+
+    /// Presets never modify a holding, watchlist entry or privacy setting.
+    func apply(_ preset: Preset) {
+        displayMode = preset == .markets ? .carousel : .compact
+        tickerIndexIDs = preset == .markets ? Set(IndexCatalog.all.filter { $0.market == .a }.map(\.id)) : []
+        showTodayPnL = preset != .markets
+        showAllTimePnL = preset == .overview
+        showTotalAssets = preset == .overview
+        showDirectionArrow = preset == .focus
+        if preset == .markets {
+            carouselAutoWidth = true
+            pauseWhenClosed = false
+        } else {
+            compactAutoWidth = true
+        }
+    }
+
+    enum Preset { case focus, markets, overview }
 
     private func migrateMinimalModeIfNeeded() {
         guard displayMode == .minimal else { return }

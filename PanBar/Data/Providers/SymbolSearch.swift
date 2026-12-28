@@ -29,7 +29,11 @@ struct SymbolSearchResult: Identifiable, Equatable, Hashable, Sendable {
 ///       [4] type   = GP / GP-A(股票)/ ZS(指数)/ QZ(权证)/ JJ(基金)
 ///
 ///   - 空结果:`v_hint="N";`
-final class SymbolSearch: Sendable {
+protocol SearchProvider: Sendable {
+    func search(_ query: String) async throws -> [SymbolSearchResult]
+}
+
+final class SymbolSearch: SearchProvider {
     let http: HTTPClient
 
     /// 允许的「非股票」类型:基金 / ETF / LOF / 可转债。
@@ -78,7 +82,7 @@ final class SymbolSearch: Sendable {
 
             guard Self.isAllowedType(type) else { continue }
             guard let sid = decodeSymbol(market: marketStr, rawCode: rawCode) else { continue }
-            if !seen.insert(sid.storageKey).inserted { continue }
+            if !sid.isValid || !seen.insert(sid.storageKey).inserted { continue }
 
             let name = decodeJSONString(nameRaw)
             out.append(SymbolSearchResult(symbol: sid, name: name.isEmpty ? sid.code : name))
@@ -98,13 +102,11 @@ final class SymbolSearch: Sendable {
             let padded = code.leftPadded(toLength: 5, withPad: "0")
             return SymbolID(code: padded, market: .hk)
         case "us":
-            // 去掉 .oq / .n / .ps 等后缀,转大写
-            let body: String
-            if let dot = code.firstIndex(of: ".") {
-                body = String(code[..<dot])
-            } else {
-                body = code
-            }
+            // Only remove a feed suffix, preserving share classes such as BRK.B.
+            let suffixes = [".oq", ".n", ".ps"]
+            let suffix = suffixes.first { code.lowercased().hasSuffix($0) } ?? ""
+            let body = String(code.dropLast(suffix.count))
+            guard !body.isEmpty else { return nil }
             return SymbolID(code: body.uppercased(), market: .us)
         default:
             return nil

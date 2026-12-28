@@ -1,76 +1,88 @@
 import Foundation
 
-/// 持仓服务:加载行情后,计算每只持仓的盈亏与汇总到本位币的 PortfolioSnapshot。
+struct PortfolioInputs: Sendable {
+    var holdings: [Holding]
+    var watchlist: [WatchItem]
+    var alertSymbols: Set<SymbolID>
+    var baseCurrency: Currency
+    var portfolio: Portfolio? = nil
+
+    var symbols: Set<SymbolID> {
+        Set(holdings.map(\.symbol)).union(watchlist.map(\.symbol)).union(alertSymbols)
+    }
+}
+
+protocol PortfolioReading: Sendable {
+    func loadPortfolio() throws -> PortfolioInputs
+    func savedQuotes() -> [SymbolID: Quote]
+}
+
 actor PortfolioService {
-    private let holdingsRepo: HoldingsRepository
-    private let watchlistRepo: WatchlistRepository
-    private let settingsRepo: SettingsRepository
+    private let store: PortfolioReading
     private let provider: QuoteProvider
     private let fx: FXService
 
-    init(
-        holdingsRepo: HoldingsRepository,
-        watchlistRepo: WatchlistRepository,
-        settingsRepo: SettingsRepository,
-        provider: QuoteProvider,
-        fx: FXService
-    ) {
-        self.holdingsRepo = holdingsRepo
-        self.watchlistRepo = watchlistRepo
-        self.settingsRepo = settingsRepo
+    init(store: PortfolioReading, provider: QuoteProvider, fx: FXService) {
+        self.store = store
         self.provider = provider
         self.fx = fx
     }
 
-    /// 拉取所有持仓 + 自选 → 一次性请求行情 → 构建快照。
-    func computeSnapshot() async throws -> PortfolioSnapshot {
-        let holdings = (try? holdingsRepo.all()) ?? []
-        let watchlist = (try? watchlistRepo.all()) ?? []
-
-        // 合并所有 SymbolID(持仓 + 自选),去重后一次拉取
-        var allSymbols = Set<SymbolID>()
-        for h in holdings { allSymbols.insert(h.symbol) }
-        for w in watchlist { allSymbols.insert(w.symbol) }
-
-        let quotes: [SymbolID: Quote]
-        if allSymbols.isEmpty {
-            quotes = [:]
-        } else {
-            let fetched = try await provider.fetch(Array(allSymbols))
-            guard !fetched.isEmpty else { throw ProviderError.empty }
-            quotes = fetched
+    func localSnapshot(cached: [SymbolID: Quote], openMarkets: Set<Market>) async throws -> PortfolioSnapshot {
+        let input = try store.loadPortfolio()
+        var prices = cached
+        if !input.symbols.isSubset(of: cached.keys) {
+            prices.merge(store.savedQuotes()) { current, disk in current.timestamp >= disk.timestamp ? current : disk }
         }
-
-        let converter = await fx.currentConverter()
-        let baseCurrency = settingsRepo.baseCurrency
-        return Self.computeSnapshotSync(
-            holdings: holdings,
-            quotes: quotes,
-            converter: converter,
-            baseCurrency: baseCurrency
-        )
+        return Self.assemble(input, updates: [:], cached: prices, converter: await fx.currentConverter(),
+                             openMarkets: openMarkets)
     }
 
-    /// 不走网络,只用调用方提供的行情。用于「秒出 + 后台刷新」。
-    func computeSnapshot(usingCachedQuotes cached: [SymbolID: Quote]) async -> PortfolioSnapshot {
-        let holdings = (try? holdingsRepo.all()) ?? []
-        let converter = await fx.currentConverter()
-        let baseCurrency = settingsRepo.baseCurrency
-        return Self.computeSnapshotSync(
-            holdings: holdings,
-            quotes: cached,
-            converter: converter,
-            baseCurrency: baseCurrency
-        )
+    func computeSnapshot(cached: [SymbolID: Quote], fetch: Bool = true,
+                         openMarkets: Set<Market>? = nil) async throws -> PortfolioSnapshot {
+        let input = try store.loadPortfolio()
+        var updates: [SymbolID: Quote] = [:]
+        if fetch && !input.symbols.isEmpty {
+            updates = (try? await provider.fetch(Array(input.symbols))) ?? [:]
+        }
+        try Task.checkCancellation()
+        return Self.assemble(input, updates: updates, cached: cached, converter: await fx.currentConverter(),
+                             openMarkets: openMarkets)
     }
 
-    /// 纯函数版本 —— 无 actor 调用、无 await,可在 @MainActor init 里直接用,
-    /// 让 popover 一打开就有完整 totalAssets / pnl(冷启动场景)。
+    static func assemble(_ input: PortfolioInputs, updates: [SymbolID: Quote], cached: [SymbolID: Quote],
+                         converter: CurrencyConverter, now: Date = Date(),
+                         openMarkets: Set<Market>? = nil) -> PortfolioSnapshot {
+        let requested = input.symbols
+        let valid = updates.filter { requested.contains($0.key) && $0.key == $0.value.symbol && $0.value.isValid }
+        let merged = cached.filter { requested.contains($0.key) }.merging(valid) { old, new in
+            old.isValid && old.timestamp <= now && old.timestamp > new.timestamp ? old : new
+        }
+        var result = computeSnapshotSync(holdings: input.holdings, quotes: merged, converter: converter,
+                                         baseCurrency: input.baseCurrency, now: now)
+        result.freshSymbols = Set(valid.compactMap { key, quote in
+            result.allQuotes[key] == quote ? key : nil
+        })
+        result.cachedSymbols = Set(result.allQuotes.keys).subtracting(result.freshSymbols)
+        let open = openMarkets ?? Set(Market.allCases.filter { MarketClock().status($0, at: now) == .open })
+        result.delayedSymbols = Set(result.allQuotes.compactMap { key, quote in
+            if quote.timestamp <= Quote.unknownTime || quote.timestamp.timeIntervalSince(now) > 60 ||
+                (open.contains(key.market) && !quote.isRecent(at: now)) { return key }
+            return nil
+        })
+        result.missingSymbols = requested.subtracting(result.allQuotes.keys)
+        result.watchlist = input.watchlist
+        result.portfolioID = input.portfolio?.id
+        result.portfolioName = input.portfolio?.name
+        return result
+    }
+
     static func computeSnapshotSync(
         holdings: [Holding],
         quotes: [SymbolID: Quote],
         converter: CurrencyConverter,
-        baseCurrency: Currency
+        baseCurrency: Currency,
+        now: Date = Date()
     ) -> PortfolioSnapshot {
         var positions: [HoldingPosition] = []
         var totalAssets: Decimal = 0
@@ -78,9 +90,17 @@ actor PortfolioService {
         var todayPnL: Decimal = 0
         var allTimePnL: Decimal = 0
 
+        var missingCurrencies = Set<Currency>()
+        var staleFX = false
+        let valid = quotes.filter { $0.key == $0.value.symbol && $0.value.isValid }
         for h in holdings {
-            let q = quotes[h.symbol]
-            let price = q?.price ?? h.costPrice
+            let q = valid[h.symbol]
+            guard let price = q?.price else {
+                // Keep the row visible. Do not invent a market value from cost.
+                positions.append(HoldingPosition(holding: h, quote: nil, marketValue: 0,
+                    pnl: 0, pnlPct: 0, todayPnL: 0, baseMarketValue: nil, baseTodayPnL: nil, basePnL: nil))
+                continue
+            }
             let prevClose = q?.prevClose ?? price
             let marketValue = price * h.quantity
             let costValue = h.costPrice * h.quantity
@@ -95,6 +115,9 @@ actor PortfolioService {
             let baseTodayPnL = converter.convert(dayPnL, from: h.currency, to: baseCurrency)
             let basePnL = converter.convert(pnl, from: h.currency, to: baseCurrency)
             let baseCost = converter.convert(costValue, from: h.currency, to: baseCurrency)
+
+            if baseMarketValue == nil { missingCurrencies.insert(h.currency) }
+            if converter.isStale(from: h.currency, to: baseCurrency, at: now) { staleFX = true }
 
             positions.append(HoldingPosition(
                 holding: h,
@@ -133,13 +156,12 @@ actor PortfolioService {
             allTimePnL: allTimePnL,
             allTimePnLPct: allTimePnLPct,
             positions: positions,
-            allQuotes: quotes,
-            asOf: Date()
+            allQuotes: valid,
+            asOf: now,
+            freshSymbols: Set(valid.keys),
+            missingSymbols: Set(holdings.map(\.symbol)).subtracting(valid.keys),
+            missingCurrencies: missingCurrencies, staleFX: staleFX
         )
     }
 
-    /// 仅返回行情字典(供 ticker 使用)。
-    func fetchQuotes(for symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
-        try await provider.fetch(symbols)
-    }
 }

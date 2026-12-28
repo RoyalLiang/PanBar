@@ -30,6 +30,35 @@ struct PortfolioSnapshot: Equatable, Sendable {
     /// 全部本轮拉到的行情(持仓 + 自选合并),供菜单栏 ticker 和 Watchlist 行使用。
     let allQuotes: [SymbolID: Quote]
     let asOf: Date
+    var freshSymbols: Set<SymbolID> = []
+    var cachedSymbols: Set<SymbolID> = []
+    var delayedSymbols: Set<SymbolID> = []
+    func estimated(_ symbol: SymbolID) -> Bool {
+        cachedSymbols.contains(symbol) || delayedSymbols.contains(symbol)
+    }
+    var missingSymbols: Set<SymbolID> = []
+    var missingCurrencies: Set<Currency> = []
+    var staleFX = false
+    var watchlist: [WatchItem] = []
+    var portfolioID: UUID?
+    var portfolioName: String?
+
+    var hasCompleteValuation: Bool {
+        missingCurrencies.isEmpty && positions.allSatisfy { $0.quote != nil }
+    }
+
+    var hasEstimate: Bool {
+        staleFX || positions.contains { estimated($0.holding.symbol) }
+    }
+
+    var isPartial: Bool {
+        !missingSymbols.isEmpty || !cachedSymbols.isEmpty || !delayedSymbols.isEmpty || !missingCurrencies.isEmpty || staleFX
+    }
+
+    var freshQuotes: [SymbolID: Quote] {
+        allQuotes.filter { freshSymbols.contains($0.key) }
+    }
+
 
     static let empty = PortfolioSnapshot(
         baseCurrency: .cny,

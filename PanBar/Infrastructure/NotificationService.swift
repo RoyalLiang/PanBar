@@ -8,6 +8,7 @@ import AppKit
 final class NotificationService: NSObject, ObservableObject {
     static let shared = NotificationService()
     private let center = UNUserNotificationCenter.current()
+    var privacyHidden = false
     private var requested = false
     /// @Published 之后 AlertsPane 用 @ObservedObject 订阅,系统设置里改完权限
     /// 切回 app 立刻看到 banner 消失。
@@ -36,7 +37,7 @@ final class NotificationService: NSObject, ObservableObject {
         requested = true
         center.requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, error in
             if let error = error {
-                Log.app.warning("notification auth error: \(String(describing: error), privacy: .public)")
+                Log.app.warning("notification auth error: \(String(describing: error), privacy: .private)")
             } else {
                 Log.app.info("notification auth granted=\(granted, privacy: .public)")
             }
@@ -57,7 +58,8 @@ final class NotificationService: NSObject, ObservableObject {
     /// 发送本地通知。`identifier` 相同会替换前一条。
     /// 如果权限被拒,会落回弹窗,确保用户能看到事件。
     func send(identifier: String, title: String, body: String, sound: Bool = true) {
-        diag("send id=\(identifier) title=\(title)")
+        let title = privacyHidden ? "PanBar" : title
+        let body = privacyHidden ? L("privacy.hidden") : body
 
         let content = UNMutableNotificationContent()
         content.title = title
@@ -69,17 +71,8 @@ final class NotificationService: NSObject, ObservableObject {
             content: content,
             trigger: nil
         )
-        center.add(request) { [weak self] error in
-            if let error = error {
-                Log.app.error("notification add failed: \(String(describing: error), privacy: .public)")
-                Task { @MainActor in
-                    self?.diag("add failed: \(error)")
-                }
-            } else {
-                Task { @MainActor in
-                    self?.diag("add ok id=\(identifier)")
-                }
-            }
+        center.add(request) { error in
+            if error != nil { Log.app.error("notification delivery failed") }
         }
 
         // 同步检查权限,如果是 denied 就走弹窗 fallback
@@ -94,8 +87,8 @@ final class NotificationService: NSObject, ObservableObject {
 
     private func showFallbackAlert(title: String, body: String) {
         let alert = NSAlert()
-        alert.messageText = "PanBar · \(title)"
-        alert.informativeText = body + "\n\n" + L("notification.fallbackHint", comment: "")
+        alert.messageText = privacyHidden ? "PanBar" : "PanBar · \(title)"
+        alert.informativeText = (privacyHidden ? L("privacy.hidden") : body) + "\n\n" + L("notification.fallbackHint", comment: "")
         alert.alertStyle = .informational
         alert.addButton(withTitle: L("action.ok", comment: ""))
         alert.addButton(withTitle: L("notification.openSettings", comment: ""))
@@ -116,19 +109,6 @@ final class NotificationService: NSObject, ObservableObject {
         )
     }
 
-    private func diag(_ msg: String) {
-        let line = "[\(Date())] Notification: \(msg)\n"
-        let url = URL(fileURLWithPath: "/tmp/panbar-alerts.log")
-        if let data = line.data(using: .utf8) {
-            if let handle = try? FileHandle(forWritingTo: url) {
-                _ = try? handle.seekToEnd()
-                try? handle.write(contentsOf: data)
-                try? handle.close()
-            } else {
-                try? data.write(to: url)
-            }
-        }
-    }
 }
 
 extension NotificationService: UNUserNotificationCenterDelegate {
@@ -140,3 +120,4 @@ extension NotificationService: UNUserNotificationCenterDelegate {
         completionHandler([.banner, .sound, .list])
     }
 }
+extension NotificationService: AlertNotifying {}

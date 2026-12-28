@@ -61,7 +61,7 @@ enum LanguageManager {
         do {
             try task.run()
         } catch {
-            Log.app.error("relaunch failed: \(String(describing: error), privacy: .public)")
+            Log.app.error("relaunch failed: \(String(describing: error), privacy: .private)")
         }
         // 留一点点时间让 open 命令真正起来
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {

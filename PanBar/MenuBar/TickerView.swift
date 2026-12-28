@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 
 /// 自绘的滚动 ticker 视图。绘制一个 P 图标 + 不停向左滚动的 NSAttributedString。
 final class TickerView: NSView {
@@ -9,13 +10,13 @@ final class TickerView: NSView {
     /// 滚动速度(像素 / 秒)。
     var pixelsPerSecond: CGFloat = 30
     /// 是否在 hover 时暂停。
-    var pauseOnHover: Bool = true
+    var pauseOnHover: Bool = true { didSet { syncTimer() } }
     /// 由 controller 同步过来的 hover 状态(view 不在 window 里,自己监听不到)
-    var hovered: Bool = false
+    var hovered: Bool = false { didSet { syncTimer() } }
     private var paused: Bool = false
     /// 动画帧或数据更新后,通知 controller 重新捕图。
     var onContentChanged: (() -> Void)?
-    private var displayLink: CVDisplayLink?
+    private var timer: Timer?
     private var lastTimestamp: CFTimeInterval = 0
     /// 文字与图标之间的间距。
     let iconWidth: CGFloat = 18
@@ -24,7 +25,7 @@ final class TickerView: NSView {
     /// 滚动文字可视区宽度(超出会被裁剪)。
     var visibleTextWidth: CGFloat = 280
     /// 隐私模式:屏幕共享或用户手动开启时,只显示图标和 "•••",不绘制具体行情。
-    var privacyHidden: Bool = false
+    var privacyHidden: Bool = false { didSet { syncTimer() } }
     /// 没有任何可见内容时仍保留一点点击区域,但不显示占位文字。
     private let emptyHitTargetWidth: CGFloat = 24
 
@@ -71,18 +72,19 @@ final class TickerView: NSView {
         wantsLayer = true
         layer?.backgroundColor = .clear
         appearance = NSAppearance(named: .darkAqua)
-        startAnimation()
     }
 
     deinit {
-        stopAnimation()
+        timer?.invalidate()
     }
 
     // MARK: data
 
     func update(attributed: NSAttributedString) {
+        if paused { offset = 0 }
         self.attributed = attributed
         self.attributedWidth = attributed.size().width
+        syncTimer()
         if attributedWidth > 0 {
             visibleTextWidth = min(520, max(20, attributedWidth + 8))
         } else {
@@ -98,36 +100,27 @@ final class TickerView: NSView {
 
     func setPaused(_ value: Bool) {
         paused = value
-    }
-
-    // MARK: animation
-
-    private func startAnimation() {
-        var dl: CVDisplayLink?
-        CVDisplayLinkCreateWithActiveCGDisplays(&dl)
-        guard let dl = dl else { return }
-        displayLink = dl
-        let opaqueSelf = Unmanaged.passUnretained(self).toOpaque()
-        CVDisplayLinkSetOutputCallback(dl, { _, inNow, _, _, _, displayLinkContext in
-            guard let context = displayLinkContext else { return kCVReturnSuccess }
-            let view = Unmanaged<TickerView>.fromOpaque(context).takeUnretainedValue()
-            let now = inNow.pointee
-            let timestamp = CFTimeInterval(now.hostTime) / CFTimeInterval(CVGetHostClockFrequency())
-            DispatchQueue.main.async {
-                view.step(timestamp: timestamp)
-            }
-            return kCVReturnSuccess
-        }, opaqueSelf)
-        CVDisplayLinkStart(dl)
-    }
-
-    private func stopAnimation() {
-        if let dl = displayLink { CVDisplayLinkStop(dl) }
-        displayLink = nil
+        syncTimer()
     }
 
     func invalidateAnimation() {
-        stopAnimation()
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func syncTimer() {
+        guard !paused, !privacyHidden, !(hovered && pauseOnHover), attributedWidth > 0 else {
+            invalidateAnimation()
+            return
+        }
+        guard timer == nil else { return }
+        let frame = 1.0 / (ProcessInfo.processInfo.isLowPowerModeEnabled ? 15.0 : 30.0)
+        let next = Timer(timeInterval: frame, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.step(timestamp: CACurrentMediaTime()) }
+        }
+        next.tolerance = 0.002
+        timer = next
+        RunLoop.main.add(next, forMode: .common)
     }
 
     private func step(timestamp: CFTimeInterval) {

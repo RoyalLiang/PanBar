@@ -3,8 +3,9 @@ import AppKit
 
 /// 菜单栏滚动条上一格内容。可以是一只股票行情、一个大盘指数、或者汇总指标。
 enum TickerItem {
-    case quote(Quote)
+    case quote(Quote, cached: Bool)
     case index(IndexQuote)
+    case missingIndex(IndexDescriptor)
     /// 汇总项,自带方向(用于配色):.up / .down / .neutral
     case summary(label: String, value: String, direction: TickerDirection)
 }
@@ -29,7 +30,7 @@ struct TickerRenderer {
 
     /// 渲染 ticker 串。
     /// 多项之间用 "  ·  " 分隔。
-    func render(items: [TickerItem]) -> NSAttributedString {
+    func render(items: [TickerItem], compactIndices: Bool = false) -> NSAttributedString {
         guard !items.isEmpty else {
             // 用户关闭全部展示项时保持视觉空白;具体 view 会保留最小点击宽度。
             return NSAttributedString()
@@ -44,10 +45,15 @@ struct TickerRenderer {
         for (i, item) in items.enumerated() {
             if i > 0 { out.append(separatorAttr) }
             switch item {
-            case .quote(let q):
+            case .quote(let q, let cached):
+                if cached { out.append(NSAttributedString(string: "≈", attributes: [.font: font, .foregroundColor: NSColor.systemOrange])) }
                 out.append(piece(for: q))
+            case .missingIndex(let index):
+                out.append(NSAttributedString(string: (compactIndices ? index.shortName : index.displayName) + " —", attributes: [
+                    .font: font, .foregroundColor: NSColor.secondaryLabelColor
+                ]))
             case .index(let iq):
-                out.append(indexPiece(for: iq))
+                out.append(indexPiece(for: iq, compact: compactIndices))
             case .summary(let label, let value, let dir):
                 out.append(summaryPiece(label: label, value: value, direction: dir))
             }
@@ -55,7 +61,7 @@ struct TickerRenderer {
         return out
     }
 
-    private func indexPiece(for q: IndexQuote) -> NSAttributedString {
+    private func indexPiece(for q: IndexQuote, compact: Bool) -> NSAttributedString {
         let nameAttr: [NSAttributedString.Key: Any] = [
             .font: font,
             .foregroundColor: NSColor.white.withAlphaComponent(0.92)
@@ -64,7 +70,7 @@ struct TickerRenderer {
             .font: NSFont.monospacedDigitSystemFont(ofSize: font.pointSize, weight: .regular),
             .foregroundColor: NSColor.white.withAlphaComponent(0.75)
         ]
-        let pctColor = q.change >= 0 ? upColor : downColor
+        let pctColor = q.change == 0 ? NSColor.secondaryLabelColor : (q.change > 0 ? upColor : downColor)
         let pctAttr: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: font.pointSize, weight: .semibold),
             .foregroundColor: pctColor
@@ -73,8 +79,9 @@ struct TickerRenderer {
         let pctText = String(format: "%@%.2f%%", pctSign, q.changePct * 100)
 
         let s = NSMutableAttributedString()
-        s.append(NSAttributedString(string: q.descriptor.displayName + " ", attributes: nameAttr))
-        s.append(NSAttributedString(string: formatPrice(q.price) + " ", attributes: valueAttr))
+        let label = compact ? q.descriptor.shortName : q.descriptor.displayName
+        s.append(NSAttributedString(string: label + (q.isCached ? " ≈" : " "), attributes: nameAttr))
+        if !compact { s.append(NSAttributedString(string: formatPrice(q.price) + " ", attributes: valueAttr)) }
         s.append(NSAttributedString(string: pctText, attributes: pctAttr))
         return s
     }
@@ -122,7 +129,7 @@ struct TickerRenderer {
             .font: NSFont.monospacedDigitSystemFont(ofSize: font.pointSize, weight: .regular),
             .foregroundColor: NSColor.white.withAlphaComponent(0.80)
         ]
-        let pctColor = q.change >= 0 ? upColor : downColor
+        let pctColor = q.change == 0 ? NSColor.secondaryLabelColor : (q.change > 0 ? upColor : downColor)
         let pctAttr: [NSAttributedString.Key: Any] = [
             .font: NSFont.monospacedDigitSystemFont(ofSize: font.pointSize, weight: .semibold),
             .foregroundColor: pctColor

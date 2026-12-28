@@ -5,12 +5,19 @@ import Combine
 @MainActor
 final class DataSourcePreferences: ObservableObject {
     @Published var preferences: [Market: ProviderPreference]
-    @Published var finnhubKey: String {
-        didSet {
-            if oldValue != finnhubKey {
-                try? repo.set(Keys.finnhubKey, finnhubKey)
-                onFinnhubKeyChange?(finnhubKey)
-            }
+    @Published private(set) var finnhubKey = ""
+    @Published private(set) var credentialError = false
+
+    func setKey(_ input: String) {
+        let value = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try CredentialStore.save(value)
+            try repo.remove(BackupBundle.legacyKey)
+            finnhubKey = value
+            onFinnhubKeyChange?(value)
+            credentialError = false
+        } catch {
+            credentialError = true
         }
     }
 
@@ -21,7 +28,6 @@ final class DataSourcePreferences: ObservableObject {
 
     enum Keys {
         static let providerPrefs = "provider_prefs"
-        static let finnhubKey = "finnhub_api_key"
     }
 
     init(repo: SettingsRepository) {
@@ -32,7 +38,7 @@ final class DataSourcePreferences: ObservableObject {
            let decoded = try? JSONDecoder().decode([String: ProviderPreference].self, from: data) {
             var loaded: [Market: ProviderPreference] = [:]
             for (k, v) in decoded {
-                if let m = Market(rawValue: k) { loaded[m] = v }
+                if let m = Market(rawValue: k) { loaded[m] = v.normalized(for: m) }
             }
             // 用默认值补全缺失市场
             for market in Market.allCases where loaded[market] == nil {
@@ -42,7 +48,21 @@ final class DataSourcePreferences: ObservableObject {
         } else {
             self.preferences = ProviderPreference.defaults
         }
-        self.finnhubKey = repo.string(Keys.finnhubKey) ?? ""
+        do {
+            let stored = try CredentialStore.read()
+            self.finnhubKey = stored ?? ""
+            if let old = repo.string(BackupBundle.legacyKey) {
+                if stored == nil && !old.isEmpty {
+                    try CredentialStore.save(old)
+                    guard try CredentialStore.read() == old else { throw StoreError.invalidRecord }
+                    self.finnhubKey = old
+                }
+                try repo.remove(BackupBundle.legacyKey)
+            }
+        } catch {
+            // Preserve the legacy entry until a Keychain write has succeeded.
+            self.credentialError = true
+        }
     }
 
     func updatePreferences(_ prefs: [Market: ProviderPreference]) {

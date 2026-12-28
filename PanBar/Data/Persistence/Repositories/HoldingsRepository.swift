@@ -2,10 +2,11 @@ import Foundation
 import GRDB
 
 /// 内部 GRDB record。
-private struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
+struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "holding"
 
     var id: String
+    var portfolioID: String?
     var code: String
     var market: String
     var name: String
@@ -25,6 +26,7 @@ private struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
               let id = UUID(uuidString: id) else { return nil }
         return Holding(
             id: id,
+            portfolioID: portfolioID.flatMap(UUID.init(uuidString:)),
             symbol: SymbolID(code: code, market: market),
             name: name,
             quantity: quantity,
@@ -40,6 +42,7 @@ private struct HoldingRecord: Codable, FetchableRecord, PersistableRecord {
     static func from(_ h: Holding) -> HoldingRecord {
         HoldingRecord(
             id: h.id.uuidString,
+            portfolioID: h.portfolioID?.uuidString,
             code: h.symbol.code,
             market: h.symbol.market.rawValue,
             name: h.name,
@@ -69,6 +72,13 @@ struct HoldingsRepository {
     func upsert(_ holding: Holding) throws {
         try dbPool.write { db in
             try HoldingRecord.from(holding).save(db)
+        }
+    }
+
+    func setInTicker(_ value: Bool, id: UUID) throws {
+        try dbPool.write { db in
+            try db.execute(sql: "UPDATE holding SET inTicker = ? WHERE id = ?", arguments: [value, id.uuidString])
+            guard db.changesCount == 1 else { throw StoreError.changed }
         }
     }
 

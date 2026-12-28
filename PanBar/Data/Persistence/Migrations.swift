@@ -3,6 +3,10 @@ import GRDB
 
 enum Migrations {
     static func register(_ dbPool: DatabasePool) throws {
+        try migrations().migrate(dbPool)
+    }
+
+    static func migrations() -> DatabaseMigrator {
         var migrator = DatabaseMigrator()
 
         migrator.registerMigration("v1") { db in
@@ -104,6 +108,18 @@ enum Migrations {
             }
         }
 
-        try migrator.migrate(dbPool)
+        migrator.registerMigration("v7_portfolios") { db in
+            // nil is the existing default account. Leave legacy IDs and cost basis intact.
+            try db.alter(table: "holding") { t in t.add(column: "portfolioID", .text) }
+            try db.alter(table: "alert") { t in t.add(column: "crossingOnly", .boolean) }
+            try db.create(table: "journal") { t in
+                t.column("kind", .text).notNull()
+                t.column("key", .text).notNull()
+                t.column("payload", .blob).notNull()
+                t.primaryKey(["kind", "key"])
+            }
+        }
+
+        return migrator
     }
 }

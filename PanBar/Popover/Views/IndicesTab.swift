@@ -3,101 +3,77 @@ import SwiftUI
 struct IndicesTab: View {
     @EnvironmentObject var refresher: QuoteRefresher
     @EnvironmentObject var prefs: TickerPreferences
-    @EnvironmentObject var vm: PopoverViewModel   // 拿 settingsRepo 读浏览器模板
+    @EnvironmentObject var vm: PopoverViewModel
 
     var body: some View {
+        let rows = Dictionary(refresher.indexQuotes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         ScrollView {
             LazyVStack(spacing: 0) {
-                if refresher.indexQuotes.isEmpty {
-                    emptyState
-                } else {
-                    ForEach(refresher.indexQuotes) { q in
-                        IndexRow(quote: q, scheme: prefs.colorScheme)
-                            .contextMenu {
-                                Button(L("action.openInBrowser", comment: "")) {
-                                    openInBrowser(q.descriptor)
+                ForEach(IndexCatalog.all) { index in
+                    let quote = rows[index.id]
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(index.displayName).font(.system(size: 13, weight: .semibold))
+                            HStack(spacing: 6) {
+                                Text(index.market.displayName)
+                                if let quote {
+                                    if quote.isCached { Text(L("data.cached")).foregroundColor(.orange) }
+                                    if let source = quote.source { Text(source.displayName) }
+                                    if Calendar.current.isDateInToday(quote.fetchedAt) {
+                                        Text(quote.fetchedAt, style: .time)
+                                    } else {
+                                        Text(quote.fetchedAt, style: .date)
+                                    }
                                 }
                             }
-                            .onTapGesture(count: 2) {
-                                openInBrowser(q.descriptor)
+                            .font(.system(size: 10))
+                            .foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        if let quote {
+                            VStack(alignment: .trailing, spacing: 2) {
+                                Text(quote.price.formatted(.number.precision(.fractionLength(2))))
+                                    .font(.system(size: 13, weight: .semibold))
+                                Text(String(format: "%+.2f   %+.2f%%", NSDecimalNumber(decimal: quote.change).doubleValue, quote.changePct * 100))
+                                    .font(.system(size: 10, weight: .semibold))
+                                    .foregroundColor(quote.change == 0 ? .secondary :
+                                        (quote.change > 0 ? SemanticColors.up(scheme: prefs.colorScheme) : SemanticColors.down(scheme: prefs.colorScheme)))
                             }
-                        Divider().opacity(0.4)
+                            .monospacedDigit()
+                        } else {
+                            Text(refresher.isRefreshingIndices ? L("loading") : L("data.unavailable"))
+                                .foregroundColor(.secondary).font(.caption)
+                        }
+                        Button {
+                            if prefs.tickerIndexIDs.contains(index.id) { prefs.tickerIndexIDs.remove(index.id) }
+                            else {
+                                prefs.tickerIndexIDs.insert(index.id)
+                                if quote?.isCached != false { refresher.refreshIndices() }
+                            }
+                        } label: {
+                            Image(systemName: prefs.tickerIndexIDs.contains(index.id) ? "pin.fill" : "pin")
+                        }
+                        .buttonStyle(.plain).help(L("indices.pin"))
                     }
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .contentShape(Rectangle())
+                    .contextMenu { Button(L("action.openInBrowser")) { openInBrowser(index) } }
+                    .onTapGesture(count: 2) { openInBrowser(index) }
+                    Divider().opacity(0.4)
                 }
             }
         }
         .frame(maxHeight: 320)
+        .accessibilityIdentifier("indices.list")
+        .onAppear {
+            if Date().timeIntervalSince(refresher.indexLastUpdated ?? .distantPast) > 15 {
+                refresher.refreshIndices()
+            }
+        }
     }
 
     private func openInBrowser(_ index: IndexDescriptor) {
         let template = vm.settingsRepo.string(BrowserURLBuilder.templateKey) ?? BrowserURLBuilder.Template.xueqiu.rawValue
-        if let url = BrowserURLBuilder.url(template: template, index: index) {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "chart.line.uptrend.xyaxis")
-                .font(.system(size: 28))
-                .foregroundColor(.secondary)
-            Text(L("indices.empty", comment: ""))
-                .font(.system(size: 12))
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-    }
-}
-
-private struct IndexRow: View {
-    let quote: IndexQuote
-    let scheme: TickerColorScheme
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(quote.descriptor.displayName)
-                    .font(.system(size: 13, weight: .semibold))
-                Text(quote.descriptor.market.displayName)
-                    .font(.system(size: 10))
-                    .foregroundColor(.secondary)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(formatPrice(quote.price))
-                    .font(.system(size: 13, weight: .semibold))
-                    .monospacedDigit()
-                HStack(spacing: 4) {
-                    let color: Color = quote.change >= 0 ? SemanticColors.up(scheme: scheme) : SemanticColors.down(scheme: scheme)
-                    Text(signed(quote.change))
-                        .font(.system(size: 10))
-                        .foregroundColor(color)
-                        .monospacedDigit()
-                    Text(String(format: "%+.2f%%", quote.changePct * 100))
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundColor(color)
-                        .monospacedDigit()
-                }
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
-    }
-
-    private func formatPrice(_ price: Decimal) -> String {
-        let fmt = NumberFormatter()
-        fmt.minimumFractionDigits = 2
-        fmt.maximumFractionDigits = 2
-        fmt.usesGroupingSeparator = true
-        return fmt.string(from: NSDecimalNumber(decimal: price)) ?? "\(price)"
-    }
-
-    private func signed(_ value: Decimal) -> String {
-        let sign = value >= 0 ? "+" : ""
-        let fmt = NumberFormatter()
-        fmt.minimumFractionDigits = 2
-        fmt.maximumFractionDigits = 2
-        return sign + (fmt.string(from: NSDecimalNumber(decimal: value)) ?? "\(value)")
+        if let url = BrowserURLBuilder.url(template: template, index: index) { NSWorkspace.shared.open(url) }
     }
 }

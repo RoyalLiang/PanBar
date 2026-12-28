@@ -5,6 +5,9 @@ enum AlertCondition: String, Codable, CaseIterable, Sendable {
     case priceBelow          // 价格 ≤ 阈值
     case changePctAbove      // 日涨跌幅 ≥ 阈值(小数 0.05 = 5%)
     case changePctBelow
+    case returnAbove, returnBelow
+    case pnlAbove, pnlBelow
+    case weightAbove
 
     var displayName: String {
         switch self {
@@ -12,13 +15,33 @@ enum AlertCondition: String, Codable, CaseIterable, Sendable {
         case .priceBelow:     return L("alert.cond.priceBelow", comment: "")
         case .changePctAbove: return L("alert.cond.changePctAbove", comment: "")
         case .changePctBelow: return L("alert.cond.changePctBelow", comment: "")
+        case .returnAbove: return L("alert.cond.returnAbove")
+        case .returnBelow: return L("alert.cond.returnBelow")
+        case .pnlAbove: return L("alert.cond.pnlAbove")
+        case .pnlBelow: return L("alert.cond.pnlBelow")
+        case .weightAbove: return L("alert.cond.weightAbove")
         }
     }
 
     var isPercent: Bool {
         switch self {
-        case .changePctAbove, .changePctBelow: return true
-        case .priceAbove, .priceBelow:         return false
+        case .changePctAbove, .changePctBelow, .returnAbove, .returnBelow, .weightAbove: return true
+        case .priceAbove, .priceBelow, .pnlAbove, .pnlBelow: return false
+        }
+    }
+
+    var needsPosition: Bool {
+        switch self {
+        case .returnAbove, .returnBelow, .pnlAbove, .pnlBelow, .weightAbove: return true
+        default: return false
+        }
+    }
+
+    func accepts(_ value: Decimal) -> Bool {
+        switch self {
+        case .weightAbove: return (0...1).contains(value)
+        case .priceAbove, .priceBelow: return value > 0
+        default: return !value.isNaN
         }
     }
 }
@@ -47,6 +70,7 @@ struct Alert: Equatable, Codable, Sendable, Identifiable {
     var secondaryThreshold: Decimal?
     var conditionLogic: ConditionLogic
 
+    var crossingOnly: Bool? = nil
     var isActive: Bool
     var lastTriggeredAt: Date?
     var cooldownSeconds: Int
@@ -103,11 +127,7 @@ struct Alert: Equatable, Codable, Sendable, Identifiable {
         return date.timeIntervalSince(last) < TimeInterval(cooldownSeconds)
     }
 
-    /// 当前日期(market 本地时区,A 股用上海)
-    static func todayKey(in tz: TimeZone = TimeZone(identifier: "Asia/Shanghai")!) -> String {
-        let fmt = DateFormatter()
-        fmt.dateFormat = "yyyy-MM-dd"
-        fmt.timeZone = tz
-        return fmt.string(from: Date())
+    func dayKey(at date: Date = Date()) -> String {
+        MarketClock.dateString(date, tz: symbol.market.timeZone)
     }
 }

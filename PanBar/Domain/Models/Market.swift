@@ -23,8 +23,9 @@ enum Market: String, Codable, CaseIterable, Sendable {
 
     var timeZone: TimeZone {
         switch self {
-        case .a, .hk: return TimeZone(identifier: "Asia/Shanghai")!
-        case .us:     return TimeZone(identifier: "America/New_York")!
+        case .a: return TimeZone(identifier: "Asia/Shanghai")!
+        case .hk: return TimeZone(identifier: "Asia/Hong_Kong")!
+        case .us: return TimeZone(identifier: "America/New_York")!
         }
     }
 }

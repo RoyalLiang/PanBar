@@ -41,8 +41,6 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleDisplayName: "$(BUNDLE_DISPLAY_NAME)"
-        NSAppTransportSecurity:
-          NSAllowsArbitraryLoads: true
         CFBundleLocalizations:
           - zh-Hans
           - en
@@ -63,7 +61,7 @@ targets:
           PRODUCT_BUNDLE_IDENTIFIER: app.panbar.PanBar.debug
           PRODUCT_NAME: PanBar-Dev
           BUNDLE_DISPLAY_NAME: PanBar Dev
-          # Debug 走无沙盒 entitlements,Sparkle 不需要 Hardened Runtime 也能加载 XPC
+          # Debug 使用独立的 entitlements 和数据目录
           CODE_SIGN_ENTITLEMENTS: PanBar/Resources/PanBar-Debug.entitlements
         Release:
           PRODUCT_BUNDLE_IDENTIFIER: app.panbar.PanBar

@@ -14,8 +14,8 @@ import Foundation
 ///   - 30: time string (yyyyMMddHHmmss)
 ///   - 33: pe
 struct TencentProvider: QuoteProvider {
-    let id = "tencent"
-    let supportedMarkets: Set<Market> = [.a, .hk, .us]
+    let id = ProviderID.tencent.rawValue
+    let supportedMarkets = ProviderID.tencent.markets
 
     let http: HTTPClient
 
@@ -32,7 +32,7 @@ struct TencentProvider: QuoteProvider {
             if let enc = SymbolEncoder.tencent(s) {
                 encodedPairs.append((enc, s))
             } else {
-                Log.quote.warning("Tencent: cannot encode \(s.description, privacy: .public)")
+                continue
             }
         }
         guard !encodedPairs.isEmpty else { return [:] }
@@ -47,7 +47,7 @@ struct TencentProvider: QuoteProvider {
     }
 
     func parse(_ text: String, encodedPairs: [(String, SymbolID)]) -> [SymbolID: Quote] {
-        let encodedMap = Dictionary(uniqueKeysWithValues: encodedPairs)
+        let encodedMap = Dictionary(encodedPairs, uniquingKeysWith: { first, _ in first })
         var result: [SymbolID: Quote] = [:]
         let lines = text.split(whereSeparator: { $0 == "\n" || $0 == ";" })
         for raw in lines {
@@ -64,13 +64,13 @@ struct TencentProvider: QuoteProvider {
             guard fields.count >= 7 else { continue }
 
             let name = fields[safe: 1] ?? symbolID.code
-            let price = Decimal(string: fields[safe: 3] ?? "0") ?? 0
-            let prevClose = Decimal(string: fields[safe: 4] ?? "0") ?? 0
+            guard let price = MarketNumber.parse(fields[3]), price > 0,
+                  let prevClose = MarketNumber.parse(fields[4]), prevClose > 0 else { continue }
             let open = Decimal(string: fields[safe: 5] ?? "")
             let volume = Decimal(string: fields[safe: 6] ?? "")
             let high = Decimal(string: fields[safe: 33] ?? "")
             let low = Decimal(string: fields[safe: 34] ?? "")
-            let timestamp = parseTencentTime(fields[safe: 30]) ?? Date()
+            let timestamp = parseTencentTime(fields[safe: 30], market: symbolID.market) ?? Quote.unknownTime
 
             result[symbolID] = Quote(
                 symbol: symbolID,
@@ -89,12 +89,15 @@ struct TencentProvider: QuoteProvider {
         return result
     }
 
-    private func parseTencentTime(_ s: String?) -> Date? {
+    private func parseTencentTime(_ s: String?, market: Market) -> Date? {
         guard let s = s, s.count >= 14 else { return nil }
         let fmt = DateFormatter()
-        fmt.dateFormat = "yyyyMMddHHmmss"
-        fmt.timeZone = TimeZone(identifier: "Asia/Shanghai")
-        return fmt.date(from: String(s.prefix(14)))
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        if s.contains("/") { fmt.dateFormat = "yyyy/MM/dd HH:mm:ss" }
+        else if s.contains("-") { fmt.dateFormat = "yyyy-MM-dd HH:mm:ss" }
+        else { fmt.dateFormat = "yyyyMMddHHmmss" }
+        fmt.timeZone = market.timeZone
+        return fmt.date(from: s)
     }
 }
 

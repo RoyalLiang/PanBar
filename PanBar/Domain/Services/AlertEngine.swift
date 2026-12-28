@@ -1,134 +1,166 @@
 import Foundation
 
-/// AlertEngine 根据最新行情判定预警规则触发。
+protocol AlertStore {
+    func active() throws -> [Alert]
+    func record(_ alert: Alert, quote: Quote, at date: Date) throws
+}
+
+@MainActor protocol AlertNotifying {
+    func send(identifier: String, title: String, body: String, sound: Bool)
+}
+
+struct AlertEvent: Identifiable, Codable, Sendable {
+    var id = UUID()
+    let alertID: UUID
+    let date: Date
+    let symbol: SymbolID
+    let price: Decimal
+    let changePct: Double
+}
+
 @MainActor
 final class AlertEngine {
-    private let alertsRepo: AlertsRepository
-    private let notifier: NotificationService
+    private let alertsRepo: AlertStore
+    private let notifier: AlertNotifying
     private let clock: MarketClock
+    private var previous: [UUID: (rule: Alert, matched: Bool, scope: UUID?)] = [:]
 
-    init(alertsRepo: AlertsRepository, notifier: NotificationService, clock: MarketClock = MarketClock()) {
+    init(alertsRepo: AlertStore, notifier: AlertNotifying, clock: MarketClock = MarketClock()) {
         self.alertsRepo = alertsRepo
         self.notifier = notifier
         self.clock = clock
     }
 
+    func reset(id: UUID? = nil) {
+        if let id { previous[id] = nil } else { previous.removeAll() }
+    }
+
     @discardableResult
-    func evaluate(quotes: [SymbolID: Quote]) -> [Alert] {
-        guard let alerts = try? alertsRepo.active() else { return [] }
+    func evaluate(quotes: [SymbolID: Quote], snapshot: PortfolioSnapshot? = nil, now: Date = Date()) throws -> [Alert] {
+        let alerts = try alertsRepo.active()
+        guard !alerts.isEmpty else { reset(); return [] }
+        let positions = AlertPosition.aggregate(snapshot)
+        let ids = Set(alerts.map(\.id))
+        previous = previous.filter { ids.contains($0.key) }
         var triggered: [Alert] = []
-        let now = Date()
-        let todayKey = Alert.todayKey()
+        for alert in alerts where alert.isActive {
+            guard let quote = quotes[alert.symbol], quote.symbol == alert.symbol, quote.isRecent(at: now) else { continue }
+            let market = alert.symbol.market
+            if alert.tradingHoursOnly && clock.status(market, at: now) != .open { continue }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = market.timeZone
+            if alert.weekdaysOnly && calendar.isDateInWeekend(now) { continue }
 
-        for alert in alerts {
-            guard let quote = quotes[alert.symbol] else { continue }
-            guard passesGuards(alert: alert, now: now, todayKey: todayKey) else { continue }
-            guard matchesAllConditions(alert: alert, quote: quote) else { continue }
-
-            triggered.append(alert)
-            do {
-                try alertsRepo.markTriggered(id: alert.id, at: now, todayKey: todayKey)
-            } catch {
-                Log.app.warning("markTriggered failed: \(String(describing: error), privacy: .public)")
+            let position = positions[alert.symbol]
+            let scoped = alert.condition.needsPosition || alert.secondaryCondition?.needsPosition == true
+            let scope = scoped ? snapshot?.portfolioID : nil
+            if scoped && (position == nil || snapshot?.allQuotes[alert.symbol] != quote) {
+                previous[alert.id] = nil
+                continue
             }
-            fire(alert: alert, quote: quote)
+            if (alert.condition == .weightAbove || alert.secondaryCondition == .weightAbove) &&
+                position?.weight == nil { continue }
+            let matches = matchesAllConditions(alert: alert, quote: quote, position: position)
+            let prior = previous[alert.id]
+            previous[alert.id] = (alert, matches, scope)
+            guard matches, !alert.inCooldown(at: now) else { continue }
+            if alert.crossingOnly == true {
+                guard let prior, prior.scope == scope, !prior.matched, prior.rule.symbol == alert.symbol,
+                      prior.rule.condition == alert.condition, prior.rule.threshold == alert.threshold,
+                      prior.rule.secondaryCondition == alert.secondaryCondition,
+                      prior.rule.secondaryThreshold == alert.secondaryThreshold,
+                      prior.rule.conditionLogic == alert.conditionLogic else { continue }
+            }
+            if let cap = alert.maxTriggersPerDay, alert.lastTriggerDay == alert.dayKey(at: now),
+               alert.triggerCountToday >= cap { continue }
+
+            // Never fire a notification if its cooldown and history cannot be committed.
+            do { try alertsRepo.record(alert, quote: quote, at: now) }
+            catch { previous[alert.id] = prior; throw error }
+            triggered.append(alert)
+            notifier.send(identifier: "alert.\(alert.id.uuidString)",
+                          title: alert.name.isEmpty ? alert.symbol.code : alert.name,
+                          body: alertBody(alert: alert, quote: quote, position: position), sound: true)
         }
         return triggered
     }
 
-    /// 所有非条件类的限制(冷却 / 每日上限 / 时间窗口)。
-    private func passesGuards(alert: Alert, now: Date, todayKey: String) -> Bool {
-        if alert.inCooldown(at: now) { return false }
-
-        // 每日上限
-        if let cap = alert.maxTriggersPerDay {
-            let countForToday = alert.lastTriggerDay == todayKey ? alert.triggerCountToday : 0
-            if countForToday >= cap { return false }
-        }
-
-        // 仅工作日(Asia/Shanghai 时区,周末跳过)
-        if alert.weekdaysOnly {
-            var cal = Calendar(identifier: .gregorian)
-            cal.timeZone = TimeZone(identifier: "Asia/Shanghai")!
-            let weekday = cal.component(.weekday, from: now)
-            // 1 = Sunday, 7 = Saturday
-            if weekday == 1 || weekday == 7 { return false }
-        }
-
-        // 仅交易时段(任一市场开盘即可,因为多市场场景下可能有错峰)
-        if alert.tradingHoursOnly {
-            if !clock.anyOpen(at: now) { return false }
-        }
-
-        return true
+    func matchesAllConditions(alert: Alert, quote: Quote, position: AlertPosition? = nil) -> Bool {
+        let primary = match(cond: alert.condition, threshold: alert.threshold, quote: quote, position: position)
+        guard let secondary = alert.secondaryCondition, let threshold = alert.secondaryThreshold else { return primary }
+        let second = match(cond: secondary, threshold: threshold, quote: quote, position: position)
+        return alert.conditionLogic == .and ? primary && second : primary || second
     }
 
-    /// 主条件 + 可选副条件,按 ConditionLogic 组合。
-    func matchesAllConditions(alert: Alert, quote: Quote) -> Bool {
-        let primary = match(cond: alert.condition, threshold: alert.threshold, quote: quote)
-        guard let secCond = alert.secondaryCondition,
-              let secTh = alert.secondaryThreshold else {
-            return primary
-        }
-        let secondary = match(cond: secCond, threshold: secTh, quote: quote)
-        switch alert.conditionLogic {
-        case .and: return primary && secondary
-        case .or:  return primary || secondary
-        }
-    }
-
-    func match(cond: AlertCondition, threshold: Decimal, quote: Quote) -> Bool {
+    func match(cond: AlertCondition, threshold: Decimal, quote: Quote, position: AlertPosition? = nil) -> Bool {
         switch cond {
-        case .priceAbove:     return quote.price >= threshold
-        case .priceBelow:     return quote.price <= threshold
-        case .changePctAbove: return Decimal(quote.changePct) >= threshold
-        case .changePctBelow: return Decimal(quote.changePct) <= threshold
+        case .priceAbove: return quote.price >= threshold
+        case .priceBelow: return quote.price <= threshold
+        case .changePctAbove: return quote.change >= threshold * quote.prevClose
+        case .changePctBelow: return quote.change <= threshold * quote.prevClose
+        case .returnAbove: return position.map { $0.pnl >= threshold * $0.cost } ?? false
+        case .returnBelow: return position.map { $0.pnl <= threshold * $0.cost } ?? false
+        case .pnlAbove: return position.map { $0.pnl >= threshold } ?? false
+        case .pnlBelow: return position.map { $0.pnl <= threshold } ?? false
+        case .weightAbove: return position?.weight.map { $0 >= threshold } ?? false
         }
     }
 
-    private func fire(alert: Alert, quote: Quote) {
-        let title = alert.name.isEmpty ? alert.symbol.code : alert.name
-        let body = alertBody(alert: alert, quote: quote)
-        notifier.send(
-            identifier: "alert.\(alert.id.uuidString)",
-            title: title,
-            body: body
-        )
-        Log.app.info("alert fired: \(alert.symbol.description, privacy: .public)")
-    }
-
-    private func alertBody(alert: Alert, quote: Quote) -> String {
-        let priceText = alert.symbol.market.defaultCurrency.format(quote.price)
-        let pctText = String(format: "%+.2f%%", quote.changePct * 100)
-
-        var parts: [String] = []
-        parts.append(describe(cond: alert.condition, threshold: alert.threshold, price: priceText, pct: pctText, alert: alert))
-        if let secCond = alert.secondaryCondition, let secTh = alert.secondaryThreshold {
-            let glue = alert.conditionLogic == .and ? " & " : " | "
-            parts.append(glue + describe(cond: secCond, threshold: secTh, price: priceText, pct: pctText, alert: alert))
+    private func alertBody(alert: Alert, quote: Quote, position: AlertPosition?) -> String {
+        let currency = quote.currency
+        let price = currency.format(quote.price)
+        let pct = String(format: "%+.2f%%", quote.changePct * 100)
+        func describe(_ condition: AlertCondition, _ threshold: Decimal) -> String {
+            let label = L("alert.body." + condition.rawValue)
+            let percent = String(format: "%+.2f%%", NSDecimalNumber(decimal: threshold).doubleValue * 100)
+            let actual: String
+            switch condition {
+            case .returnAbove, .returnBelow:
+                guard let position else { return "—" }
+                actual = String(format: "%+.2f%%", NSDecimalNumber(decimal: position.pnl / position.cost).doubleValue * 100)
+            case .pnlAbove, .pnlBelow:
+                guard let position else { return "—" }
+                actual = currency.format(position.pnl)
+            case .weightAbove:
+                guard let weight = position?.weight else { return "—" }
+                actual = String(format: "%.2f%%", NSDecimalNumber(decimal: weight).doubleValue * 100)
+            default: actual = condition.isPercent ? pct : price
+            }
+            return String(format: label, actual, condition.isPercent ? percent : currency.format(threshold))
         }
-        return parts.joined()
-    }
-
-    private func describe(cond: AlertCondition, threshold: Decimal, price: String, pct: String, alert: Alert) -> String {
-        switch cond {
-        case .priceAbove:
-            return String(format: L("alert.body.priceAbove", comment: ""),
-                          price, alert.symbol.market.defaultCurrency.format(threshold))
-        case .priceBelow:
-            return String(format: L("alert.body.priceBelow", comment: ""),
-                          price, alert.symbol.market.defaultCurrency.format(threshold))
-        case .changePctAbove:
-            return String(format: L("alert.body.changePctAbove", comment: ""),
-                          pct, decimalToPercent(threshold))
-        case .changePctBelow:
-            return String(format: L("alert.body.changePctBelow", comment: ""),
-                          pct, decimalToPercent(threshold))
+        var message = describe(alert.condition, alert.threshold)
+        if let second = alert.secondaryCondition, let value = alert.secondaryThreshold {
+            message += (alert.conditionLogic == .and ? " & " : " | ") + describe(second, value)
         }
+        return message
     }
+}
 
-    private func decimalToPercent(_ d: Decimal) -> String {
-        let v = NSDecimalNumber(decimal: d).doubleValue * 100
-        return String(format: "%+.2f%%", v)
+/// Aggregate every lot in the selected view. Native P&L needs no FX rate.
+/// A weight requires a complete, unestimated denominator in the base currency.
+struct AlertPosition {
+    var cost: Decimal = 0
+    var pnl: Decimal = 0
+    var weight: Decimal?
+
+    static func aggregate(_ snapshot: PortfolioSnapshot?) -> [SymbolID: Self] {
+        guard let snapshot else { return [:] }
+        let allowWeight = snapshot.hasCompleteValuation && !snapshot.hasEstimate && snapshot.totalAssets > 0
+        var result: [SymbolID: Self] = [:]
+        for row in snapshot.positions where snapshot.freshSymbols.contains(row.holding.symbol) {
+            let key = row.holding.symbol
+            var current = result[key] ?? Self()
+            current.cost += row.holding.costPrice * row.holding.quantity
+            current.pnl += row.pnl
+            if allowWeight, let value = row.baseMarketValue {
+                current.weight = (current.weight ?? 0) + value
+            }
+            result[key] = current
+        }
+        return result.filter { $0.value.cost > 0 }.mapValues { item in
+            var position = item
+            position.weight = item.weight.map { $0 / snapshot.totalAssets }
+            return position
+        }
     }
 }

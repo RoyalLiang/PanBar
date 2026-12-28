@@ -1,24 +1,13 @@
 import Foundation
 import AppKit
 
-/// 简易更新检查:对比本地版本 vs GitHub Releases latest,弹窗让用户去下载页。
-///
-/// 之前用 Sparkle 想要自动下载+替换的丝滑体验,但代价太大:
-///   - 必须关沙盒(✓ 已做)
-///   - 必须配 EdDSA 密钥对 + CI 签名(没做,Sparkle 因此整个拒绝工作)
-///   - appcast.xml 维护
-///
-/// 对小型开源 menubar app,这点收益不值得。直接比 GitHub Release tag,
-/// 用户点「下载」浏览器打开 release 页,自己拖一下就完事。
+/// Compare the installed version with the latest release. Downloads open in the browser.
 @MainActor
 final class Updater: NSObject, ObservableObject {
     static let shared = Updater()
 
     /// 给 UI 用:正在请求 GitHub API 期间为 true,可以显示 spinner / 禁用按钮。
     @Published private(set) var isChecking: Bool = false
-
-    private let owner = "TNT-Likely"
-    private let repo = "PanBar"
 
     private override init() {
         super.init()
@@ -52,7 +41,7 @@ final class Updater: NSObject, ObservableObject {
                 let release = try await self.fetchLatestRelease()
                 self.handleResult(release: release, silent: silent)
             } catch {
-                Log.app.warning("update check failed: \(String(describing: error), privacy: .public)")
+                Log.app.warning("update check failed: \(String(describing: error), privacy: .private)")
                 if !silent {
                     self.showError(error)
                 }
@@ -72,12 +61,12 @@ final class Updater: NSObject, ObservableObject {
     }
 
     private func fetchLatestRelease() async throws -> GitHubRelease {
-        let url = URL(string: "https://api.github.com/repos/\(owner)/\(repo)/releases/latest")!
+        let url = URL(string: "https://api.github.com/repos/\(AppVersion.repository)/releases/latest")!
         var req = URLRequest(url: url)
         req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         // 加 timeout,避免用户网络挂时一直转圈
         req.timeoutInterval = 10
-        let (data, response) = try await URLSession.shared.data(for: req)
+        let (data, response) = try await NetworkConfig.sharedSession.data(for: req)
         guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             throw NSError(domain: "Updater", code: code, userInfo: [
@@ -116,7 +105,8 @@ final class Updater: NSObject, ObservableObject {
         alert.addButton(withTitle: L("update.action.download", comment: ""))
         alert.addButton(withTitle: L("update.action.later", comment: ""))
         if alert.runModal() == .alertFirstButtonReturn {
-            if let url = URL(string: release.htmlUrl) {
+            if release.htmlUrl.hasPrefix(AppVersion.homepage.absoluteString + "/releases/"),
+               let url = URL(string: release.htmlUrl) {
                 NSWorkspace.shared.open(url)
             }
         }

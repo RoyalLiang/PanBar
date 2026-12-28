@@ -34,8 +34,8 @@ struct AboutPane: View {
             .disabled(updater.isChecking)
             .padding(.top, 6)
             HStack(spacing: 16) {
-                Link("GitHub", destination: URL(string: "https://github.com/TNT-Likely/PanBar")!)
-                Link(L("about.reportIssue", comment: ""), destination: URL(string: "https://github.com/TNT-Likely/PanBar/issues")!)
+                Link("GitHub", destination: AppVersion.homepage)
+                Link(L("about.reportIssue", comment: ""), destination: AppVersion.homepage.appendingPathComponent("issues"))
             }
             .font(.system(size: 11))
             Spacer()

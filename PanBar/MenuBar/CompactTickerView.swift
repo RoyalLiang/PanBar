@@ -1,13 +1,14 @@
 import AppKit
 
-/// 「固定」模式:今日 / 累计 / 总市值 三个简写数字横向排列,不滚不切。
-/// 每个 slot 自带极小的 label(今 / 累 / 总)+ 简写数字(K/M)。
+/// 固定显示已选指数和组合汇总。多选指数使用简称，悬停可查看完整点位。
 final class CompactTickerView: NSView {
     struct Slots {
         let todayPnL: Decimal?
         let allTimePnL: Decimal?
         let totalAssets: Decimal?
         let baseCurrency: Currency
+        var indexPieces: [NSAttributedString] = []
+        var warning: String?
     }
 
     private var slots: Slots = Slots(todayPnL: nil, allTimePnL: nil, totalAssets: nil, baseCurrency: .cny)
@@ -28,17 +29,8 @@ final class CompactTickerView: NSView {
     /// 没有任何可见内容时仍保留一点点击区域,但不显示占位文字。
     private let emptyHitTargetWidth: CGFloat = 24
 
-    /// 估算的最长行宽,根据当前 slots 算出来。
-    private var contentWidth: CGFloat {
-        var w: CGFloat = 0
-        var first = true
-        for piece in renderPieces() {
-            if !first { w += slotSpacing }
-            w += piece.size().width
-            first = false
-        }
-        return w
-    }
+    private var pieces: [NSAttributedString] = []
+    private var contentWidth: CGFloat = 0
 
     var totalWidth: CGFloat {
         let width = contentWidth
@@ -46,7 +38,7 @@ final class CompactTickerView: NSView {
         if let preferredTotalWidth {
             return max(40, preferredTotalWidth)
         }
-        return iconWidth + 6 + max(60, width) + 4
+        return min(520, iconWidth + 6 + max(60, width) + 4)
     }
 
     override var isFlipped: Bool { false }
@@ -70,6 +62,9 @@ final class CompactTickerView: NSView {
 
     func update(slots: Slots) {
         self.slots = slots
+        pieces = renderPieces()
+        contentWidth = pieces.reduce(CGFloat.zero) { $0 + $1.size().width }
+            + CGFloat(max(0, pieces.count - 1)) * slotSpacing
         needsDisplay = true
         onContentChanged?()
     }
@@ -89,9 +84,18 @@ final class CompactTickerView: NSView {
         }
 
         var x: CGFloat = iconWidth + 6
-        for (i, piece) in renderPieces().enumerated() {
+        for (i, piece) in pieces.enumerated() {
             if i > 0 { x += slotSpacing }
             let size = piece.size()
+            if x + size.width > bounds.width {
+                let remaining = max(0, bounds.width - x)
+                let clipped = NSMutableAttributedString(attributedString: piece)
+                let style = NSMutableParagraphStyle()
+                style.lineBreakMode = .byTruncatingTail
+                clipped.addAttribute(.paragraphStyle, value: style, range: NSRange(location: 0, length: clipped.length))
+                clipped.draw(in: NSRect(x: x, y: (bounds.height - size.height) / 2, width: remaining, height: size.height))
+                break
+            }
             let y = (bounds.height - size.height) / 2
             piece.draw(at: NSPoint(x: x, y: y))
             x += size.width
@@ -101,7 +105,12 @@ final class CompactTickerView: NSView {
     /// 当前要展示的三个简写片段(组合 label + 数字 + 颜色,返回 AttributedString)。
     /// nil 的字段跳过(比如汇率还没来时 totalAssets=nil)。
     private func renderPieces() -> [NSAttributedString] {
-        var out: [NSAttributedString] = []
+        var out = slots.indexPieces
+        if let warning = slots.warning {
+            out.append(NSAttributedString(string: warning, attributes: [
+                .font: valueFont, .foregroundColor: NSColor.systemOrange
+            ]))
+        }
 
         if let pnl = slots.todayPnL {
             out.append(piece(label: L("compact.label.today", comment: ""), value: pnl, direction: directionOf(pnl)))

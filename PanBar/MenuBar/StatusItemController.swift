@@ -11,7 +11,6 @@ final class StatusItemController {
     private let popoverController: PopoverController
     private let refresher: QuoteRefresher
     private let prefs: TickerPreferences
-    private let clock: MarketClock
     private let settingsRepo: SettingsRepository
     private var renderer: TickerRenderer
     private var cancellables = Set<AnyCancellable>()
@@ -25,13 +24,11 @@ final class StatusItemController {
         refresher: QuoteRefresher,
         popoverController: PopoverController,
         prefs: TickerPreferences,
-        clock: MarketClock,
         settingsRepo: SettingsRepository
     ) {
         self.refresher = refresher
         self.popoverController = popoverController
         self.prefs = prefs
-        self.clock = clock
         self.settingsRepo = settingsRepo
         self.renderer = TickerRenderer(scheme: prefs.colorScheme)
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -44,15 +41,13 @@ final class StatusItemController {
 
         // 屏幕共享检测
         privacyHidden = settingsRepo.string(SettingsRepository.Keys.privacyManualHide) == "1"
-        let autoEnabled = settingsRepo.string(SettingsRepository.Keys.hideOnScreenShare) != "0"
-        if autoEnabled {
-            let monitor = ScreenSharingMonitor()
-            monitor.onChange = { [weak self] sharing in
-                self?.updateTickerVisibility(autoSharing: sharing)
-            }
-            monitor.start()
-            screenSharingMonitor = monitor
-        }
+        configureSharing(enabled: settingsRepo.string(SettingsRepository.Keys.hideOnScreenShare) != "0")
+        NotificationCenter.default.publisher(for: .privacyPreferenceChanged)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.privacyHidden = self.settingsRepo.string(SettingsRepository.Keys.privacyManualHide) == "1"
+                self.configureSharing(enabled: self.settingsRepo.string(SettingsRepository.Keys.hideOnScreenShare) != "0")
+            }.store(in: &cancellables)
 
         configure()
         popoverController.onClose = { [weak self] in
@@ -101,8 +96,7 @@ final class StatusItemController {
         if let minimal = tickerView as? MinimalTickerView {
             minimal.scheme = prefs.colorScheme
         }
-        let shouldPause = prefs.pauseWhenClosed && !clock.anyOpen()
-        tickerView.setPaused(shouldPause)
+        tickerView.setPaused(prefs.pauseWhenClosed && refresher.allClosed)
         applyQuotes(refresher.quotes)
     }
 
@@ -131,6 +125,7 @@ final class StatusItemController {
         tickerView.onContentChanged = nil
         tickerView.invalidateAnimation()
         tickerView = Self.makeView(for: mode, scheme: prefs.colorScheme)
+        tickerView.privacyHidden = privacyHidden || screenSharingMonitor?.isSharing == true
         wireUpTickerView()
         currentMode = mode
     }
@@ -197,13 +192,15 @@ final class StatusItemController {
         let image = tickerView.renderImage()
         button.image = image
         button.imagePosition = .imageOnly
-        statusItem.length = lockedPopoverLength ?? tickerView.totalWidth
+        let width = lockedPopoverLength ?? tickerView.totalWidth
+        if statusItem.length != width { statusItem.length = width }
     }
 
     private func lockPopoverLength() {
         guard lockedPopoverLength == nil else { return }
         lockedPopoverLength = max(40, statusItem.length, tickerView.totalWidth)
-        statusItem.length = lockedPopoverLength ?? tickerView.totalWidth
+        let width = lockedPopoverLength ?? tickerView.totalWidth
+        if statusItem.length != width { statusItem.length = width }
     }
 
     private func unlockPopoverLength() {
@@ -221,33 +218,43 @@ final class StatusItemController {
             view.update(attributed: renderer.render(items: items))
         case .carousel:
             guard let view = tickerView as? CarouselTickerView else { return }
-            // 汇总用 compact 简写格式拼成一条(「今 +¥8194  累 -¥29.6万  总 ¥64.9万」),
-            // 个股 / 指数各自单条。这样首屏看到的是简写总览,后续轮播看个股。
+            // 指数放在汇总和个股前面，休市暂停时仍能看到置顶指数。
             var slots: [NSAttributedString] = []
-            if let summary = buildCompactSummaryString() {
-                slots.append(summary)
-            }
             let lineItems = buildLineItems(quotes: quotes)
-            for it in lineItems {
-                slots.append(renderer.render(items: [it]))
+            for item in lineItems { slots.append(renderer.render(items: [item])) }
+            if let summary = buildCompactSummaryString() {
+                slots.insert(summary, at: min(pinnedIndices.count, slots.count))
             }
             view.update(items: slots)
         case .compact:
             guard let view = tickerView as? CompactTickerView else { return }
             let snap = refresher.snapshot
             // 三个汇总开关同样适用于 compact —— 用户只想看其中一两个时,菜单栏更窄
+            let visible = snap.hasCompleteValuation
+            let showSummary = prefs.showTodayPnL || prefs.showAllTimePnL || prefs.showTotalAssets
+            let warning = !visible ? "—" : (snap.hasEstimate ? "≈" : nil)
+            let pins = pinnedIndices
+            let abbreviate = pins.count > 1 || (view.preferredTotalWidth ?? 520) < 210
             view.update(slots: CompactTickerView.Slots(
-                todayPnL: prefs.showTodayPnL ? snap.todayPnL : nil,
-                allTimePnL: prefs.showAllTimePnL ? snap.allTimePnL : nil,
-                totalAssets: prefs.showTotalAssets ? snap.totalAssets : nil,
-                baseCurrency: snap.baseCurrency
+                todayPnL: visible && prefs.showTodayPnL ? snap.todayPnL : nil,
+                allTimePnL: visible && prefs.showAllTimePnL ? snap.allTimePnL : nil,
+                totalAssets: visible && prefs.showTotalAssets ? snap.totalAssets : nil,
+                baseCurrency: snap.baseCurrency,
+                indexPieces: pins.map { renderer.render(items: [$0], compactIndices: abbreviate) },
+                warning: showSummary ? warning : nil
             ))
         case .minimal:
             guard let view = tickerView as? MinimalTickerView else { return }
             let snap = refresher.snapshot
             view.update(content: minimalContent(snap: snap, metric: prefs.minimalMetric))
         }
-        statusItem.length = lockedPopoverLength ?? tickerView.totalWidth
+        updateIndexTooltip()
+    }
+
+    private func updateIndexTooltip() {
+        let pins = pinnedIndices
+        statusItem.button?.toolTip = tickerView.privacyHidden || pins.isEmpty
+            ? nil : pins.map { renderer.render(items: [$0]).string }.joined(separator: "\n")
     }
 
     private func minimalContent(snap: PortfolioSnapshot, metric: MinimalMetric) -> MinimalTickerView.Content? {
@@ -308,6 +315,14 @@ final class StatusItemController {
     }
 
     private func bind() {
+        refresher.$openMarkets
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] markets in
+                guard let self else { return }
+                self.tickerView.setPaused(self.prefs.pauseWhenClosed && markets.isEmpty)
+                if self.prefs.openMarketsFirst { self.applyQuotes(self.refresher.quotes) }
+            }.store(in: &cancellables)
+
         refresher.$quotes
             .receive(on: DispatchQueue.main)
             .sink { [weak self] quotes in
@@ -327,9 +342,8 @@ final class StatusItemController {
         // 任何 ticker 偏好变化 → 立即重渲染
         prefs.objectWillChange
             .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                DispatchQueue.main.async { self?.applyPrefs() }
-            }
+            .debounce(for: .milliseconds(15), scheduler: DispatchQueue.main)
+            .sink { [weak self] _ in self?.applyPrefs() }
             .store(in: &cancellables)
     }
 
@@ -341,6 +355,7 @@ final class StatusItemController {
     /// 没启用任何汇总时返回 nil。
     private func buildCompactSummaryString() -> NSAttributedString? {
         let snap = refresher.snapshot
+        if !snap.hasCompleteValuation { return nil }
         let font = NSFont.menuBarFont(ofSize: 0)
         var pieces: [NSAttributedString] = []
 
@@ -377,11 +392,11 @@ final class StatusItemController {
             pieces.append(s)
         }
 
-        if prefs.showTodayPnL {
+        if snap.hasCompleteValuation && prefs.showTodayPnL {
             let dir: TickerDirection = snap.todayPnL > 0 ? .up : (snap.todayPnL < 0 ? .down : .neutral)
             appendPiece(label: L("compact.label.today", comment: ""), value: snap.todayPnL, direction: dir)
         }
-        if prefs.showAllTimePnL {
+        if snap.hasCompleteValuation && prefs.showAllTimePnL {
             let dir: TickerDirection = snap.allTimePnL > 0 ? .up : (snap.allTimePnL < 0 ? .down : .neutral)
             appendPiece(label: L("compact.label.allTime", comment: ""), value: snap.allTimePnL, direction: dir)
         }
@@ -391,6 +406,7 @@ final class StatusItemController {
 
         guard !pieces.isEmpty else { return nil }
         let out = NSMutableAttributedString()
+        if snap.hasEstimate { out.append(NSAttributedString(string: "≈ ", attributes: labelAttr)) }
         let separator = NSAttributedString(string: "  ", attributes: labelAttr)
         for (i, p) in pieces.enumerated() {
             if i > 0 { out.append(separator) }
@@ -404,7 +420,7 @@ final class StatusItemController {
         return buildTickerItems(quotes: quotes).filter { item in
             switch item {
             case .summary: return false
-            case .quote, .index: return true
+            case .quote, .index, .missingIndex: return true
             }
         }
     }
@@ -414,73 +430,65 @@ final class StatusItemController {
     private func buildTickerItems(quotes: [SymbolID: Quote]) -> [TickerItem] {
         var items: [TickerItem] = []
         let snap = refresher.snapshot
+        let prefix = snap.hasEstimate ? "≈" : ""
+        if !snap.hasCompleteValuation && (prefs.showTodayPnL || prefs.showAllTimePnL || prefs.showTotalAssets) {
+            items.append(.summary(label: L("data.unavailable"), value: "—", direction: .neutral))
+        }
 
-        if prefs.showTodayPnL {
+        if snap.hasCompleteValuation && prefs.showTodayPnL {
             let dir: TickerDirection = snap.todayPnL > 0 ? .up : (snap.todayPnL < 0 ? .down : .neutral)
             let sign = snap.todayPnL >= 0 ? "+" : "-"
-            let value = sign + snap.baseCurrency.format(snap.todayPnL.magnitude) +
+            let value = prefix + sign + snap.baseCurrency.format(snap.todayPnL.magnitude) +
                 String(format: " (%+.2f%%)", snap.todayPnLPct * 100)
             items.append(.summary(label: L("summary.today", comment: ""), value: value, direction: dir))
         }
-        if prefs.showAllTimePnL {
+        if snap.hasCompleteValuation && prefs.showAllTimePnL {
             let dir: TickerDirection = snap.allTimePnL > 0 ? .up : (snap.allTimePnL < 0 ? .down : .neutral)
             let sign = snap.allTimePnL >= 0 ? "+" : "-"
-            let value = sign + snap.baseCurrency.format(snap.allTimePnL.magnitude) +
+            let value = prefix + sign + snap.baseCurrency.format(snap.allTimePnL.magnitude) +
                 String(format: " (%+.2f%%)", snap.allTimePnLPct * 100)
             items.append(.summary(label: L("summary.allTime", comment: ""), value: value, direction: dir))
         }
-        if prefs.showTotalAssets {
+        if snap.hasCompleteValuation && prefs.showTotalAssets {
             items.append(.summary(
                 label: L("summary.totalAssets", comment: ""),
-                value: snap.baseCurrency.format(snap.totalAssets),
+                value: prefix + snap.baseCurrency.format(snap.totalAssets),
                 direction: .neutral
             ))
         }
 
-        let enabledIDs = prefs.tickerIndexIDs
-        if !enabledIDs.isEmpty {
-            let byID = Dictionary(uniqueKeysWithValues: refresher.indexQuotes.map { ($0.descriptor.id, $0) })
-            for desc in IndexCatalog.all where enabledIDs.contains(desc.id) {
-                if let iq = byID[desc.id] {
-                    items.append(.index(iq))
-                }
-            }
+        items.insert(contentsOf: pinnedIndices, at: 0)
+        let symbols = snap.positions.filter { $0.holding.inTicker }.map { $0.holding.symbol }
+            + snap.watchlist.filter(\.inTicker).map(\.symbol)
+        let visible = selection.stocks(symbols.filter { quotes[$0] != nil }, limit: prefs.maxItems)
+        return items + visible.compactMap { symbol in
+            quotes[symbol].map { TickerItem.quote($0, cached: snap.estimated(symbol)) }
         }
-
-        var seen = Set<SymbolID>()
-        for p in snap.positions where p.holding.inTicker {
-            if let q = quotes[p.holding.symbol] {
-                items.append(.quote(q))
-                seen.insert(p.holding.symbol)
-            }
-        }
-        let watchlist = (try? holdingsRepoFetchSiblingWatch()) ?? []
-        for w in watchlist where w.inTicker && !seen.contains(w.symbol) {
-            if let q = quotes[w.symbol] {
-                items.append(.quote(q))
-            }
-        }
-
-        let stockCap = max(1, prefs.maxItems)
-        var summaries: [TickerItem] = []
-        var lineItems: [TickerItem] = []
-        for it in items {
-            switch it {
-            case .summary: summaries.append(it)
-            case .quote, .index: lineItems.append(it)
-            }
-        }
-        let capped = Array(lineItems.prefix(stockCap))
-        return summaries + capped
     }
 
-    /// 从持仓 repo 同级的 watchlist repo 拿数据。通过弱引用注入避免循环引用。
-    private func holdingsRepoFetchSiblingWatch() throws -> [WatchItem] {
-        guard let container = DependencyContainer.shared else { return [] }
-        return try container.watchlistRepo.all()
+    private var selection: TickerSelection {
+        TickerSelection(openMarkets: prefs.openMarketsFirst ? refresher.openMarkets : [])
     }
 
-    // MARK: actions
+    private var pinnedIndices: [TickerItem] {
+        let rows = refresher.indexQuotes
+        return selection.indices(prefs.tickerIndexIDs).map { index in
+            if let quote = rows.first(where: { $0.id == index.id }) { return .index(quote) }
+            return .missingIndex(index)
+        }
+    }
+
+    private func configureSharing(enabled: Bool) {
+        screenSharingMonitor?.stop()
+        screenSharingMonitor = nil
+        if enabled {
+            let monitor = ScreenSharingMonitor()
+            monitor.onChange = { [weak self] value in self?.updateTickerVisibility(autoSharing: value) }
+            screenSharingMonitor = monitor
+            monitor.start()
+        }
+        updateTickerVisibility(autoSharing: screenSharingMonitor?.isSharing == true)
+    }
 
     @objc private func onClick(_ sender: Any?) {
         let event = NSApp.currentEvent
@@ -546,11 +554,18 @@ final class StatusItemController {
     /// 综合手动 + 自动判断,决定 ticker 是显示还是显示为 "P •••" 占位。
     private func updateTickerVisibility(autoSharing: Bool) {
         let shouldHide = privacyHidden || autoSharing
+        refresher.setPrivacy(shouldHide)
+        NotificationService.shared.privacyHidden = shouldHide
         tickerView.privacyHidden = shouldHide
+        updateIndexTooltip()
         refreshButtonImage()
     }
 
     @objc private func quit() {
         NSApp.terminate(nil)
     }
+}
+
+extension Notification.Name {
+    static let privacyPreferenceChanged = Notification.Name("PanBar.privacyChanged")
 }

@@ -17,11 +17,22 @@ private struct TickerPaneContent: View {
     @ObservedObject var prefs: TickerPreferences
 
     @State private var holdings: [Holding] = []
+    @State private var accounts: [UUID: String] = [:]
     @State private var watchlist: [WatchItem] = []
 
     var body: some View {
         Form {
             Section(header: Text(L("settings.ticker", comment: "")).font(.title3)) {
+                Menu(L("ticker.presets")) {
+                    Button(L("ticker.focus")) { prefs.apply(.focus) }
+                    Button(L("ticker.overview")) { prefs.apply(.overview) }
+                    Button(L("ticker.markets")) {
+                        prefs.apply(.markets)
+                        container.refresher.refreshIndices()
+                    }
+                }
+                Text(L("ticker.presetsHint")).font(.caption).foregroundColor(.secondary)
+                Toggle(L("ticker.openMarketsFirst"), isOn: $prefs.openMarketsFirst)
                 Picker(L("ticker.displayMode", comment: ""), selection: $prefs.displayMode) {
                     ForEach(TickerDisplayMode.allCases.filter { $0 != .minimal }) { m in
                         Text(m.displayName).tag(m)
@@ -116,6 +127,7 @@ private struct TickerPaneContent: View {
                             var s = prefs.tickerIndexIDs
                             if newValue { s.insert(desc.id) } else { s.remove(desc.id) }
                             prefs.tickerIndexIDs = s
+                            if newValue { container.refresher.refreshIndices() }
                         }
                     )) {
                         HStack {
@@ -142,6 +154,7 @@ private struct TickerPaneContent: View {
                                     .monospacedDigit()
                                 Text(h.name)
                                     .foregroundColor(.secondary)
+                                if accounts.count > 1 { Text(accounts[h.account] ?? "").font(.caption) }
                                 marketBadge(h.symbol.market)
                             }
                         }
@@ -198,19 +211,22 @@ private struct TickerPaneContent: View {
     }
 
     private func reload() {
-        holdings = (try? container.holdingsRepo.all()) ?? []
-        watchlist = (try? container.watchlistRepo.all()) ?? []
+        do {
+            accounts = Dictionary(uniqueKeysWithValues: try container.portfolios.accounts().map { ($0.id, $0.name) })
+            holdings = try container.holdingsRepo.all()
+            watchlist = try container.watchlistRepo.all()
+        } catch { NSAlert(error: error).runModal() }
     }
 
     private func bindingFor(holding: Holding) -> Binding<Bool> {
         Binding(
             get: { holding.inTicker },
             set: { newValue in
-                var copy = holding
-                copy.inTicker = newValue
-                try? container.holdingsRepo.upsert(copy)
+                do {
+                    try container.holdingsRepo.setInTicker(newValue, id: holding.id)
+                    container.refresher.revalue()
+                } catch { NSAlert(error: error).runModal() }
                 reload()
-                container.refresher.refreshNow()
             }
         )
     }
@@ -219,11 +235,11 @@ private struct TickerPaneContent: View {
         Binding(
             get: { watch.inTicker },
             set: { newValue in
-                var copy = watch
-                copy.inTicker = newValue
-                try? container.watchlistRepo.upsert(copy)
+                do {
+                    try container.watchlistRepo.setInTicker(newValue, id: watch.id)
+                    container.refresher.revalue()
+                } catch { NSAlert(error: error).runModal() }
                 reload()
-                container.refresher.refreshNow()
             }
         )
     }

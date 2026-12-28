@@ -28,16 +28,17 @@ struct EastMoneyFXProvider: FXProvider {
     }
 
     func fetch(pairs: [(Currency, Currency)]) async throws -> [FXRate] {
-        // 只关心需要的基础对(USDCNY, HKDCNY),其它在 FXService 算。
-        // 直接全拉,简化逻辑(2 个 secid 而已)。
-        var rates: [FXRate] = []
-        if let r = try? await fetchSecid("120.USDCNYC", from: .usd, to: .cny) {
-            rates.append(r)
+        let requested = Set(pairs.compactMap { from, to in to == .cny ? from : nil })
+        return await withTaskGroup(of: FXRate?.self) { group in
+            for currency in requested where currency == .usd || currency == .hkd {
+                group.addTask {
+                    try? await fetchSecid("120." + currency.rawValue + "CNYC", from: currency, to: .cny)
+                }
+            }
+            var rates: [FXRate] = []
+            for await rate in group { if let rate { rates.append(rate) } }
+            return rates
         }
-        if let r = try? await fetchSecid("120.HKDCNYC", from: .hkd, to: .cny) {
-            rates.append(r)
-        }
-        return rates
     }
 
     private func fetchSecid(_ secid: String, from: Currency, to: Currency) async throws -> FXRate? {
@@ -51,14 +52,13 @@ struct EastMoneyFXProvider: FXProvider {
         guard let url = comps.url else { return nil }
         let data = try await http.fetchData(url: url)
 
-        struct Resp: Decodable {
-            let data: Item?
-            struct Item: Decodable {
-                let f43: Double?
-            }
-        }
-        let resp = try JSONDecoder().decode(Resp.self, from: data)
-        guard let raw = resp.data?.f43, raw > 0 else { return nil }
-        return FXRate(from: from, to: to, rate: Decimal(raw), asOf: Date())
+        return try parse(data, from: from, to: to)
+    }
+
+    func parse(_ data: Data, from: Currency, to: Currency, now: Date = Date()) throws -> FXRate? {
+        let root = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        guard let row = root?["data"] as? [String: Any],
+              let price = EastMoneyRow(fields: row).number("f43"), price > 0 else { return nil }
+        return FXRate(from: from, to: to, rate: price, asOf: now)
     }
 }

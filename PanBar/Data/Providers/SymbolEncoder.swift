@@ -46,9 +46,9 @@ enum SymbolEncoder {
             default:   return nil
             }
         case .hk:
-            return "\(s.code.leftPadded(toLength: 4, withPad: "0")).HK"
+            return "\(String(s.code.drop(while: { $0 == "0" })).leftPadded(toLength: 4, withPad: "0")).HK"
         case .us:
-            return s.code.uppercased()
+            return s.code.replacingOccurrences(of: ".", with: "-")
         }
     }
 

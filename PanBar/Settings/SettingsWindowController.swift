@@ -109,7 +109,7 @@ extension EnvironmentValues {
 
 struct SettingsRootView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, ticker, portfolio, watchlist, alerts, dataSources, fx, markets, about
+        case general, ticker, portfolio, accounts, watchlist, alerts, dataSources, fx, markets, about
         #if DEBUG
         case debug
         #endif
@@ -119,6 +119,7 @@ struct SettingsRootView: View {
             switch self {
             case .general:     return L("settings.general", comment: "")
             case .ticker:      return L("settings.ticker", comment: "")
+            case .accounts:    return L("portfolio.accounts")
             case .portfolio:   return L("settings.portfolio", comment: "")
             case .watchlist:   return L("settings.watchlist", comment: "")
             case .alerts:      return L("settings.alerts", comment: "")
@@ -135,6 +136,7 @@ struct SettingsRootView: View {
             switch self {
             case .general:     return "gear"
             case .ticker:      return "text.line.first.and.arrowtriangle.forward"
+            case .accounts:    return "chart.xyaxis.line"
             case .portfolio:   return "briefcase"
             case .watchlist:   return "star"
             case .alerts:      return "bell"
@@ -150,6 +152,7 @@ struct SettingsRootView: View {
     }
 
     @EnvironmentObject private var navigation: SettingsNavigation
+    @EnvironmentObject private var refresher: QuoteRefresher
 
     var body: some View {
         NavigationSplitView {
@@ -158,20 +161,31 @@ struct SettingsRootView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
         } detail: {
-            switch navigation.selectedPane {
-            case .general:     GeneralPane()
-            case .ticker:      TickerPane()
-            case .portfolio:   PortfolioPane()
-            case .watchlist:   WatchlistPane()
-            case .alerts:      AlertsPane()
-            case .dataSources: DataSourcesPane()
-            case .fx:          FXPane()
-            case .markets:     MarketsPane()
-            case .about:       AboutPane()
-            #if DEBUG
-            case .debug:       DebugPane()
-            #endif
+            if refresher.privacyHidden && [Pane.accounts, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
+                Label(L("privacy.hidden"), systemImage: "eye.slash")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                paneContent
             }
+        }
+    }
+
+    @ViewBuilder
+    private var paneContent: some View {
+        switch navigation.selectedPane {
+        case .general:     GeneralPane()
+        case .ticker:      TickerPane()
+        case .portfolio:   PortfolioPane()
+        case .accounts:    AccountsPane()
+        case .watchlist:   WatchlistPane()
+        case .alerts:      AlertsPane()
+        case .dataSources: DataSourcesPane()
+        case .fx:          FXPane()
+        case .markets:     MarketsPane()
+        case .about:       AboutPane()
+        #if DEBUG
+        case .debug:       DebugPane()
+        #endif
         }
     }
 }

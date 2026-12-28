@@ -43,9 +43,6 @@ struct DebugPane: View {
                 Button("在 Finder 打开数据目录") {
                     openDataFolderInFinder()
                 }
-                Button("打开 updater.log") {
-                    openLogFile(name: "updater.log")
-                }
             }
 
             if !lastMessage.isEmpty {
@@ -148,23 +145,6 @@ struct DebugPane: View {
         let appFolder = url.appendingPathComponent(folderName, isDirectory: true)
         NSWorkspace.shared.open(appFolder)
         lastMessage = "✓ 已打开 \(appFolder.path)"
-    }
-
-    private func openLogFile(name: String) {
-        guard let url = try? FileManager.default.url(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask,
-            appropriateFor: nil,
-            create: false
-        ) else { return }
-        let folderName = (Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String) ?? "PanBar"
-        let logURL = url.appendingPathComponent(folderName, isDirectory: true).appendingPathComponent(name)
-        if FileManager.default.fileExists(atPath: logURL.path) {
-            NSWorkspace.shared.open(logURL)
-            lastMessage = "✓ 已打开 \(name)"
-        } else {
-            lastMessage = "× \(name) 不存在,等 Sparkle/Updater 跑一次再看"
-        }
     }
 }
 #endif

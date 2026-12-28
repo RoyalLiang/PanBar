@@ -7,10 +7,10 @@ final class SymbolSearchViewModel: ObservableObject {
     @Published var results: [SymbolSearchResult] = []
     @Published var loading: Bool = false
 
-    private var service: SymbolSearch?
+    private var service: SearchProvider?
     private var task: Task<Void, Never>?
 
-    func bind(_ service: SymbolSearch?) {
+    func bind(_ service: SearchProvider?) {
         self.service = service
     }
 
@@ -30,11 +30,13 @@ final class SymbolSearchViewModel: ObservableObject {
             guard let service = self.service else { self.loading = false; return }
             do {
                 let hits = try await service.search(trimmed)
+                guard !Task.isCancelled else { return }
                 await MainActor.run {
                     self.results = hits
                     self.loading = false
                 }
             } catch {
+                guard !Task.isCancelled else { return }
                 await MainActor.run {
                     self.results = []
                     self.loading = false

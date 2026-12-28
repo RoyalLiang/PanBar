@@ -62,7 +62,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 refresher: container.refresher,
                 popoverController: popover,
                 prefs: container.tickerPrefs,
-                clock: container.clock,
                 settingsRepo: container.settingsRepo
             )
             self.statusController = status
@@ -75,10 +74,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
             // Provider 偏好变更热更新
             container.dataSourcePrefs.onPreferencesChange = { [weak container] prefs in
-                Task { await container?.orchestrator.updatePreferences(prefs) }
+                Task {
+                    await container?.orchestrator.updatePreferences(prefs)
+                    container?.refresher.refreshNow()
+                }
             }
             container.dataSourcePrefs.onFinnhubKeyChange = { [weak container] key in
                 container?.finnhub.setApiKey(key)
+                container?.refresher.refreshNow()
             }
 
             // 注意:不在这里直接 refresher.start() —— warmup() 内部按
@@ -105,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
         } catch {
-            Log.app.error("bootstrap failed: \(String(describing: error), privacy: .public)")
+            Log.app.error("bootstrap failed: \(String(describing: error), privacy: .private)")
             NSApp.terminate(nil)
         }
     }

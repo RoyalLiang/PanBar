@@ -12,12 +12,19 @@ struct PopoverRoot: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            SummaryCards(snapshot: refresher.snapshot)
-                .padding(.horizontal, 14)
-                .padding(.bottom, 10)
-            tabs
-            Divider()
-            content
+            if refresher.privacyHidden {
+                Spacer()
+                Label(L("privacy.hidden"), systemImage: "eye.slash")
+                    .foregroundColor(.secondary)
+                Spacer()
+            } else {
+                SummaryCards(snapshot: refresher.snapshot)
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+                tabs
+                Divider()
+                content
+            }
             Divider()
             footer
         }
@@ -37,9 +44,10 @@ struct PopoverRoot: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text("PanBar")
+                    Text(refresher.privacyHidden ? "PanBar" : (refresher.snapshot.portfolioName ?? "PanBar"))
+                        .lineLimit(1)
                         .font(.system(size: 14, weight: .semibold))
-                    if let updated = refresher.lastUpdated, Date().timeIntervalSince(updated) < 15 {
+                    if let updated = refresher.lastUpdated, isLive(updated) {
                         Text("Live")
                             .font(.system(size: 9, weight: .semibold))
                             .padding(.horizontal, 5)
@@ -52,6 +60,9 @@ struct PopoverRoot: View {
                 marketStatusRow
             }
             Spacer()
+            if !refresher.privacyHidden, let container {
+                PortfolioSelector(container: container)
+            }
             Button(action: openSettings) {
                 Image(systemName: "gearshape")
             }
@@ -170,7 +181,7 @@ struct PopoverRoot: View {
         HStack(spacing: 12) {
             Button(action: { refresher.refreshNow() }) {
                 HStack(spacing: 5) {
-                    if refresher.isRefreshing {
+                    if isBusy {
                         ProgressView()
                             .controlSize(.mini)
                             .scaleEffect(0.55)
@@ -185,7 +196,7 @@ struct PopoverRoot: View {
                 .font(.system(size: 11))
             }
             .buttonStyle(.plain)
-            .disabled(refresher.isRefreshing)
+            .disabled(isBusy)
 
             Spacer()
             Button(action: openGitHub) {
@@ -212,9 +223,7 @@ struct PopoverRoot: View {
     }
 
     private func openGitHub() {
-        if let url = URL(string: "https://github.com/TNT-Likely/PanBar") {
-            NSWorkspace.shared.open(url)
-        }
+        NSWorkspace.shared.open(AppVersion.homepage)
     }
 
     private func openDonate() {
@@ -227,9 +236,42 @@ struct PopoverRoot: View {
         }
     }
 
+    private var isBusy: Bool {
+        vm.currentTab == .indices ? refresher.isRefreshingIndices : refresher.isRefreshing
+    }
+
+    private func isLive(_ date: Date) -> Bool {
+        guard !refresher.privacyHidden, !refresher.isOffline, !refresher.allClosed,
+              vm.currentTab != .indices, !refresher.snapshot.isPartial, !refresher.snapshot.freshSymbols.isEmpty,
+              !hasQuoteError, Date().timeIntervalSince(date) < 15 else { return false }
+        return refresher.quotes.values.contains { $0.isRecent(at: Date()) }
+    }
+
     private var footerStatus: String {
+        if refresher.privacyHidden { return L("menu.refresh") }
+        if vm.currentTab == .indices {
+            if refresher.isOffline { return L("footer.offline") }
+            if isBusy { return L("footer.refreshing") }
+            let count = refresher.indexQuotes.filter { !$0.isCached }.count
+            if count < IndexCatalog.all.count {
+                return String(format: L("indices.retry"), count, IndexCatalog.all.count)
+            }
+            if let date = refresher.indexLastUpdated {
+                return String(format: L("footer.updated"), Int(Date().timeIntervalSince(date)))
+            }
+            return L("menu.refresh")
+        }
         if refresher.isOffline {
             return L("footer.offline", comment: "")
+        }
+        if refresher.storageError != nil { return L("store.failed") }
+        let snap = refresher.snapshot
+        if !snap.missingCurrencies.isEmpty {
+            return L("data.fx") + " " + snap.missingCurrencies.map(\.rawValue).sorted().joined(separator: ", ")
+        }
+        if snap.staleFX { return L("data.fxStale") }
+        if snap.isPartial {
+            return String(format: L("data.partial"), snap.cachedSymbols.union(snap.delayedSymbols).count, snap.missingSymbols.count)
         }
         if hasQuoteError {
             return L("footer.quoteFailed", comment: "")
@@ -245,7 +287,7 @@ struct PopoverRoot: View {
             let interval = Int(Date().timeIntervalSince(t))
             return String(format: L("footer.updated", comment: ""), interval)
         }
-        return L("footer.loading", comment: "")
+        return L("menu.refresh")
     }
 
     /// 文字统一用 .secondary 灰色保证两个模式下都清晰可读,状态用图标颜色区分:
@@ -267,6 +309,10 @@ struct PopoverRoot: View {
     }
 
     private var hasQuoteError: Bool {
+        if vm.currentTab == .indices {
+            return refresher.indexQuotes.filter { !$0.isCached }.count < IndexCatalog.all.count
+        }
+        if refresher.storageError != nil || refresher.snapshot.isPartial { return true }
         if let err = refresher.lastError {
             return !err.isEmpty
         }

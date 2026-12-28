@@ -28,6 +28,7 @@ export
 .PHONY: help
 help:
 	@echo "PanBar build targets:"
+	@echo "  make test-core        # SwiftPM 核心逻辑测试"
 	@echo "  make gen              # 重新生成 Xcode 项目"
 	@echo "  make build            # Debug 构建(PanBar-Dev.app,独立 bundle ID 不影响正式版)"
 	@echo "  make run              # 构建并(重新)启动 PanBar-Dev"
@@ -38,8 +39,7 @@ help:
 	@echo "  make sign             # 用 Developer ID 签名(需 .env: DEV_ID)"
 	@echo "  make notarize         # 公证(需 .env: NOTARY_KEYCHAIN_PROFILE)"
 	@echo "  make dmg              # 打包成 DMG"
-	@echo "  make zip              # 打包成 ZIP(给 Sparkle 用)"
-	@echo "  make appcast          # 生成 appcast.xml 条目"
+	@echo "  make zip              # 打包成 ZIP"
 	@echo "  make clean            # 清理产物"
 
 .PHONY: gen
@@ -137,17 +137,9 @@ dmg:
 		$(APP_PATH)
 	@echo "✓ DMG at $(DMG_PATH)"
 
-.PHONY: appcast
-appcast:
-	@test -d build/sparkle-tools/Sparkle.app || (echo "Run: make install-sparkle-tools" && exit 1)
-	build/sparkle-tools/Sparkle.app/Contents/Resources/generate_appcast build/
-
-.PHONY: install-sparkle-tools
-install-sparkle-tools:
-	@mkdir -p build/sparkle-tools
-	@echo "Download Sparkle release tools from:"
-	@echo "  https://github.com/sparkle-project/Sparkle/releases"
-	@echo "Extract Sparkle.app to build/sparkle-tools/"
+.PHONY: test-core
+test-core:
+	swift test -j 4
 
 .PHONY: clean
 clean:

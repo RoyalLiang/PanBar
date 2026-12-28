@@ -8,47 +8,40 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/Platform-macOS%2013%2B-black?logo=apple)](https://www.apple.com/macos)
 [![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange?logo=swift)](https://swift.org)
-[![CI](https://github.com/TNT-Likely/PanBar/actions/workflows/ci.yml/badge.svg)](https://github.com/TNT-Likely/PanBar/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/TNT-Likely/PanBar?color=brightgreen&logo=github)](https://github.com/TNT-Likely/PanBar/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/TNT-Likely/PanBar/total?color=blue&logo=github)](https://github.com/TNT-Likely/PanBar/releases)
+[![CI](https://github.com/RoyalLiang/PanBar/actions/workflows/ci.yml/badge.svg)](https://github.com/RoyalLiang/PanBar/actions/workflows/ci.yml)
 
 ![Preview](docs/screenshots/preview.gif)
 
 ---
 
-## 一句话简介
+## 查看沪深大盘
 
-PanBar 把 A / 港 / 美三市行情塞进 macOS 菜单栏的一小条滚动文字里。点开 360pt 的紧凑面板看持仓盈亏、大盘指数、价格预警 — 不抢屏幕、不挂网络、不收集任何数据。
+打开菜单栏浮窗，选择 **大盘**。即使没有持仓和自选，仍能查看上证指数、深证成指、创业板指、沪深 300、恒生、道琼斯、纳斯达克 100 和标普 500。点图钉即可在菜单栏显示相应指数。也可以在 **设置 → 滚动** 里应用 **沪深大盘** 预设，让四个 A 股指数依次显示。
+
+每行标明来源与获取时间。东方财富缺少的指数会向腾讯财经补查。两边都不可用时，已有数据带缓存标记，首次无数据的行显示占位。点浮窗底部可重试。指数行情可能延迟，获取时间与交易所成交时间可以不同。
 
 ## 功能
 
-- **菜单栏滚动 ticker** — 自定义勾选要滚动的股票 + 三大汇总指标(今日盈亏 / 总资产 / 累计)
-- **多市场覆盖** — A / 港 / 美一站式,**自动按本位币(¥ / $ / HK$)汇总**
-- **大盘指数** — 8 个预置(沪指 / 深成 / 创业板 / 沪深300 / 恒生 / 道琼斯 / 纳指 / 标普),可选择性显示在 ticker 里
-- **价格预警** — 多条件(主+副,AND/OR)、每日触发次数上限、仅交易时段、仅工作日
-- **数据源可配** — 腾讯 / 东方财富 / Yahoo / Finnhub,**每市场独立优先级**
-- **股票搜索** — 中文 / 拼音 / 代码,直连腾讯 smartbox
-- **隐私模式** — 屏幕共享/录屏时自动遮蔽 ticker;⌘⌃M 手动一键切换
-- **配色方案** — 东方红涨绿跌 / 西方绿涨红跌 / 黑白单色,实时切换
-- **多语言** — 简体中文 / English
-- **可自定义快捷键** — 全局录入器,你想用啥按啥
-- **全量备份恢复** — 一个 JSON 文件包含全部持仓 / 自选 / 预警 / 设置
-- **完全本地** — SQLite + 启动期 FX 缓存 · 无埋点 · 无云同步 · 无广告
+- **菜单栏** 支持滚动、轮播和固定显示。可选专注、组合概览和沪深大盘预设，也能让开盘市场优先。固定模式多选指数时显示简称和涨跌幅，悬停可看完整数值。
+- **组合** 可分别设置本位币和是否计入合并视图。支持人民币、港币和美元。行情或汇率缺失时不显示不完整的汇总，估算值标为 ≈。
+- **交易和走势** 支持买卖、费用、现金分红、拆合股和加权平均成本。已实现盈亏按原币单列。走势图按本地日期保存当前视图的最新完整持仓市值，包含交易带来的市值变化，不含现金。没有历史数据回补。
+- **预警** 支持价格、日涨跌幅、持仓收益率、持仓盈亏与仓位占比，可组合两个条件。支持阈值穿越、冷却时间、每日次数上限和触发记录。时段按标的市场判断，节假日可手动调整。
+- **行情** 支持按市场配置腾讯、东方财富、Yahoo、Finnhub 的个股优先级。缺失的报价会按顺序补查，设置里可以查看返回数量和耗时。指数与汇率独立刷新。
+- **数据** 支持 CSV 预览追加、JSON 合并或替换。导入 JSON 前保留一次自动快照。Finnhub 密钥使用钥匙串，备份中不包含密钥。
+- **偏好** 支持中文和英文、主题、涨跌颜色、快捷键和隐私遮罩。共享检测可能漏报，建议共享前用默认快捷键 ⌘⌃M 手动隐藏。详见[隐私说明](PRIVACY.md)。
 
-## 安装
+## 安装与验证
 
-**下载 DMG**(已 Apple Developer ID 公证,首次打开会弹一次「已验证此 App」提示):
-
-[**↓ 下载最新版**](https://github.com/TNT-Likely/PanBar/releases/latest) → 双击 `.dmg` → 把 PanBar 拖进 Applications。
-
-或从源码构建:
+需要 macOS 13 或更高版本。[发布页](https://github.com/RoyalLiang/PanBar/releases)有安装包时，可下载对应的 DMG 并将应用拖入 Applications。也可安装 Xcode 后从源码构建。
 
 ```bash
 brew install xcodegen create-dmg
-git clone https://github.com/TNT-Likely/PanBar.git
+git clone https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # 一键构建 + 启动
 ```
+
+Linux 和 macOS 均可运行 **swift test -j 4** 验证核心逻辑。数据库迁移和界面验证见[开发与验收](docs/VALIDATION.md)。
 
 ## 💝 捐赠支持
 

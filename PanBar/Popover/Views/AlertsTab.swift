@@ -34,7 +34,7 @@ struct AlertsTab: View {
                 .font(.system(size: 12))
                 .foregroundColor(.secondary)
             Button(L("alerts.addFirst", comment: "")) {
-                SettingsWindowController.shared.show()
+                SettingsWindowController.shared.show(initialAction: .addAlert)
             }
             .controlSize(.small)
         }
@@ -61,13 +61,18 @@ struct AlertsTab: View {
     }
 
     private func toggle(_ alert: Alert) {
-        var updated = alert
-        updated.isActive.toggle()
-        try? container?.alertsRepo.upsert(updated)
+        do {
+            try container?.alertsRepo.setActive(!alert.isActive, id: alert.id)
+            container?.alertEngine.reset(id: alert.id)
+            container?.refresher.portfolioDidChange()
+        } catch { NSAlert(error: error).runModal() }
     }
 
     private func delete(_ alert: Alert) {
-        try? container?.alertsRepo.delete(id: alert.id)
+        do {
+            try container?.alertsRepo.delete(id: alert.id)
+            container?.refresher.portfolioDidChange()
+        } catch { NSAlert(error: error).runModal() }
     }
 }
 

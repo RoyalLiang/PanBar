@@ -8,14 +8,21 @@ import Foundation
 ///   - CNY→HKD = 1 / HKDCNY
 ///   - USD→HKD = USDCNY / HKDCNY
 ///   - HKD→USD = HKDCNY / USDCNY
+protocol FXCaching: Sendable {
+    func loadAll() -> [String: FXRate]
+    func upsertMany(_ rates: [String: FXRate]) throws
+}
+
 actor FXService {
+    private var onUpdate: (@Sendable () -> Void)?
+    func setOnUpdate(_ action: @escaping @Sendable () -> Void) { onUpdate = action }
     /// 自动刷新间隔(秒)。0 = 关闭自动刷新。
     /// `Int` 而非 `TimeInterval` 是为了让 settings 序列化简单 + UI Picker 用整数。
     static let intervalOff: Int = 0
     static let defaultInterval: Int = 86400   // 1 天(汇率变化很小,默认每天一次足够)
 
     private let provider: FXProvider
-    private let cacheRepo: FXCacheRepository?
+    private let cacheRepo: FXCaching?
     private var cache: [String: FXRate] = [:]
     /// 内存命中的 TTL —— 用户读 rate 时,如果距上次成功拉取 < ttl 就直接复用,
     /// 不阻塞 UI(磁盘缓存负责覆盖冷启动场景)。
@@ -26,7 +33,7 @@ actor FXService {
     /// 缓存可观察的状态:供 UI 显示「最近更新时间」/「正在刷新」。
     private(set) var isRefreshing: Bool = false
 
-    init(provider: FXProvider, cacheRepo: FXCacheRepository? = nil) {
+    init(provider: FXProvider, cacheRepo: FXCaching? = nil) {
         self.provider = provider
         self.cacheRepo = cacheRepo
     }
@@ -35,12 +42,10 @@ actor FXService {
     /// 这样后续任何 `rate()` 调用即使网络挂着也能立即返回值,popover 一打开就有本位币换算。
     func seedFromDisk() {
         guard let repo = cacheRepo else {
-            Log.fx.info("seedFromDisk: cacheRepo is nil")
             return
         }
         let disk = repo.loadAll()
         guard !disk.isEmpty else {
-            Log.fx.info("seedFromDisk: disk cache is empty")
             return
         }
         cache = disk
@@ -49,7 +54,6 @@ actor FXService {
         if let newest = disk.values.map({ $0.asOf }).max() {
             lastFetch = newest
         }
-        Log.fx.info("seedFromDisk: loaded \(disk.count, privacy: .public) pairs from disk")
     }
 
     /// 把 `value` 从 `from` 换算到 `to`。返回 nil 表示当前无法换算。
@@ -69,30 +73,12 @@ actor FXService {
 
     /// 内部计算汇率,不触发网络拉取(假定 cache 已就绪)。
     private func rateLocked(from: Currency, to: Currency) -> Decimal? {
-        if from == to { return 1 }
-        let usdcny = cache["USDCNY"]?.rate
-        let hkdcny = cache["HKDCNY"]?.rate
-
-        switch (from, to) {
-        case (.usd, .cny): return usdcny
-        case (.hkd, .cny): return hkdcny
-        case (.cny, .usd): return usdcny.flatMap { $0 > 0 ? 1 / $0 : nil }
-        case (.cny, .hkd): return hkdcny.flatMap { $0 > 0 ? 1 / $0 : nil }
-        case (.usd, .hkd):
-            guard let u = usdcny, let h = hkdcny, h > 0 else { return nil }
-            return u / h
-        case (.hkd, .usd):
-            guard let u = usdcny, let h = hkdcny, u > 0 else { return nil }
-            return h / u
-        default: return nil
-        }
+        currentConverter().convert(1, from: from, to: to)
     }
 
     /// 预热(应用启动时调一次)。先 seed 磁盘缓存,再异步拉新值。
     func warmup() async {
-        seedFromDisk()
         await refreshIfNeeded(force: true)
-        startAutoRefreshLoop()
     }
 
     /// 给 UI / 设置页用:返回所有已缓存的 pair → FXRate。
@@ -117,7 +103,7 @@ actor FXService {
 
     /// 用户改了「自动刷新间隔」设置后调用。0 = 关。
     func setAutoRefreshInterval(_ seconds: Int) {
-        autoRefreshInterval = max(0, seconds)
+        autoRefreshInterval = min(604800, max(0, seconds))
         startAutoRefreshLoop()
     }
 
@@ -135,7 +121,8 @@ actor FXService {
     }
 
     private func refreshIfNeeded(force: Bool = false) async {
-        let stale = Date().timeIntervalSince(lastFetch) >= ttl
+        guard !isRefreshing else { return }
+        let stale = cache.count < 2 || cache.values.contains { Date().timeIntervalSince($0.asOf) >= ttl }
         if !force && !stale && !cache.isEmpty { return }
         isRefreshing = true
         defer { isRefreshing = false }
@@ -144,10 +131,10 @@ actor FXService {
         guard !rates.isEmpty else { return }
 
         var updated: [String: FXRate] = [:]
-        for r in rates {
-            // 用语义化 key 存(不依赖 enum rawValue 拼接)
-            if r.from == .usd, r.to == .cny { updated["USDCNY"] = r }
-            if r.from == .hkd, r.to == .cny { updated["HKDCNY"] = r }
+        for r in rates where r.rate > 0 && r.to == .cny && [.usd, .hkd].contains(r.from) {
+            let key = r.from.rawValue + "CNY"
+            if let previous = updated[key] ?? cache[key], r.asOf < previous.asOf { continue }
+            updated[key] = r
         }
         guard !updated.isEmpty else { return }
 
@@ -155,5 +142,6 @@ actor FXService {
         lastFetch = Date()
         // 落盘失败不影响内存值;下次有机会会再写回
         try? cacheRepo?.upsertMany(updated)
+        onUpdate?()
     }
 }

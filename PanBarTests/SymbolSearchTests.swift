@@ -1,5 +1,9 @@
 import XCTest
+#if canImport(PanBarCore)
+@testable import PanBarCore
+#else
 @testable import PanBar
+#endif
 
 /// SymbolSearch.parse 的解析 / 过滤测试。
 ///

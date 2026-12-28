@@ -9,20 +9,19 @@ struct HoldingsTab: View {
     /// 当前 hover 的行 id;有值时该行尾露出铅笔编辑按钮。
     @State private var hoveredID: UUID?
 
-    /// 把 snapshot.positions 按 holding.id 建索引,O(1) 查找。
-    private var positionsByID: [UUID: HoldingPosition] {
-        Dictionary(uniqueKeysWithValues: refresher.snapshot.positions.map { ($0.holding.id, $0) })
+    private var holdings: [Holding] {
+        refresher.snapshot.positions.map(\.holding)
     }
 
     private var holdingPopoverMetric: HoldingPopoverMetric {
         HoldingPopoverMetric(rawValue: vm.settingsRepo.string(SettingsRepository.Keys.holdingPopoverMetric) ?? "") ?? .allTime
     }
 
-    private var metricsLayout: HoldingMetricsLayout {
-        let metricMode = holdingPopoverMetric
+    private func layout(for holdings: [Holding], positionsByID: [UUID: HoldingPosition],
+                        metricMode: HoldingPopoverMetric) -> HoldingMetricsLayout {
         var trailingWidth: CGFloat = 96
 
-        for holding in vm.holdings {
+        for holding in holdings {
             let quote = refresher.quotes[holding.symbol] ?? positionsByID[holding.id]?.quote
             let position = positionsByID[holding.id]
             trailingWidth = max(
@@ -43,24 +42,29 @@ struct HoldingsTab: View {
     }
 
     var body: some View {
+        let rows = holdings
+        let positionsByID = Dictionary(refresher.snapshot.positions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let mode = holdingPopoverMetric
+        let metricsLayout = layout(for: rows, positionsByID: positionsByID, metricMode: mode)
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    if vm.holdings.isEmpty {
+                    if rows.isEmpty {
                         emptyState
                     } else {
-                        ForEach(vm.holdings) { holding in
+                        ForEach(rows) { holding in
                             // 编辑按钮以 hover 时是否显示的形式传给 HoldingRow,在 name 后面 inline 出现,
                             // 不再用 ZStack 覆盖右侧(挡住涨跌幅 pill)。
                             HoldingRow(
                                 holding: holding,
                                 quote: refresher.quotes[holding.symbol],
+                                cached: refresher.snapshot.estimated(holding.symbol),
                                 position: positionsByID[holding.id],
                                 density: appearance.density,
                                 scheme: prefs.colorScheme,
                                 baseCurrency: refresher.snapshot.baseCurrency,
                                 metricsLayout: metricsLayout,
-                                metricMode: holdingPopoverMetric,
+                                metricMode: mode,
                                 showEditButton: hoveredID == holding.id,
                                 onEdit: { openEdit(holding) }
                             )
@@ -77,7 +81,8 @@ struct HoldingsTab: View {
                                 }
                                 Divider()
                                 Button(L("action.delete", comment: ""), role: .destructive) {
-                                    vm.deleteHolding(holding.id)
+                                    do { try vm.deleteHolding(holding.id) }
+                                    catch { NSAlert(error: error).runModal() }
                                 }
                             }
                             .onTapGesture(count: 2) {
@@ -90,7 +95,7 @@ struct HoldingsTab: View {
             }
             .frame(maxHeight: 290)
 
-            if !vm.holdings.isEmpty {
+            if !rows.isEmpty {
                 quickAddButton
             }
         }
@@ -226,6 +231,7 @@ private struct HoldingRow: View {
     let holding: Holding
     /// 行情:从 refresher.quotes 同步取(冷启动时已从磁盘 seed)。
     let quote: Quote?
+    let cached: Bool
     /// snapshot.positions 中匹配的那条:含本位币换算等字段。snapshot 异步合成,可能晚于 quote。
     let position: HoldingPosition?
     let density: PopoverDensity
@@ -347,7 +353,8 @@ private struct HoldingRow: View {
     private var quoteHeader: some View {
         HStack(spacing: 5) {
             if let q = quote {
-                Text(holding.currency.format(q.price))
+                Text((cached ? "≈" : "") + holding.currency.format(q.price))
+                    .help(cached ? L("data.estimated") : "")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(.primary)
                     .monospacedDigit()

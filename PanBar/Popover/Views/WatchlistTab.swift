@@ -14,14 +14,17 @@ struct WatchlistTab: View {
                         emptyState
                     } else {
                         ForEach(vm.watchlist) { item in
-                            WatchRow(item: item, quote: refresher.quotes[item.symbol], density: appearance.density, scheme: prefs.colorScheme)
+                            WatchRow(item: item, quote: refresher.quotes[item.symbol],
+                                     cached: refresher.snapshot.estimated(item.symbol),
+                                     density: appearance.density, scheme: prefs.colorScheme)
                                 .contextMenu {
                                     Button(L("action.openInBrowser", comment: "")) {
                                         openInBrowser(item.symbol)
                                     }
                                     Divider()
                                     Button(L("action.delete", comment: ""), role: .destructive) {
-                                        vm.deleteWatchItem(item.id)
+                                        do { try vm.deleteWatchItem(item.id) }
+                                        catch { NSAlert(error: error).runModal() }
                                     }
                                 }
                                 .onTapGesture(count: 2) {
@@ -89,6 +92,7 @@ struct WatchlistTab: View {
 private struct WatchRow: View {
     let item: WatchItem
     let quote: Quote?
+    let cached: Bool
     let density: PopoverDensity
     let scheme: TickerColorScheme
 
@@ -105,7 +109,8 @@ private struct WatchRow: View {
             Spacer()
             if let q = quote {
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(item.symbol.market.defaultCurrency.format(q.price))
+                    Text((cached ? "≈" : "") + item.symbol.market.defaultCurrency.format(q.price))
+                        .help(cached ? L("data.estimated") : "")
                         .font(.system(size: 12, weight: .semibold))
                         .monospacedDigit()
                     Text(String(format: "%+.2f%%", q.changePct * 100))

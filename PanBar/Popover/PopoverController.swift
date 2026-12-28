@@ -105,22 +105,20 @@ final class PopoverController {
     }
 
     private func preferredPopoverWidth(screen: NSScreen?) -> CGFloat {
-        let holdings = (try? holdingsRepo.all()) ?? viewModel.holdings
-        guard !holdings.isEmpty else { return minimumPopoverWidth }
-
-        let positionsByID = Dictionary(uniqueKeysWithValues: refresher.snapshot.positions.map { ($0.holding.id, $0) })
-        var widestRow: CGFloat = minimumPopoverWidth
-
-        for holding in holdings {
-            let quote = refresher.quotes[holding.symbol] ?? positionsByID[holding.id]?.quote
-            widestRow = max(widestRow, estimatedHoldingRowWidth(holding: holding, quote: quote))
+        let positions = refresher.snapshot.positions
+        guard !positions.isEmpty else { return minimumPopoverWidth }
+        var widestRow = minimumPopoverWidth
+        let mode = holdingPopoverMetric
+        for position in positions {
+            widestRow = max(widestRow, estimatedHoldingRowWidth(position: position, mode: mode))
         }
 
         return min(maximumPopoverWidth(screen: screen), max(minimumPopoverWidth, ceil(widestRow)))
     }
 
-    private func estimatedHoldingRowWidth(holding: Holding, quote: Quote?) -> CGFloat {
-        let position = refresher.snapshot.positions.first { $0.holding.id == holding.id }
+    private func estimatedHoldingRowWidth(position: HoldingPosition, mode: HoldingPopoverMetric) -> CGFloat {
+        let holding = position.holding
+        let quote = position.quote
         let rowPadding = appearancePrefs.density.rowHorizontalPadding * 2
         let titleWidth = textWidth(displayCode(holding.symbol), size: 11, weight: .regular)
             + 4
@@ -128,7 +126,7 @@ final class PopoverController {
             + 14
         let detailWidth = textWidth(detailText(for: holding), size: 10, weight: .regular)
         let leftWidth = max(titleWidth, detailWidth)
-        let metricsWidth = max(metricsGridWidth, estimatedMetricsGridWidth(holding: holding, quote: quote, position: position))
+        let metricsWidth = max(metricsGridWidth, estimatedMetricsGridWidth(holding: holding, quote: quote, position: position, metricMode: mode))
 
         return leftWidth + 8 + metricsWidth + rowPadding + 14
     }
@@ -138,8 +136,7 @@ final class PopoverController {
         return max(minimumPopoverWidth, min(760, screenWidth - 80))
     }
 
-    private func estimatedMetricsGridWidth(holding: Holding, quote: Quote?, position: HoldingPosition?) -> CGFloat {
-        let metricMode = holdingPopoverMetric
+    private func estimatedMetricsGridWidth(holding: Holding, quote: Quote?, position: HoldingPosition?, metricMode: HoldingPopoverMetric) -> CGFloat {
         return max(
             estimatedQuoteWidth(holding: holding, quote: quote),
             metricLineWidth(

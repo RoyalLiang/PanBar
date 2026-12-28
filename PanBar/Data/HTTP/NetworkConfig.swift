@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// 全局网络配置。所有 HTTPClient 默认走这里拿 URLSession,这样改了代理设置
 /// 就能在不重启 app 的情况下让所有数据源(腾讯/东方财富/Yahoo/Finnhub/GitHub)
@@ -19,12 +22,20 @@ enum NetworkConfig {
     }
 
     /// 当前共享的 session。HTTPClient 默认用它。改完代理设置后 apply() 替换。
-    static private(set) var sharedSession: URLSession = .shared
+    private static let sessionLock = NSLock()
+    private static var session: URLSession = .shared
+    static var sharedSession: URLSession {
+        sessionLock.lock()
+        defer { sessionLock.unlock() }
+        return session
+    }
 
     /// 根据 mode / host / port 重建 sharedSession。改完立即生效,后续 HTTPClient
     /// 实例(默认懒读 sharedSession)就走新代理。
     static func apply(mode: ProxyMode, host: String?, port: Int?) {
-        let config = URLSessionConfiguration.default
+        let config = URLSessionConfiguration.ephemeral
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        config.httpShouldSetCookies = false
         switch mode {
         case .off:
             // 显式空字典:绕开 macOS 系统代理(给「我在公司挂了代理但想直连 GitHub」的场景)
@@ -39,14 +50,17 @@ enum NetworkConfig {
             }
             // HTTP + HTTPS 都走同一个代理,常见用法
             config.connectionProxyDictionary = [
-                kCFNetworkProxiesHTTPEnable as String: 1,
-                kCFNetworkProxiesHTTPProxy as String: host,
-                kCFNetworkProxiesHTTPPort as String: port,
+                "HTTPEnable": 1,
+                "HTTPProxy": host,
+                "HTTPPort": port,
                 "HTTPSEnable": 1,
                 "HTTPSProxy": host,
                 "HTTPSPort": port
             ]
         }
-        sharedSession = URLSession(configuration: config)
+        let next = URLSession(configuration: config)
+        sessionLock.lock()
+        session = next
+        sessionLock.unlock()
     }
 }

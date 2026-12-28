@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 
 /// 「上下滚动」/「轮播」模式:每 N 秒切换显示下一条 item,带 300ms 垂直滑入 + 淡入。
 /// 比真正的连续滚动眼花少很多,菜单栏空间合适。
@@ -11,12 +12,12 @@ final class CarouselTickerView: NSView {
     private var transitionStart: CFTimeInterval = 0
     private let transitionDuration: CFTimeInterval = 0.35
     /// 每条停留秒数,通过 controller 注入(配置里调)
-    var dwell: CFTimeInterval = 4
-    private var lastSwitch: CFTimeInterval = 0
-    private var displayLink: CVDisplayLink?
+    private var paused = false
+    var dwell: CFTimeInterval = 4 { didSet { if oldValue != dwell { reschedule() } } }
+    private var timer: Timer?
     /// 由 controller 同步过来的 hover 状态
-    var hovered: Bool = false
-    var pauseOnHover: Bool = true
+    var hovered: Bool = false { didSet { syncTimer() } }
+    var pauseOnHover: Bool = true { didSet { syncTimer() } }
     /// 动画帧或数据更新后通知 controller 重新捕图
     var onContentChanged: (() -> Void)?
 
@@ -24,7 +25,7 @@ final class CarouselTickerView: NSView {
     var preferredTotalWidth: CGFloat?
     var showsIcon: Bool = true
     var visibleTextWidth: CGFloat = 200
-    var privacyHidden: Bool = false
+    var privacyHidden: Bool = false { didSet { syncTimer() } }
     /// 没有任何可见内容时仍保留一点点击区域,但不显示占位文字。
     private let emptyHitTargetWidth: CGFloat = 24
 
@@ -59,15 +60,21 @@ final class CarouselTickerView: NSView {
         wantsLayer = true
         layer?.backgroundColor = .clear
         appearance = NSAppearance(named: .darkAqua)
-        startAnimation()
     }
 
     deinit {
-        stopAnimation()
+        timer?.invalidate()
     }
 
     func update(items: [NSAttributedString]) {
+        guard self.items != items else {
+            onContentChanged?()
+            return
+        }
+        if paused { currentIndex = 0 }
         self.items = items
+        if paused || items.count < 2 { transition = 1 }
+        syncTimer()
         if currentIndex >= items.count { currentIndex = 0 }
         let maxW = items.map { $0.size().width }.max() ?? 0
         if maxW > 0 {
@@ -79,30 +86,35 @@ final class CarouselTickerView: NSView {
         onContentChanged?()
     }
 
-    private func startAnimation() {
-        var dl: CVDisplayLink?
-        CVDisplayLinkCreateWithActiveCGDisplays(&dl)
-        guard let dl = dl else { return }
-        displayLink = dl
-        let opaqueSelf = Unmanaged.passUnretained(self).toOpaque()
-        CVDisplayLinkSetOutputCallback(dl, { _, inNow, _, _, _, ctx in
-            guard let ctx = ctx else { return kCVReturnSuccess }
-            let view = Unmanaged<CarouselTickerView>.fromOpaque(ctx).takeUnretainedValue()
-            let now = inNow.pointee
-            let t = CFTimeInterval(now.hostTime) / CFTimeInterval(CVGetHostClockFrequency())
-            DispatchQueue.main.async { view.step(now: t) }
-            return kCVReturnSuccess
-        }, opaqueSelf)
-        CVDisplayLinkStart(dl)
-    }
-
-    private func stopAnimation() {
-        if let dl = displayLink { CVDisplayLinkStop(dl) }
-        displayLink = nil
+    func setPaused(_ value: Bool) {
+        paused = value
+        syncTimer()
     }
 
     func invalidateAnimation() {
-        stopAnimation()
+        timer?.invalidate()
+        timer = nil
+    }
+
+    private func syncTimer() {
+        guard !paused, !privacyHidden, !(hovered && pauseOnHover), items.count > 1 else {
+            invalidateAnimation()
+            return
+        }
+        guard timer == nil else { return }
+        let frame = 1.0 / (ProcessInfo.processInfo.isLowPowerModeEnabled ? 15.0 : 30.0)
+        let interval = transition < 1 ? frame : dwell
+        let next = Timer(timeInterval: interval, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.timer = nil
+                self.step(now: CACurrentMediaTime())
+                self.syncTimer()
+            }
+        }
+        next.tolerance = transition < 1 ? 0.002 : 0.1
+        timer = next
+        RunLoop.main.add(next, forMode: .common)
     }
 
     private func step(now: CFTimeInterval) {
@@ -110,7 +122,6 @@ final class CarouselTickerView: NSView {
             return
         }
         if pauseOnHover && hovered { return }
-        if lastSwitch == 0 { lastSwitch = now }
 
         if transition < 1 {
             let p = min(1, (now - transitionStart) / transitionDuration)
@@ -120,14 +131,16 @@ final class CarouselTickerView: NSView {
             return
         }
 
-        if now - lastSwitch >= dwell {
-            currentIndex = (currentIndex + 1) % items.count
-            transitionStart = now
-            transition = 0
-            lastSwitch = now
-            needsDisplay = true
-            onContentChanged?()
-        }
+        currentIndex = (currentIndex + 1) % items.count
+        transitionStart = now
+        transition = 0
+        needsDisplay = true
+        onContentChanged?()
+    }
+
+    private func reschedule() {
+        invalidateAnimation()
+        syncTimer()
     }
 
     private func easeOut(_ t: CFTimeInterval) -> CFTimeInterval {

@@ -46,6 +46,7 @@ private struct PortfolioColumnWidths {
 struct PortfolioPane: View {
     @Environment(\.container) private var container
     @State private var holdings: [Holding] = []
+    @State private var accountNames: [UUID: String] = [:]
     @State private var showAdd: Bool = false
     @State private var editing: Holding?
     @State private var deleting: Holding?
@@ -58,6 +59,9 @@ struct PortfolioPane: View {
                 Text(L("settings.portfolio", comment: ""))
                     .font(.title3)
                 Spacer()
+                Button { SettingsWindowController.shared.show(pane: .accounts) } label: {
+                    Image(systemName: "folder.badge.gearshape")
+                }.help(L("portfolio.accounts"))
                 Button(action: importCSV) {
                     Label(L("action.importCSV", comment: ""), systemImage: "square.and.arrow.down")
                 }
@@ -99,14 +103,14 @@ struct PortfolioPane: View {
             HoldingEditorSheet(initial: nil, onSaved: {
                 showAdd = false
                 reload()
-                container?.refresher.refreshNow()
+                container?.refresher.portfolioDidChange()
             }, onCancel: { showAdd = false })
         }
         .sheet(item: $editing) { existing in
             HoldingEditorSheet(initial: existing, onSaved: {
                 editing = nil
                 reload()
-                container?.refresher.refreshNow()
+                container?.refresher.portfolioDidChange()
             }, onCancel: { editing = nil })
         }
         .alert(
@@ -116,9 +120,10 @@ struct PortfolioPane: View {
             Button(L("action.cancel", comment: ""), role: .cancel) { deleting = nil }
             Button(L("action.delete", comment: ""), role: .destructive) {
                 if let h = deleting {
-                    try? container?.holdingsRepo.delete(id: h.id)
+                    do { try container?.holdingsRepo.delete(id: h.id) }
+                    catch { NSAlert(error: error).runModal(); return }
                     reload()
-                    container?.refresher.refreshNow()
+                    container?.refresher.portfolioDidChange()
                 }
                 deleting = nil
             }
@@ -128,7 +133,11 @@ struct PortfolioPane: View {
     }
 
     private func reload() {
-        holdings = (try? container?.holdingsRepo.all()) ?? []
+        guard let container else { return }
+        do {
+            holdings = try container.holdingsRepo.all()
+            accountNames = Dictionary(uniqueKeysWithValues: try container.portfolios.accounts().map { ($0.id, $0.name) })
+        } catch { NSAlert(error: error).runModal() }
     }
 
     /// 之前用 SwiftUI List + .onMove + selection 在 macOS 反复踩 bug(选中不高亮、
@@ -194,10 +203,13 @@ struct PortfolioPane: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
                 .frame(width: columns.symbol, alignment: .leading)
-            Text(h.name)
-                .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: columns.name, alignment: .leading)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(h.name).lineLimit(1).truncationMode(.tail)
+                if accountNames.count > 1, let account = accountNames[h.account] {
+                    Text(account).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+                }
+            }
+            .frame(width: columns.name, alignment: .leading)
             Text(h.symbol.market.displayName)
                 .lineLimit(1)
                 .frame(width: columns.market, alignment: .leading)
@@ -282,7 +294,14 @@ struct PortfolioPane: View {
         let insertAt = sourceIndex < target ? target - 1 : target
         holdings.insert(item, at: insertAt)
         let ids = holdings.map { $0.id }
-        try? container?.holdingsRepo.reorder(ids: ids)
+        do {
+            try container?.holdingsRepo.reorder(ids: ids)
+            container?.refresher.revalue()
+        } catch {
+            reload()
+            NSAlert(error: error).runModal()
+            return false
+        }
         return true
     }
 
@@ -293,13 +312,16 @@ struct PortfolioPane: View {
 
     private func importCSV() {
         CSVPortfolioIO.presentImportPanel { text in
-            guard let text = text else { return }
-            let imported = CSVPortfolioIO.importHoldings(text)
-            for h in imported {
-                try? container?.holdingsRepo.upsert(h)
-            }
-            reload()
-            container?.refresher.refreshNow()
+            guard let text, let container else { return }
+            do {
+                let imported = try CSVPortfolioIO.importHoldings(text)
+                guard CSVPortfolioIO.confirm(count: imported.count, preview: imported.map {
+                    $0.symbol.description + "  " + $0.name
+                }) else { return }
+                try container.portfolios.append(holdings: imported)
+                reload()
+                container.refresher.portfolioDidChange()
+            } catch { NSAlert(error: error).runModal() }
         }
     }
 }
@@ -311,6 +333,8 @@ private struct HoldingEditorSheet: View {
     var onCancel: () -> Void
 
     @State private var market: Market = .a
+    @State private var accounts: [Portfolio] = []
+    @State private var account = Portfolio.defaultID
     @State private var code: String = ""
     @State private var name: String = ""
     @State private var quantity: String = ""
@@ -331,6 +355,9 @@ private struct HoldingEditorSheet: View {
             })
 
             Form {
+                Picker(L("portfolio.account"), selection: $account) {
+                    ForEach(accounts) { item in Text(item.name).tag(item.id) }
+                }
                 Picker(L("col.market", comment: ""), selection: $market) {
                     ForEach(Market.allCases, id: \.self) { m in
                         Text(m.displayName).tag(m)
@@ -366,6 +393,8 @@ private struct HoldingEditorSheet: View {
     }
 
     private func prefill() {
+        accounts = (try? container?.portfolios.accounts()) ?? []
+        account = initial?.account ?? container?.refresher.snapshot.portfolioID ?? Portfolio.defaultID
         guard let h = initial else { return }
         market = h.symbol.market
         code = h.symbol.code
@@ -376,15 +405,17 @@ private struct HoldingEditorSheet: View {
 
     private func save() {
         guard !code.isEmpty else { error = L("error.codeRequired", comment: ""); return }
-        guard let qty = Decimal(string: quantity.trimmingCharacters(in: .whitespaces)), qty > 0 else {
+        guard let qty = MarketNumber.parse(quantity), qty > 0 else {
             error = L("error.qtyInvalid", comment: ""); return
         }
-        guard let cost = Decimal(string: costPrice.trimmingCharacters(in: .whitespaces)), cost > 0 else {
+        guard let cost = MarketNumber.parse(costPrice), cost > 0 else {
             error = L("error.costInvalid", comment: ""); return
         }
-        let sid = SymbolID(code: code.trimmingCharacters(in: .whitespaces), market: market)
+        let sid = SymbolID(code: code, market: market)
+        guard sid.isValid else { error = L("store.invalid"); return }
         let holding: Holding
         if var existing = initial {
+            existing.portfolioID = account
             existing.symbol = sid
             existing.name = name.isEmpty ? code : name
             existing.quantity = qty
@@ -393,6 +424,7 @@ private struct HoldingEditorSheet: View {
             holding = existing
         } else {
             holding = Holding(
+                portfolioID: account,
                 symbol: sid,
                 name: name.isEmpty ? code : name,
                 quantity: qty,

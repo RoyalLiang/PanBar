@@ -46,14 +46,14 @@ struct WatchlistPane: View {
             WatchEditorSheet(initial: nil, onSaved: {
                 showAdd = false
                 reload()
-                container?.refresher.refreshNow()
+                container?.refresher.portfolioDidChange()
             }, onCancel: { showAdd = false })
         }
         .sheet(item: $editing) { existing in
             WatchEditorSheet(initial: existing, onSaved: {
                 editing = nil
                 reload()
-                container?.refresher.refreshNow()
+                container?.refresher.portfolioDidChange()
             }, onCancel: { editing = nil })
         }
         .alert(
@@ -63,9 +63,10 @@ struct WatchlistPane: View {
             Button(L("action.cancel", comment: ""), role: .cancel) { deleting = nil }
             Button(L("action.delete", comment: ""), role: .destructive) {
                 if let w = deleting {
-                    try? container?.watchlistRepo.delete(id: w.id)
+                    do { try container?.watchlistRepo.delete(id: w.id) }
+                    catch { NSAlert(error: error).runModal(); return }
                     reload()
-                    container?.refresher.refreshNow()
+                    container?.refresher.portfolioDidChange()
                 }
                 deleting = nil
             }
@@ -187,7 +188,14 @@ struct WatchlistPane: View {
         let insertAt = sourceIndex < target ? target - 1 : target
         items.insert(item, at: insertAt)
         let ids = items.map { $0.id }
-        try? container?.watchlistRepo.reorder(ids: ids)
+        do {
+            try container?.watchlistRepo.reorder(ids: ids)
+            container?.refresher.revalue()
+        } catch {
+            reload()
+            NSAlert(error: error).runModal()
+            return false
+        }
         return true
     }
 
@@ -198,13 +206,16 @@ struct WatchlistPane: View {
 
     private func importCSV() {
         CSVPortfolioIO.presentImportPanel { text in
-            guard let text = text else { return }
-            let imported = CSVPortfolioIO.importWatchlist(text)
-            for w in imported {
-                try? container?.watchlistRepo.upsert(w)
-            }
-            reload()
-            container?.refresher.refreshNow()
+            guard let text, let container else { return }
+            do {
+                let imported = try CSVPortfolioIO.importWatchlist(text)
+                guard CSVPortfolioIO.confirm(count: imported.count, preview: imported.map {
+                    $0.symbol.description + "  " + $0.name
+                }) else { return }
+                try container.portfolios.append(watchlist: imported)
+                reload()
+                container.refresher.portfolioDidChange()
+            } catch { NSAlert(error: error).runModal() }
         }
     }
 }
@@ -270,8 +281,9 @@ private struct WatchEditorSheet: View {
 
     private func save() {
         guard !code.isEmpty else { error = L("error.codeRequired", comment: ""); return }
-        let trimmed = code.trimmingCharacters(in: .whitespaces)
-        let sid = SymbolID(code: trimmed, market: market)
+        let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let sid = SymbolID(code: code, market: market)
+        guard sid.isValid else { error = L("store.invalid"); return }
         let item: WatchItem
         if var existing = initial {
             existing.symbol = sid

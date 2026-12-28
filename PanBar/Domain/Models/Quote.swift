@@ -13,6 +13,18 @@ struct Quote: Equatable, Codable, Sendable {
     let timestamp: Date
     let isClosed: Bool
 
+    /// Receipt time must never make an undated price eligible for a notification.
+    static let unknownTime = Date(timeIntervalSince1970: 0)
+
+    var isValid: Bool {
+        symbol.isValid && price > 0 && prevClose > 0 && currency == symbol.market.defaultCurrency
+    }
+
+    func isRecent(at now: Date) -> Bool {
+        let age = now.timeIntervalSince(timestamp)
+        return isValid && !isClosed && timestamp > Self.unknownTime && age >= -60 && age <= 300
+    }
+
     var change: Decimal { price - prevClose }
 
     var changePct: Double {

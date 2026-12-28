@@ -7,10 +7,20 @@ enum ProviderID: String, Codable, CaseIterable, Sendable {
     case yahoo
     case finnhub
 
+    var markets: Set<Market> { self == .finnhub ? [.us] : Set(Market.allCases) }
+
+    func enabledByDefault(in market: Market) -> Bool {
+        switch self {
+        case .tencent, .eastmoney: return true
+        case .yahoo: return market == .us
+        case .finnhub: return false
+        }
+    }
+
     var displayName: String {
         switch self {
-        case .tencent:   return "腾讯财经"
-        case .eastmoney: return "东方财富"
+        case .tencent:   return L("provider.tencent")
+        case .eastmoney: return L("provider.eastmoney")
         case .yahoo:     return "Yahoo Finance"
         case .finnhub:   return "Finnhub"
         }
@@ -22,11 +32,27 @@ struct ProviderPreference: Codable, Equatable, Sendable {
     var order: [ProviderID]
     var enabled: [ProviderID: Bool]
 
-    static let defaults: [Market: ProviderPreference] = [
-        .a:  ProviderPreference(order: [.tencent, .eastmoney, .yahoo], enabled: [.tencent: true, .eastmoney: true, .yahoo: false, .finnhub: false]),
-        .hk: ProviderPreference(order: [.tencent, .eastmoney, .yahoo], enabled: [.tencent: true, .eastmoney: true, .yahoo: false, .finnhub: false]),
-        .us: ProviderPreference(order: [.tencent, .eastmoney, .yahoo, .finnhub], enabled: [.tencent: true, .eastmoney: true, .yahoo: true, .finnhub: false])
-    ]
+    static let defaults = Dictionary(uniqueKeysWithValues: Market.allCases.map { market in
+        let ids = ProviderID.allCases.filter { $0.markets.contains(market) }
+        let flags = Dictionary(uniqueKeysWithValues: ids.map { ($0, $0.enabledByDefault(in: market)) })
+        return (market, ProviderPreference(order: ids, enabled: flags))
+    })
+
+    /// Preserve saved order and opt-outs. Newly supported feeds start disabled
+    /// for existing installations unless the user explicitly opts in.
+    func normalized(for market: Market) -> Self {
+        var seen = Set<ProviderID>()
+        let supported = (order + ProviderID.allCases).filter { $0.markets.contains(market) && seen.insert($0).inserted }
+        return Self(order: supported,
+                    enabled: Dictionary(uniqueKeysWithValues: supported.map { ($0, enabled[$0] ?? false) }))
+    }
+}
+
+struct ProviderHealth: Sendable {
+    var requested: Int
+    var received: Int
+    var elapsedMS: Int
+    var retryAfter: Date?
 }
 
 /// 编排多 provider:按市场拆分 symbols → 按用户设定顺序 fallback。
@@ -36,7 +62,8 @@ actor ProviderOrchestrator: QuoteProvider {
 
     private let providers: [ProviderID: QuoteProvider]
     private var preferences: [Market: ProviderPreference]
-    private var cooldownUntil: [String: Date] = [:]   // key = "providerID|market"
+    private(set) var health: [Market: [ProviderID: ProviderHealth]] = [:]
+    private var generation = 0
     private let cooldownDuration: TimeInterval = 30
 
     init(providers: [ProviderID: QuoteProvider], preferences: [Market: ProviderPreference]) {
@@ -46,6 +73,8 @@ actor ProviderOrchestrator: QuoteProvider {
 
     func updatePreferences(_ prefs: [Market: ProviderPreference]) {
         self.preferences = prefs
+        generation &+= 1
+        health.removeAll()
     }
 
     func currentPreferences() -> [Market: ProviderPreference] {
@@ -53,57 +82,53 @@ actor ProviderOrchestrator: QuoteProvider {
     }
 
     func fetch(_ symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
-        // 按市场分桶
-        let byMarket = Dictionary(grouping: symbols, by: { $0.market })
-
+        let grouped = Dictionary(grouping: Set(symbols.filter(\.isValid)), by: \.market)
         var combined: [SymbolID: Quote] = [:]
-        var lastError: Error?
-
-        for (market, marketSymbols) in byMarket {
-            do {
-                let result = try await fetchForMarket(market, symbols: marketSymbols)
-                combined.merge(result, uniquingKeysWith: { _, new in new })
-            } catch {
-                lastError = error
-                Log.quote.warning("market \(market.rawValue, privacy: .public) all providers failed: \(String(describing: error), privacy: .public)")
+        await withTaskGroup(of: [SymbolID: Quote].self) { group in
+            for (market, batch) in grouped {
+                group.addTask { await self.fetchForMarket(market, symbols: batch) }
             }
+            for await batch in group { combined.merge(batch) { first, _ in first } }
         }
-
-        if combined.isEmpty, let lastError = lastError {
-            throw lastError
-        }
+        try Task.checkCancellation()
+        if !symbols.isEmpty && combined.isEmpty { throw ProviderError.empty }
         return combined
     }
 
-    private func fetchForMarket(_ market: Market, symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
-        let pref = preferences[market] ?? ProviderPreference.defaults[market]!
-        let now = Date()
-        var lastError: Error?
-
-        for pid in pref.order {
-            guard pref.enabled[pid] == true else { continue }
-            guard let provider = providers[pid] else { continue }
-            guard provider.supportedMarkets.contains(market) else { continue }
-
-            let cooldownKey = "\(pid.rawValue)|\(market.rawValue)"
-            if let until = cooldownUntil[cooldownKey], until > now { continue }
-
-            do {
-                let result = try await provider.fetch(symbols)
-                if !result.isEmpty {
-                    Log.quote.info("market=\(market.rawValue, privacy: .public) provider=\(pid.rawValue, privacy: .public) ok (\(result.count) quotes)")
-                    return result
+    private func fetchForMarket(_ market: Market, symbols: [SymbolID]) async -> [SymbolID: Quote] {
+        guard let pref = preferences[market] ?? ProviderPreference.defaults[market] else { return [:] }
+        let version = generation
+        var pending = Set(symbols)
+        var found: [SymbolID: Quote] = [:]
+        for pid in pref.order where !pending.isEmpty {
+            guard !Task.isCancelled, pref.enabled[pid] == true, let provider = providers[pid],
+                  provider.supportedMarkets.contains(market) else { continue }
+            if let until = health[market]?[pid]?.retryAfter, until > Date() { continue }
+            let started = ProcessInfo.processInfo.systemUptime
+            var retry: Date?
+            let batch = pending.sorted { $0.code < $1.code }
+            let size = max(1, provider.batchLimit)
+            for start in stride(from: 0, to: batch.count, by: size) {
+                if Task.isCancelled || version != generation { return [:] }
+                let slice = Array(batch[start..<min(start + size, batch.count)])
+                do {
+                    let result = try await provider.fetch(slice)
+                    for symbol in slice {
+                        guard let quote = result[symbol], quote.symbol == symbol, quote.isValid else { continue }
+                        found[symbol] = quote
+                        pending.remove(symbol)
+                    }
+                } catch {
+                    retry = Date().addingTimeInterval(cooldownDuration)
+                    break
                 }
-            } catch {
-                lastError = error
-                cooldownUntil[cooldownKey] = now.addingTimeInterval(cooldownDuration)
-                Log.quote.warning("provider \(pid.rawValue, privacy: .public) failed for \(market.rawValue, privacy: .public): \(String(describing: error), privacy: .public)")
             }
+            guard version == generation, !Task.isCancelled else { return [:] }
+            let millis = (ProcessInfo.processInfo.systemUptime - started) * 1000
+            health[market, default: [:]][pid] = ProviderHealth(
+                requested: batch.count, received: batch.count - pending.count, elapsedMS: Int(millis), retryAfter: retry
+            )
         }
-
-        if let lastError = lastError {
-            throw lastError
-        }
-        return [:]
+        return found
     }
 }

@@ -17,7 +17,6 @@ final class PopoverViewModel: ObservableObject {
     }
 
     @Published var currentTab: Tab = .holdings
-    @Published var holdings: [Holding] = []
     @Published var watchlist: [WatchItem] = []
 
     let refresher: QuoteRefresher
@@ -42,34 +41,27 @@ final class PopoverViewModel: ObservableObject {
     }
 
     func reload() {
-        holdings = (try? holdingsRepo.all()) ?? []
         watchlist = (try? watchlistRepo.all()) ?? []
     }
 
     private func startObserving() {
-        let h = Task { [weak self] in
-            guard let stream = self?.holdingsRepo.observeAll() else { return }
-            for await items in stream {
-                await MainActor.run { self?.holdings = items }
-            }
-        }
         let w = Task { [weak self] in
             guard let stream = self?.watchlistRepo.observeAll() else { return }
             for await items in stream {
                 await MainActor.run { self?.watchlist = items }
             }
         }
-        observationTasks = [h, w]
+        observationTasks = [w]
     }
 
-    func deleteHolding(_ id: UUID) {
-        try? holdingsRepo.delete(id: id)
-        refresher.refreshNow()
+    func deleteHolding(_ id: UUID) throws {
+        try holdingsRepo.delete(id: id)
+        refresher.portfolioDidChange()
     }
 
-    func deleteWatchItem(_ id: UUID) {
-        try? watchlistRepo.delete(id: id)
-        refresher.refreshNow()
+    func deleteWatchItem(_ id: UUID) throws {
+        try watchlistRepo.delete(id: id)
+        refresher.portfolioDidChange()
     }
 
     deinit {

@@ -4,6 +4,7 @@ struct AlertsPane: View {
     @Environment(\.container) private var container
     @ObservedObject private var notificationService = NotificationService.shared
     @State private var alerts: [Alert] = []
+    @State private var showHistory = false
     @State private var showAdd: Bool = false
     @State private var editing: Alert?
     @State private var selection: Set<Alert.ID> = []
@@ -14,6 +15,9 @@ struct AlertsPane: View {
                 Text(L("settings.alerts", comment: ""))
                     .font(.title3)
                 Spacer()
+                Button { showHistory = true } label: {
+                    Label(L("alerts.history"), systemImage: "clock")
+                }
                 Button(action: testNotification) {
                     Label(L("alerts.testNotification", comment: ""), systemImage: "bell.badge")
                 }
@@ -37,7 +41,7 @@ struct AlertsPane: View {
                 }
                 TableColumn(L("alerts.col.todayCount", comment: "")) { (a: Alert) in
                     let cap = a.maxTriggersPerDay.map { "/\($0)" } ?? ""
-                    let count = a.lastTriggerDay == Alert.todayKey() ? a.triggerCountToday : 0
+                    let count = a.lastTriggerDay == a.dayKey() ? a.triggerCountToday : 0
                     Text("\(count)\(cap)")
                         .monospacedDigit()
                         .foregroundColor(.secondary)
@@ -48,10 +52,11 @@ struct AlertsPane: View {
                     Toggle("", isOn: Binding(
                         get: { a.isActive },
                         set: { newValue in
-                            var copy = a
-                            copy.isActive = newValue
-                            try? container?.alertsRepo.upsert(copy)
-                            reload()
+                            do {
+                                try container?.alertsRepo.setActive(newValue, id: a.id)
+                                container?.alertEngine.reset(id: a.id)
+                                container?.refresher.portfolioDidChange()
+                            } catch { NSAlert(error: error).runModal() }
                         }
                     ))
                     .labelsHidden()
@@ -61,8 +66,10 @@ struct AlertsPane: View {
                         Button { editing = a } label: { Image(systemName: "pencil") }
                             .buttonStyle(.borderless)
                         Button(role: .destructive) {
-                            try? container?.alertsRepo.delete(id: a.id)
-                            reload()
+                            do {
+                                try container?.alertsRepo.delete(id: a.id)
+                                container?.refresher.portfolioDidChange()
+                            } catch { NSAlert(error: error).runModal() }
                         } label: { Image(systemName: "trash") }
                             .buttonStyle(.borderless)
                     }
@@ -84,6 +91,11 @@ struct AlertsPane: View {
                 showAdd = true
             }
         }
+        .task {
+            guard let observations = container?.alertsRepo.observeAll() else { return }
+            for await rows in observations { alerts = rows }
+        }
+        .sheet(isPresented: $showHistory) { AlertHistoryView() }
         .sheet(isPresented: $showAdd) {
             AlertEditorSheet(initial: nil) {
                 showAdd = false
@@ -171,6 +183,49 @@ struct AlertsPane: View {
     }
 }
 
+private struct AlertHistoryView: View {
+    @Environment(\.container) private var container
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var refresher: QuoteRefresher
+    @State private var events: [AlertEvent] = []
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(alignment: .leading) {
+            HStack {
+                Text(L("alerts.history")).font(.headline)
+                Spacer()
+                Button(L("action.ok")) { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+            if refresher.privacyHidden {
+                Text(L("privacy.hidden"))
+            } else if let errorMessage {
+                Text(errorMessage).foregroundColor(.red)
+            } else if events.isEmpty {
+                Text(L("alerts.noHistory")).foregroundColor(.secondary)
+            } else {
+                List(events) { event in
+                    HStack {
+                        Text(event.symbol.code).bold()
+                        Text(event.symbol.market.defaultCurrency.format(event.price))
+                        Text(String(format: "%+.2f%%", event.changePct * 100))
+                        Spacer()
+                        Text(event.date.formatted(date: .abbreviated, time: .standard))
+                            .foregroundColor(.secondary)
+                    }.monospacedDigit()
+                }
+            }
+            Spacer()
+        }
+        .padding().frame(width: 520, height: 360)
+        .task {
+            guard let store = container?.portfolios else { return }
+            do { events = try await store.latestAlerts() }
+            catch { errorMessage = error.localizedDescription }
+        }
+    }
+}
+
 // MARK: - 编辑 sheet
 
 private struct AlertEditorSheet: View {
@@ -195,6 +250,7 @@ private struct AlertEditorSheet: View {
     @State private var cooldownText: String = "300"
     @State private var hasDailyCap: Bool = false
     @State private var dailyCapText: String = "3"
+    @State private var crossingOnly = false
     @State private var tradingHoursOnly: Bool = false
     @State private var weekdaysOnly: Bool = false
     @State private var showAdvanced: Bool = false
@@ -217,6 +273,9 @@ private struct AlertEditorSheet: View {
                 basicSection
                 primaryConditionSection
                 secondaryConditionSection
+                if condition.needsPosition || (hasSecondary && secondaryCondition.needsPosition) {
+                    Text(L("alerts.positionHint")).font(.caption).foregroundColor(.secondary)
+                }
                 advancedDisclosure
 
                 if let error = error {
@@ -318,6 +377,7 @@ private struct AlertEditorSheet: View {
                             .frame(width: 60)
                             .disabled(!hasDailyCap)
                     }
+                    Toggle(L("alerts.crossing"), isOn: $crossingOnly)
                     Toggle(L("alerts.tradingHoursOnly", comment: ""), isOn: $tradingHoursOnly)
                     Toggle(L("alerts.weekdaysOnly", comment: ""), isOn: $weekdaysOnly)
                     Text(L("alerts.advanced.hint", comment: ""))
@@ -329,7 +389,8 @@ private struct AlertEditorSheet: View {
     }
 
     private func thresholdLabel(_ cond: AlertCondition) -> String {
-        cond.isPercent ? L("alerts.thresholdPct", comment: "") : L("alerts.thresholdPrice", comment: "")
+        if cond.isPercent { return L("alerts.thresholdPct") }
+        return cond.needsPosition ? L("alerts.thresholdAmount") : L("alerts.thresholdPrice")
     }
 
     private func prefill() {
@@ -352,6 +413,7 @@ private struct AlertEditorSheet: View {
             hasDailyCap = true
             dailyCapText = "\(cap)"
         }
+        crossingOnly = a.crossingOnly == true
         tradingHoursOnly = a.tradingHoursOnly
         weekdaysOnly = a.weekdaysOnly
     }
@@ -364,25 +426,25 @@ private struct AlertEditorSheet: View {
     }
 
     private func parseThreshold(_ text: String, isPercent: Bool) -> Decimal? {
-        guard let raw = Decimal(string: text.trimmingCharacters(in: .whitespaces)) else { return nil }
+        guard let raw = MarketNumber.parse(text) else { return nil }
         return isPercent ? raw / 100 : raw
     }
 
     private func save() {
         guard !code.isEmpty else { error = L("error.codeRequired", comment: ""); return }
-        guard let primaryTh = parseThreshold(thresholdText, isPercent: condition.isPercent) else {
+        guard let primaryTh = parseThreshold(thresholdText, isPercent: condition.isPercent), condition.accepts(primaryTh) else {
             error = L("error.thresholdInvalid", comment: ""); return
         }
         var secCond: AlertCondition? = nil
         var secTh: Decimal? = nil
         if hasSecondary {
-            guard let th = parseThreshold(secondaryThresholdText, isPercent: secondaryCondition.isPercent) else {
+            guard let th = parseThreshold(secondaryThresholdText, isPercent: secondaryCondition.isPercent), secondaryCondition.accepts(th) else {
                 error = L("error.thresholdInvalid", comment: ""); return
             }
             secCond = secondaryCondition
             secTh = th
         }
-        let cooldown = Int(cooldownText) ?? 300
+        guard let cooldown = Int(cooldownText) else { error = L("store.invalid"); return }
         let cap: Int? = hasDailyCap ? Int(dailyCapText) : nil
 
         let symbol = SymbolID(code: code.trimmingCharacters(in: .whitespaces), market: market)
@@ -417,7 +479,14 @@ private struct AlertEditorSheet: View {
         }
 
         do {
-            try container?.alertsRepo.upsert(alert)
+            guard symbol.isValid, cooldown >= 0, !hasDailyCap || (cap ?? 0) > 0 else {
+                error = L("store.invalid")
+                return
+            }
+            alert.crossingOnly = crossingOnly
+            try container?.alertsRepo.saveRule(alert, editing: initial != nil)
+            container?.alertEngine.reset(id: alert.id)
+            container?.refresher.portfolioDidChange()
             onSaved()
         } catch {
             self.error = "\(error)"

@@ -1,7 +1,7 @@
 import Foundation
 import GRDB
 
-private struct AlertRecord: Codable, FetchableRecord, PersistableRecord {
+struct AlertRecord: Codable, FetchableRecord, PersistableRecord {
     static let databaseTableName = "alert"
 
     var id: String
@@ -19,6 +19,7 @@ private struct AlertRecord: Codable, FetchableRecord, PersistableRecord {
     var secondaryThreshold: String?
     var conditionLogic: String
     var maxTriggersPerDay: Int?
+    var crossingOnly: Bool?
     var triggerCountToday: Int
     var lastTriggerDay: String?
     var tradingHoursOnly: Bool
@@ -32,7 +33,7 @@ private struct AlertRecord: Codable, FetchableRecord, PersistableRecord {
         let secCond = secondaryCondition.flatMap { AlertCondition(rawValue: $0) }
         let secTh = secondaryThreshold.flatMap { Decimal(string: $0) }
         let logic = ConditionLogic(rawValue: conditionLogic) ?? .and
-        return Alert(
+        var alert = Alert(
             id: id,
             symbol: SymbolID(code: code, market: market),
             name: name,
@@ -51,6 +52,8 @@ private struct AlertRecord: Codable, FetchableRecord, PersistableRecord {
             weekdaysOnly: weekdaysOnly,
             createdAt: createdAt
         )
+        alert.crossingOnly = crossingOnly
+        return alert
     }
 
     static func from(_ a: Alert) -> AlertRecord {
@@ -69,6 +72,7 @@ private struct AlertRecord: Codable, FetchableRecord, PersistableRecord {
             secondaryThreshold: a.secondaryThreshold.map { "\($0)" },
             conditionLogic: a.conditionLogic.rawValue,
             maxTriggersPerDay: a.maxTriggersPerDay,
+            crossingOnly: a.crossingOnly,
             triggerCountToday: a.triggerCountToday,
             lastTriggerDay: a.lastTriggerDay,
             tradingHoursOnly: a.tradingHoursOnly,
@@ -77,7 +81,7 @@ private struct AlertRecord: Codable, FetchableRecord, PersistableRecord {
     }
 }
 
-struct AlertsRepository {
+struct AlertsRepository: AlertStore {
     let dbPool: DatabasePool
 
     func all() throws -> [Alert] {
@@ -96,6 +100,30 @@ struct AlertsRepository {
         }
     }
 
+    /// The rule editor may have been open while a notification arrived.
+    func saveRule(_ rule: Alert, editing: Bool) throws {
+        try dbPool.write { db in
+            var record = AlertRecord.from(rule)
+            guard editing else {
+                try record.insert(db)
+                return
+            }
+            guard let current = try AlertRecord.fetchOne(db, key: record.id) else { throw StoreError.changed }
+            record.lastTriggeredAt = current.lastTriggeredAt
+            record.lastTriggerDay = current.lastTriggerDay
+            record.triggerCountToday = current.triggerCountToday
+            record.isActive = current.isActive
+            try record.update(db)
+        }
+    }
+
+    func setActive(_ active: Bool, id: UUID) throws {
+        try dbPool.write { db in
+            try db.execute(sql: "UPDATE alert SET isActive = ? WHERE id = ?", arguments: [active, id.uuidString])
+            guard db.changesCount == 1 else { throw StoreError.changed }
+        }
+    }
+
     func delete(id: UUID) throws {
         _ = try dbPool.write { db in
             try AlertRecord.deleteOne(db, key: id.uuidString)
@@ -109,7 +137,9 @@ struct AlertsRepository {
     }
 
     /// 标记触发:更新 lastTriggeredAt + 累加当天计数。
-    func markTriggered(id: UUID, at date: Date, todayKey: String) throws {
+    func record(_ alert: Alert, quote: Quote, at date: Date) throws {
+        let todayKey = alert.dayKey(at: date)
+        let id = alert.id
         try dbPool.write { db in
             // 跨天先重置 count
             try db.execute(
@@ -118,10 +148,13 @@ struct AlertsRepository {
                 SET triggerCountToday = CASE WHEN lastTriggerDay = ? THEN triggerCountToday + 1 ELSE 1 END,
                     lastTriggerDay = ?,
                     lastTriggeredAt = ?
-                WHERE id = ?
+                WHERE id = ? AND isActive = 1
                 """,
                 arguments: [todayKey, todayKey, date, id.uuidString]
             )
+            guard db.changesCount == 1 else { throw StoreError.invalidRecord }
+            try Journal.save(AlertEvent(alertID: id, date: date, symbol: quote.symbol,
+                                        price: quote.price, changePct: quote.changePct), in: db)
         }
     }
 
