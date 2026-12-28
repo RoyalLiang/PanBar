@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; img-src data:">
+<title>PanBar · 收盘复盘实验室</title>
+<style>
+:root{--ink:#142d37;--muted:#526971;--line:#dbe3e4;--blue:#1855c4;--tint:#eaf1ff;--up:#c6493f;--down:#007963;--sand:#fff1d5;--honey:#89511a;--paper:#f3f5f4}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);margin:0;font:15px/1.55 system-ui,-apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit} button,input{font:inherit;color:inherit;cursor:pointer}
+button{border:1px solid var(--line);background:white;border-radius:8px;padding:7px 14px;font-size:14px;font-weight:550}
+button:disabled{cursor:default;opacity:.5}
+button:not(:disabled):hover{border-color:var(--blue);color:var(--blue)}
+:focus-visible{outline:3px solid #5596fb;outline-offset:3px}
+input{accent-color:var(--blue);margin:0}
+input[type=checkbox]{width:16px;height:16px}
+input[type=range]{width:100%}
+header{border-bottom:1px solid var(--line);background:white}
+main,.wrap{max-width:1240px;margin:auto;padding:0 30px}
+.wrap,.row,.brand,.group,.switch,.legend,.filters,.filters label,.item,.links{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.wrap,.row,.item{justify-content:space-between}
+.wrap{min-height:66px}
+.brand{font-size:21px;font-weight:760;letter-spacing:-.7px}
+.brand span{letter-spacing:0;font-size:13px;font-weight:500;padding-left:14px;border-left:1px solid var(--line)}
+.tag,small,.sub,.links,.legend,label,.desc,footer{font-size:13px;color:var(--muted)}
+.tag{background:#e6f4ed;color:#146551;padding:4px 10px;border-radius:7px;font-weight:550}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:31px;letter-spacing:-.7px}
+h2{font-size:19px;letter-spacing:-.3px}
+h3{font-size:15px}
+.intro{padding:26px 0 19px}
+.intro p{color:var(--muted);margin-top:3px;font-size:14px}
+.filters{gap:12px 20px;padding:13px 18px;background:#e8edec;border-radius:12px;margin-bottom:18px}
+.filters label{cursor:pointer;gap:7px;color:#304a53;min-height:24px}
+.filters span,.filters button{font-size:13px}
+.filters button{margin-left:auto;background:none;border:0;padding:2px;color:var(--blue)}
+.grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(315px,1fr);gap:18px;margin-bottom:18px}
+.grid.equal{grid-template-columns:1fr 1fr}
+.card{min-width:0;padding:22px 24px;background:white;border-radius:17px;border:1px solid var(--line);box-shadow:0 2px 4px #24373a04;scroll-margin:15px}
+.ink{background:#12313d;border-color:#12313d;color:white;display:flex;flex-direction:column}
+.ink .sub{color:#b8cfd3}
+.ink h2{display:flex;align-items:center;gap:9px}
+.ink button{width:100%;background:#d4f4e4;color:#153e3c;border:0;margin-top:auto;padding:10px}
+.ink button:hover{background:#f1faf5}
+.ink a{display:block;text-decoration:none;padding:17px 0;border-top:1px solid #32505a}
+.ink a:hover h3{text-decoration:underline;text-underline-offset:4px}
+.ink h3{font-size:16px;display:flex;align-items:baseline;gap:10px}
+.ink p{font-size:14px;line-height:1.65;color:#cfe0e4;padding-top:6px}
+.ink b,.idx{font-size:12px;font-weight:650;padding:2px 6px;border-radius:5px;background:#285251;color:#baf3d4}
+.idx{background:var(--tint);color:var(--blue);margin-right:8px;vertical-align:3px}
+#findings{margin:16px 0 4px}
+.switch{padding:3px;background:#edf1f3;border-radius:9px;gap:2px;flex-wrap:nowrap}
+.switch button{background:transparent;border:0;color:var(--muted);padding:5px 14px;font-size:13px;white-space:nowrap;border-radius:6px}
+.switch button[aria-pressed=true]{color:var(--blue);background:white;box-shadow:0 1px 4px #23384b20}
+.price{font-weight:690;font-size:30px;letter-spacing:-.4px}
+.pos{color:var(--up)}.neg{color:var(--down)}
+.line{display:flex;align-items:baseline;flex-wrap:wrap;gap:5px 13px;margin:12px 0 6px}
+.legend{gap:6px 15px;margin:6px 0}
+.legend i{display:inline-block;width:15px;height:3px;vertical-align:4px;margin-right:5px;border-radius:1px}
+#chart{height:255px;outline-offset:4px;touch-action:pan-y}
+#chart svg{display:block;overflow:visible}
+.readout{display:flex;flex-wrap:wrap;gap:3px 11px;font-size:12px;color:#445f69;min-height:23px;margin-top:8px}
+.explain{margin-top:13px;background:#f3f6fa;color:#435966;padding:11px 13px;font-size:13px;line-height:1.65;border-radius:8px}
+.warn{background:var(--sand);color:var(--honey)}
+.desc{margin:7px 0 15px;line-height:1.7}
+.metric{font-size:25px;font-weight:660}
+.stats{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:19px 0 12px}
+.bar{display:flex;height:12px;border-radius:4px;overflow:hidden;gap:2px}
+.bar i{height:100%;min-width:0}
+.assets{display:flex;gap:14px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin:10px 0}
+.assets i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:23px;margin:15px 0 9px}
+.sliders span{display:flex;justify-content:space-between;color:var(--ink);font-size:14px;margin-bottom:6px}
+#impact{font-weight:660;color:var(--ink)}
+details{margin-top:15px;font-size:13px;line-height:1.8;color:var(--muted)}
+summary{cursor:pointer;color:var(--blue);font-weight:540}
+table{width:100%;border-collapse:collapse;text-align:right;margin-top:12px}
+td,th{border-bottom:1px solid var(--line);padding:4px 2px}
+th:first-child,td:first-child{text-align:left}
+.dim{color:#849198}
+.ask{margin-bottom:18px}
+#questions{gap:8px;margin:15px 0}
+#questions button[aria-pressed=true]{background:var(--tint);color:var(--blue);border-color:#b8cefa}
+#reply{max-width:80ch;line-height:1.78}
+#reply a{color:var(--blue);font-size:13px;font-weight:600;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin-top:20px}
+.step{display:flex;align-items:baseline;gap:10px;padding:0 12px 0 0}
+.step b{font-size:12px;white-space:nowrap;background:#e4f6ef;color:#067559;padding:3px 7px;border-radius:5px}
+.step p{font-size:13px;color:var(--muted);margin-top:5px}
+#runState{margin-top:14px}
+footer{padding:18px 0 35px;line-height:1.8}
+dialog{border:1px solid var(--line);color:var(--ink);border-radius:18px;padding:24px;width:min(92vw,560px);max-height:88vh}
+dialog::backdrop{background:#0b273870}
+#factList label{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer;color:var(--ink);font-size:14px}
+#factList input{flex-shrink:0;margin-top:4px}
+#previewText{font-family:inherit;font-size:14px;white-space:pre-wrap;line-height:1.8;color:#17495e;background:#edf4f8;padding:12px 14px;border-radius:8px}
+@media(max-width:935px){.grid,.grid.equal{grid-template-columns:minmax(0,1fr)}.ink #findings{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}.steps{grid-template-columns:1fr}.filters button{margin-left:0}}
+@media(max-width:660px){main,.wrap{padding:0 13px}.brand{font-size:19px;gap:8px}.brand span{font-size:12px;padding-left:8px}.wrap{min-height:58px;gap:4px}.tag{font-size:12px;padding:3px 7px}.wrap .sub{display:none}.intro{padding:17px 3px 14px}h1{font-size:25px}h2{font-size:17px}.grid,.filters,.grid.equal{gap:12px;margin-bottom:12px}.filters{padding:12px;gap:8px 14px}.filters span{flex-basis:100%}.card{padding:17px 15px;border-radius:13px}.ink #findings{display:block}.ink a{padding:12px 0}.intro .links{display:none}#chart{height:216px}.metric{font-size:21px}.switch button{padding:5px 11px}.sliders{gap:13px}.sliders span{font-size:13px}.legend{font-size:12px;gap:5px 10px}.stats{margin-top:14px}.assets{gap:6px 12px}.group{gap:8px}.row{gap:9px}.price{font-size:26px}.readout{min-height:42px}.steps{margin-top:14px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="brand"><svg viewBox="0 0 36 36" width="32" height="32" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#153b47"/><path stroke="#adecc8" stroke-width="4.5" stroke-linecap="round" d="M9 25V16m9 9V9m9 16V13"/></svg>PanBar<span>研究原型</span></div>
+<div class="group"><span class="sub">离线运行 · 不连接账户或模型</span><span class="tag">模拟数据</span></div>
+</div></header>
+<main>
+<section class="intro row">
+<div><h1>收盘复盘</h1><p>2026 年 6 月 18 日，周四 · A 股本周最后一个交易日</p></div>
+<nav class="links"><a href="#ask">复盘追问</a><a href="#orders">大额成交</a><a href="#portfolio">多资产压力测试</a><a href="#auto">自动复盘</a></nav>
+</section>
+<div class="filters"><span><strong>模拟数据缺口</strong></span>
+<label><input type="checkbox" id="gap">缺周三日 K</label>
+<label><input type="checkbox" id="noTape">无逐笔权限</label>
+<label><input type="checkbox" id="noFX">缺日末汇率</label>
+<button id="reset">重置演示</button>
+</div>
+<div class="grid">
+<section class="card" id="security">
+<div class="row"><h2><span class="idx">F1</span>星河科技 <small>虚构标的</small></h2>
+<div class="switch" id="period" aria-label="K 线周期"><button data-v="daily" aria-pressed="true">日 K</button><button data-v="weekly" aria-pressed="false">周 K</button></div></div>
+<div class="line" id="headline"></div>
+<div class="legend" id="legend"></div>
+<figure><div id="chart" role="img" tabindex="0" aria-label="K 线、两条均线及成交量。使用左右方向键逐根查看"></div>
+<figcaption class="readout" id="readout"></figcaption></figure>
+<div class="explain" id="barNote"></div>
+</section>
+<aside class="card ink" aria-live="polite">
+<div class="row"><h2><svg width="20" height="20" viewBox="0 0 24 24" fill="#acebce" aria-hidden="true"><path d="M12 0Q12 12 24 12Q12 12 12 24Q12 12 0 12Q12 12 12 0"/></svg>复盘要点</h2><span class="sub">规则生成 · AI 解读示例</span></div>
+<div id="findings"></div>
+<button id="preview">查看脱敏后的模型输入</button>
+</aside>
+</div>
+<div class="grid equal">
+<section class="card" id="orders">
+<div class="row"><h2><span class="idx">F2</span>大额成交</h2><small>14:30 – 14:35 · 五分钟样本</small></div>
+<p class="desc">改变单笔门槛，查看主动买入额减主动卖出额的差值。未标明方向的成交单列。</p>
+<div class="row"><strong>单笔金额 ≥</strong><div class="switch" id="threshold" aria-label="大额成交金额门槛"><button data-v="20" aria-pressed="false">20 万</button><button data-v="50" aria-pressed="true">50 万</button><button data-v="100" aria-pressed="false">100 万</button></div></div>
+<div id="flow"></div>
+<details id="tapeDetails"><summary>逐笔核对 · 人民币</summary><table><thead><tr><th>序号</th><th>方向</th><th>股数</th><th>金额</th><th>计入</th></tr></thead><tbody id="prints"></tbody></table></details>
+</section>
+<section class="card" id="portfolio">
+<div class="row"><h2><span class="idx">F3</span>组合压力测试</h2><small>同日日末账单 · 含现金</small></div>
+<div id="mix"></div>
+<hr>
+<div class="sliders">
+<label><span>个股变动 <b id="stockShift"></b></span><input type="range" id="stock" min="-20" max="20" value="-5" step="1"></label>
+<label><span>美元兑人民币 <b id="fxShift"></b></span><input type="range" id="fx" min="-10" max="10" value="-3" step="1"></label>
+</div>
+<div id="impact"></div>
+<details><summary>查看计算假设</summary>模拟对账已确认，人民币股票 4,000 股 × 50.75 元，已包含在股票市值内。美元账本 20,000 美元，日末汇率为 7 时折合 14 万元。两者不重叠，其余价格固定。变化金额按两项敞口乘以对应冲击后相加。滑块仅用于演算，不代表预测。</details>
+</section>
+</div>
+<section class="card ask" id="ask">
+<div class="row"><h2>复盘追问</h2><small>本机规则演示 · 根据上方数据更新</small></div>
+<div class="group" id="questions">
+<button data-v="trend" aria-pressed="true">今天的反弹能确认趋势反转吗？</button>
+<button data-v="identity" aria-pressed="false">有主力在买入吗？</button>
+<button data-v="risk" aria-pressed="false">哪个风险对我影响更大？</button>
+</div>
+<div id="reply" aria-live="polite"></div>
+</section>
+<section class="card" id="auto">
+<div class="row"><h2>自动复盘演练</h2><button id="rerun">模拟唤醒补跑</button></div>
+<div class="steps">
+<div class="step"><b>15:15</b><div><h3>收盘后核验日线</h3><p id="dStep"></p></div></div>
+<div class="step"><b>周末前</b><div><h3>最后一个交易日合成周线</h3><p id="wStep"></p></div></div>
+<div class="step"><b>日末</b><div><h3>账单到齐后补充组合影响</h3><p id="aStep"></p></div></div>
+</div>
+<p class="explain" id="runState" aria-live="polite"></p>
+</section>
+<footer>基于 PanBar 2.0.0-rc.1 的设计实验 · 采用虚构行情与资金数据，仅供演示，不构成交易建议。日线按交易所日期、未复权价格展示。所有改动仅在此页面有效。</footer>
+</main>
+<dialog id="prompt"><div class="row"><h2>模型输入预览</h2><button id="dismiss">关闭</button></div>
+<p class="desc">勾选允许解读的统计。只预览脱敏事实，不发送请求。标的、日期、原始价格、金额、账户和笔记留在本机。</p>
+<div id="factList"></div>
+<pre id="previewText"></pre>
+<small>建议让模型只返回事件编号与解释类型。程序核验两者是否匹配后，在本地填入原始数字和证据链接。</small>
+</dialog>
+<script id="fixture" type="application/json">{"allocation":{"bond":180000,"cash":114000,"etf":256000,"fund":70000,"stock":380000},"daily":[{"c":4321,"day":"2025-11-03","h":4333,"l":4276,"o":4288,"v":670000},{"c":4376,"day":"2025-11-04","h":4395,"l":4288,"o":4311,"v":885300},{"c":4445,"day":"2025-11-05","h":4471,"l":4355,"o":4389,"v":1100600},{"c":4524,"day":"2025-11-06","h":4557,"l":4369,"o":4414,"v":679800},{"c":4494,"day":"2025-11-07","h":4556,"l":4474,"o":4516,"v":895100},{"c":4565,"day":"2025-11-10","h":4612,"l":4478,"o":4509,"v":1110400},{"c":4623,"day":"2025-11-11","h":4635,"l":4494,"o":4536,"v":689600},{"c":4667,"day":"2025-11-12","h":4686,"l":4600,"o":4617,"v":904900},{"c":4591,"day":"2025-11-13","h":4710,"l":4563,"o":4684,"v":1120200},{"c":4619,"day":"2025-11-14","h":4652,"l":4525,"o":4564,"v":699400},{"c":4648,"day":"2025-11-17","h":4688,"l":4601,"o":4615,"v":914700},{"c":4575,"day":"2025-11-18","h":4714,"l":4550,"o":4667,"v":1130000},{"c":4619,"day":"2025-11-19","h":4631,"l":4514,"o":4550,"v":709200},{"c":4668,"day":"2025-11-20","h":4687,"l":4570,"o":4617,"v":924500},{"c":4716,"day":"2025-11-21","h":4742,"l":4667,"o":4689,"v":1139800},{"c":4649,"day":"2025-11-24","h":4726,"l":4616,"o":4693,"v":719000},{"c":4676,"day":"2025-11-25","h":4716,"l":4605,"o":4649,"v":934300},{"c":4688,"day":"2025-11-26","h":4746,"l":4669,"o":4699,"v":1149600},{"c":4577,"day":"2025-11-27","h":4679,"l":4547,"o":4667,"v":728800},{"c":4567,"day":"2025-11-28","h":4598,"l":4526,"o":4579,"v":944100},{"c":4557,"day":"2025-12-01","h":4618,"l":4541,"o":4592,"v":1159400},{"c":4555,"day":"2025-12-02","h":4588,"l":4511,"o":4538,"v":738600},{"c":4459,"day":"2025-12-03","h":4599,"l":4421,"o":4559,"v":953900},{"c":4488,"day":"2025-12-04","h":4535,"l":4473,"o":4486,"v":1169200},{"c":4531,"day":"2025-12-05","h":4543,"l":4447,"o":4471,"v":748400},{"c":4473,"day":"2025-12-08","h":4556,"l":4438,"o":4537,"v":963700},{"c":4525,"day":"2025-12-09","h":4551,"l":4456,"o":4502,"v":1179000},{"c":4571,"day":"2025-12-10","h":4604,"l":4489,"o":4510,"v":758200},{"c":4610,"day":"2025-12-11","h":4650,"l":4547,"o":4579,"v":973500},{"c":4533,"day":"2025-12-12","h":4688,"l":4490,"o":4641,"v":1188800},{"c":4562,"day":"2025-12-15","h":4574,"l":4502,"o":4520,"v":768000},{"c":4596,"day":"2025-12-16","h":4615,"l":4543,"o":4572,"v":983300},{"c":4532,"day":"2025-12-17","h":4655,"l":4492,"o":4629,"v":1198600},{"c":4590,"day":"2025-12-18","h":4623,"l":4506,"o":4521,"v":777800},{"c":4660,"day":"2025-12-19","h":4700,"l":4576,"o":4602,"v":993100},{"c":4738,"day":"2025-12-22","h":4785,"l":4591,"o":4628,"v":1208400},{"c":4707,"day":"2025-12-23","h":4741,"l":4695,"o":4729,"v":787600},{"c":4775,"day":"2025-12-24","h":4794,"l":4698,"o":4721,"v":1002900},{"c":4828,"day":"2025-12-25","h":4854,"l":4711,"o":4745,"v":1218200},{"c":4754,"day":"2025-12-26","h":4854,"l":4709,"o":4821,"v":797400},{"c":4773,"day":"2025-12-29","h":4813,"l":4750,"o":4770,"v":1012700},{"c":4783,"day":"2025-12-30","h":4830,"l":4714,"o":4745,"v":1228000},{"c":4790,"day":"2025-12-31","h":4802,"l":4736,"o":4778,"v":807200},{"c":4693,"day":"2026-01-05","h":4827,"l":4676,"o":4808,"v":1022500},{"c":4713,"day":"2026-01-06","h":4739,"l":4639,"o":4667,"v":1237800},{"c":4743,"day":"2026-01-07","h":4776,"l":4671,"o":4710,"v":817000},{"c":4668,"day":"2026-01-08","h":4803,"l":4654,"o":4763,"v":1032300},{"c":4702,"day":"2026-01-09","h":4749,"l":4619,"o":4644,"v":1247600},{"c":4729,"day":"2026-01-12","h":4741,"l":4665,"o":4701,"v":826800},{"c":4745,"day":"2026-01-13","h":4770,"l":4698,"o":4751,"v":1042100},{"c":4641,"day":"2026-01-14","h":4749,"l":4619,"o":4723,"v":1257400},{"c":4639,"day":"2026-01-15","h":4675,"l":4606,"o":4642,"v":836600},{"c":4639,"day":"2026-01-16","h":4703,"l":4595,"o":4663,"v":1051900},{"c":4538,"day":"2026-01-19","h":4666,"l":4519,"o":4619,"v":1267200},{"c":4561,"day":"2026-01-20","h":4573,"l":4511,"o":4541,"v":846400},{"c":4603,"day":"2026-01-21","h":4622,"l":4546,"o":4587,"v":1061700},{"c":4661,"day":"2026-01-22","h":4687,"l":4569,"o":4585,"v":1277000},{"c":4622,"day":"2026-01-23","h":4699,"l":4595,"o":4666,"v":856200},{"c":4694,"day":"2026-01-26","h":4734,"l":4612,"o":4650,"v":1071500},{"c":4762,"day":"2026-01-27","h":4809,"l":4665,"o":4678,"v":1286800},{"c":4710,"day":"2026-01-28","h":4781,"l":4686,"o":4769,"v":866000},{"c":4756,"day":"2026-01-29","h":4775,"l":4705,"o":4740,"v":1081300},{"c":4794,"day":"2026-01-30","h":4820,"l":4696,"o":4742,"v":1296600},{"c":4829,"day":"2026-02-02","h":4862,"l":4782,"o":4803,"v":875800},{"c":4758,"day":"2026-02-03","h":4901,"l":4726,"o":4861,"v":1091100},{"c":4805,"day":"2026-02-04","h":4852,"l":4703,"o":4746,"v":670300},{"c":4860,"day":"2026-02-05","h":4872,"l":4798,"o":4816,"v":885600},{"c":4813,"day":"2026-02-06","h":4846,"l":4784,"o":4827,"v":1100900},{"c":4875,"day":"2026-02-09","h":4901,"l":4763,"o":4803,"v":680100},{"c":4929,"day":"2026-02-10","h":4962,"l":4873,"o":4888,"v":895400},{"c":4968,"day":"2026-02-11","h":5008,"l":4872,"o":4898,"v":1110700},{"c":4881,"day":"2026-02-12","h":5007,"l":4844,"o":4960,"v":689900},{"c":4886,"day":"2026-02-13","h":4908,"l":4874,"o":4896,"v":905200},{"c":4880,"day":"2026-02-24","h":4899,"l":4834,"o":4857,"v":1120500},{"c":4763,"day":"2026-02-25","h":4900,"l":4729,"o":4874,"v":699700},{"c":4759,"day":"2026-02-26","h":4813,"l":4714,"o":4780,"v":915000},{"c":4767,"day":"2026-02-27","h":4807,"l":4712,"o":4732,"v":1130300},{"c":4789,"day":"2026-03-02","h":4836,"l":4732,"o":4763,"v":709500},{"c":4714,"day":"2026-03-03","h":4820,"l":4672,"o":4808,"v":924800},{"c":4754,"day":"2026-03-04","h":4773,"l":4672,"o":4689,"v":1140100},{"c":4794,"day":"2026-03-05","h":4820,"l":4724,"o":4752,"v":719300},{"c":4719,"day":"2026-03-06","h":4848,"l":4680,"o":4815,"v":934600},{"c":4745,"day":"2026-03-09","h":4785,"l":4682,"o":4696,"v":1149900},{"c":4764,"day":"2026-03-10","h":4811,"l":4720,"o":4745,"v":729100},{"c":4783,"day":"2026-03-11","h":4799,"l":4747,"o":4787,"v":944400},{"c":4698,"day":"2026-03-12","h":4781,"l":4651,"o":4762,"v":1159700},{"c":4735,"day":"2026-03-13","h":4761,"l":4678,"o":4700,"v":738900},{"c":4787,"day":"2026-03-16","h":4820,"l":4727,"o":4760,"v":954200},{"c":4747,"day":"2026-03-17","h":4808,"l":4703,"o":4768,"v":1169500},{"c":4825,"day":"2026-03-18","h":4872,"l":4732,"o":4751,"v":748700},{"c":4907,"day":"2026-03-19","h":4919,"l":4822,"o":4852,"v":964000},{"c":4982,"day":"2026-03-20","h":5001,"l":4849,"o":4890,"v":1179300},{"c":4935,"day":"2026-03-23","h":5014,"l":4919,"o":4988,"v":758500},{"c":4981,"day":"2026-03-24","h":5014,"l":4937,"o":4964,"v":973800},{"c":5013,"day":"2026-03-25","h":5053,"l":4928,"o":4966,"v":1189100},{"c":4926,"day":"2026-03-26","h":5068,"l":4913,"o":5021,"v":768300},{"c":4946,"day":"2026-03-27","h":4969,"l":4922,"o":4957,"v":983600},{"c":4970,"day":"2026-03-30","h":4989,"l":4898,"o":4933,"v":1198900},{"c":5002,"day":"2026-03-31","h":5028,"l":4934,"o":4980,"v":778100},{"c":4932,"day":"2026-04-01","h":5068,"l":4911,"o":5035,"v":993400},{"c":4974,"day":"2026-04-02","h":5014,"l":4889,"o":4921,"v":1208700},{"c":5013,"day":"2026-04-03","h":5060,"l":4943,"o":4986,"v":787900},{"c":4934,"day":"2026-04-07","h":4993,"l":4916,"o":4981,"v":1003200},{"c":4949,"day":"2026-04-08","h":4968,"l":4896,"o":4925,"v":1218500},{"c":4952,"day":"2026-04-09","h":4989,"l":4912,"o":4963,"v":797700},{"c":4944,"day":"2026-04-10","h":4977,"l":4907,"o":4922,"v":1013000},{"c":4826,"day":"2026-04-13","h":4977,"l":4800,"o":4937,"v":1228300},{"c":4823,"day":"2026-04-14","h":4889,"l":4786,"o":4842,"v":807500},{"c":4834,"day":"2026-04-15","h":4846,"l":4783,"o":4795,"v":1022800},{"c":4754,"day":"2026-04-16","h":4848,"l":4731,"o":4829,"v":1238100},{"c":4799,"day":"2026-04-17","h":4825,"l":4738,"o":4772,"v":817300},{"c":4855,"day":"2026-04-20","h":4888,"l":4728,"o":4773,"v":1032600},{"c":4916,"day":"2026-04-21","h":4956,"l":4832,"o":4852,"v":1247900},{"c":4865,"day":"2026-04-22","h":4983,"l":4834,"o":4936,"v":827100},{"c":4915,"day":"2026-04-23","h":4927,"l":4799,"o":4841,"v":1042400},{"c":4956,"day":"2026-04-24","h":4975,"l":4897,"o":4914,"v":1257700},{"c":4991,"day":"2026-04-27","h":5017,"l":4950,"o":4978,"v":836900},{"c":4917,"day":"2026-04-28","h":5002,"l":4878,"o":4969,"v":1052200},{"c":4958,"day":"2026-04-29","h":4998,"l":4904,"o":4918,"v":1267500},{"c":5010,"day":"2026-04-30","h":5057,"l":4957,"o":4982,"v":846700},{"c":4964,"day":"2026-05-06","h":5002,"l":4928,"o":4990,"v":1062000},{"c":5036,"day":"2026-05-07","h":5055,"l":4920,"o":4967,"v":1277300},{"c":5110,"day":"2026-05-08","h":5136,"l":5040,"o":5062,"v":856500},{"c":5176,"day":"2026-05-11","h":5209,"l":5059,"o":5092,"v":1071800},{"c":5120,"day":"2026-05-12","h":5221,"l":5076,"o":5181,"v":1287100},{"c":5155,"day":"2026-05-13","h":5202,"l":5129,"o":5148,"v":866300},{"c":5173,"day":"2026-05-14","h":5185,"l":5109,"o":5139,"v":1081600},{"c":5069,"day":"2026-05-15","h":5199,"l":5028,"o":5180,"v":1296900},{"c":5068,"day":"2026-05-18","h":5125,"l":5052,"o":5099,"v":876100},{"c":5070,"day":"2026-05-19","h":5103,"l":5027,"o":5054,"v":1091400},{"c":5081,"day":"2026-05-20","h":5121,"l":5041,"o":5079,"v":670600},{"c":4994,"day":"2026-05-21","h":5160,"l":4981,"o":5113,"v":885900},{"c":5025,"day":"2026-05-22","h":5037,"l":4958,"o":4982,"v":1101200},{"c":5059,"day":"2026-05-25","h":5078,"l":5001,"o":5036,"v":680400},{"c":4982,"day":"2026-05-26","h":5052,"l":4936,"o":5026,"v":895700},{"c":5007,"day":"2026-05-27","h":5040,"l":4951,"o":4972,"v":1111000},{"c":5021,"day":"2026-05-28","h":5061,"l":4988,"o":5020,"v":690200},{"c":5028,"day":"2026-05-29","h":5075,"l":4947,"o":4990,"v":905500},{"c":4925,"day":"2026-06-01","h":5032,"l":4907,"o":5020,"v":1120800},{"c":4936,"day":"2026-06-02","h":4959,"l":4907,"o":4940,"v":700000},{"c":4960,"day":"2026-06-03","h":4986,"l":4867,"o":4907,"v":915300},{"c":4893,"day":"2026-06-04","h":4987,"l":4878,"o":4954,"v":1130600},{"c":4952,"day":"2026-06-05","h":4992,"l":4884,"o":4910,"v":709800},{"c":5025,"day":"2026-06-08","h":5072,"l":4888,"o":4925,"v":925100},{"c":5102,"day":"2026-06-09","h":5114,"l":5009,"o":5021,"v":1140400},{"c":5068,"day":"2026-06-10","h":5140,"l":5045,"o":5121,"v":719600},{"c":5133,"day":"2026-06-11","h":5159,"l":5009,"o":5043,"v":934900},{"c":5200,"day":"2026-06-12","h":5233,"l":5086,"o":5131,"v":1150200},{"c":5130,"day":"2026-06-15","h":5261,"l":5110,"o":5221,"v":729400},{"c":5005,"day":"2026-06-16","h":5154,"l":4974,"o":5107,"v":944700},{"c":4950,"day":"2026-06-17","h":5017,"l":4908,"o":5005,"v":1160000},{"c":5075,"day":"2026-06-18","h":5094,"l":4956,"o":4973,"v":1800000}],"tape":[{"shares":24000,"side":"buy"},{"shares":19000,"side":"sell"},{"shares":16000,"side":"sell"},{"shares":15200,"side":"sell"},{"shares":10000,"side":"buy"},{"shares":12000,"side":"unknown"},{"shares":7000,"side":"buy"},{"shares":4800,"side":"sell"},{"shares":3800,"side":"buy"},{"shares":3600,"side":"sell"},{"shares":2400,"side":"buy"},{"shares":1200,"side":"unknown"}],"usdInBase":140000,"weekly":[{"c":4567,"day":"2025-11-28","h":4746,"l":4526,"o":4693,"v":4475800},{"c":4531,"day":"2025-12-05","h":4618,"l":4421,"o":4592,"v":4769500},{"c":4533,"day":"2025-12-12","h":4688,"l":4438,"o":4537,"v":5063200},{"c":4660,"day":"2025-12-19","h":4700,"l":4492,"o":4520,"v":4720800},{"c":4754,"day":"2025-12-26","h":4854,"l":4591,"o":4628,"v":5014500},{"c":4790,"day":"2025-12-31","h":4830,"l":4714,"o":4770,"v":3047900},{"c":4702,"day":"2026-01-09","h":4827,"l":4619,"o":4808,"v":5357200},{"c":4639,"day":"2026-01-16","h":4770,"l":4595,"o":4701,"v":5014800},{"c":4622,"day":"2026-01-23","h":4699,"l":4511,"o":4619,"v":5308500},{"c":4794,"day":"2026-01-30","h":4820,"l":4612,"o":4650,"v":5602200},{"c":4813,"day":"2026-02-06","h":4901,"l":4703,"o":4803,"v":4623700},{"c":4886,"day":"2026-02-13","h":5008,"l":4763,"o":4803,"v":4281300},{"c":4767,"day":"2026-02-27","h":4900,"l":4712,"o":4857,"v":3865500},{"c":4719,"day":"2026-03-06","h":4848,"l":4672,"o":4763,"v":4428300},{"c":4735,"day":"2026-03-13","h":4811,"l":4651,"o":4696,"v":4722000},{"c":4982,"day":"2026-03-20","h":5001,"l":4703,"o":4760,"v":5015700},{"c":4946,"day":"2026-03-27","h":5068,"l":4913,"o":4988,"v":4673300},{"c":5013,"day":"2026-04-03","h":5068,"l":4889,"o":4933,"v":4967000},{"c":4944,"day":"2026-04-10","h":4993,"l":4896,"o":4981,"v":4032400},{"c":4799,"day":"2026-04-17","h":4977,"l":4731,"o":4937,"v":5114000},{"c":4956,"day":"2026-04-24","h":4983,"l":4728,"o":4773,"v":5407700},{"c":5010,"day":"2026-04-30","h":5057,"l":4878,"o":4978,"v":4003300},{"c":5110,"day":"2026-05-08","h":5136,"l":4920,"o":4990,"v":3195800},{"c":5069,"day":"2026-05-15","h":5221,"l":5028,"o":5092,"v":5603700},{"c":5025,"day":"2026-05-22","h":5160,"l":4958,"o":5099,"v":4625200},{"c":5028,"day":"2026-05-29","h":5078,"l":4936,"o":5036,"v":4282800},{"c":4952,"day":"2026-06-05","h":5032,"l":4867,"o":5020,"v":4576500},{"c":5200,"day":"2026-06-12","h":5233,"l":4888,"o":4925,"v":4870200},{"c":5075,"day":"2026-06-18","h":5261,"l":4908,"o":5221,"v":4634100}]}</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), data=JSON.parse($('fixture').textContent);
+const money=n=>'¥'+Math.abs(n).toLocaleString('zh-CN',{maximumFractionDigits:2});
+const sign=n=>n>0?'+':n<0?'−':'';
+const pct=(x,d=2)=>sign(x)+Math.abs(100*x).toFixed(d)+'%';
+const color=x=>x>0?'pos':x<0?'neg':'';
+const change=a=>a.at(-1).c/a.at(-2).c-1;
+const price=x=>(x/100).toFixed(2);
+const dy=change(data.daily),wy=change(data.weekly);
+const volAvg=data.daily.slice(-21,-1).reduce((s,b)=>s+b.v,0)/20;
+const volumeRatio=(data.daily.at(-1).v/volAvg).toFixed(2);
+function rangePosition(b){
+  if(b.h===b.l)return '最高价与最低价相同，收盘位置无定义。';
+  return '收盘价位于'+(100*(b.c-b.l)/(b.h-b.l)).toFixed(1)+'% 处（最低价为 0%，最高价为 100%）。';
+}
+const miss='2026-06-17',endDay=data.daily.at(-1).day;
+let period='daily',minimum=50,facts=[],revision=1,saved='',count=0;
+function buttons(id,v){
+  for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',String(v)===b.dataset.v);
+}
+function notice(id,txt,warning=false){
+  $(id).textContent=txt;
+  $(id).className='explain'+(warning?' warn':'');
+}
+function fact(n,title,body,wire){
+  const anchor=['security','orders','portfolio'][n-1];
+  facts.push({n,wire});
+  return '<a href="#'+anchor+'"><h3><b>F'+n+'</b>'+title+'</h3><p>'+body+'</p></a>';
+}
+function plot(){
+  const gap=$('gap').checked,day=period==='daily',unit=day?'日':'周';
+  const all=data[period].map(b=>(gap&&b.day===(day?miss:endDay))?{day:b.day,missing:true}:b);
+  const n=day?40:24, bars=all.slice(-n),valid=bars.filter(b=>!b.missing);
+  function ma(i,m){
+    const last=all.length-bars.length+i;
+    if(last<m-1)return null;
+    const set=all.slice(last-m+1,last+1);
+    return set.some(b=>b.missing)?null:set.reduce((s,b)=>s+b.c,0)/m;
+  }
+  const latest=bars.at(-1),delta=day?dy:wy;
+  $('headline').innerHTML='<span class="price">'+(latest.missing?'本周待补':price(latest.c))+'</span>'+
+    (gap?'<span class="sub">'+(day?'缺上一交易日，暂停计算涨幅':'缺少一根日 K，暂停周线汇总')+'</span>':'<b class="'+color(delta)+'">'+pct(delta)+'</b><span class="sub">'+(day?'较前一交易日':'较上周收盘')+'</span>')+
+    '<small> · 人民币 · 未复权</small>';
+  const lines=[[5,'#2465ca'],[20,'#bc760b']];
+  $('legend').innerHTML=lines.map(([m,c])=>'<span><i style="background:'+c+'"></i>'+m+unit+'均线 '+(ma(n-1,m)===null?'—':price(ma(n-1,m)))+'</span>').join('')+
+    '<span>成交量 '+(latest.missing?'—':(latest.v/10000).toFixed(1)+' 万股')+'</span>';
+  const chart=$('chart'),w=chart.clientWidth,h=chart.clientHeight;
+  const area=w-45,step=area/n,top=12,base=h-82,vbottom=h-26;
+  const x=i=>(i+.5)*step;
+  const values=valid.flatMap(b=>[b.h,b.l]).concat(lines.flatMap(([m])=>bars.map((_,i)=>ma(i,m)).filter(v=>v!==null)));
+  const lo=Math.floor(Math.min(...values)/50)*50,hi=Math.ceil(Math.max(...values)/50)*50;
+  const y=v=>top+(hi-v)/(hi-lo)*(base-top);
+  const vmax=Math.max(...valid.map(b=>b.v));
+  let svg='<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="'+h+'" aria-hidden="true">';
+  for(let k=0;k<=4;k++){
+    const p=hi-k*(hi-lo)/4;
+    svg+='<path d="M0 '+y(p)+'H'+area+'" stroke="#e3ebeb" stroke-dasharray="3 3"/><text x="'+(area+5)+'" y="'+(y(p)+4)+'" fill="#667b84" font-size="11">'+price(p)+'</text>';
+  }
+  const labels=w>450?5:3;
+  for(let k=0;k<labels;k++){
+    let i=Math.round(k*(n-1)/(labels-1));
+    svg+='<text x="'+Math.max(17,Math.min(area-17,x(i)))+'" y="'+(h-5)+'" text-anchor="middle" fill="#617781" font-size="11">'+bars[i].day.slice(5).replace('-','/')+'</text>';
+  }
+  bars.forEach((b,i)=>{
+    if(b.missing){svg+='<rect x="'+(x(i)-step*.43)+'" y="2" width="'+step*.86+'" height="'+(vbottom-2)+'" fill="#fff0cd"/><text x="'+x(i)+'" y="'+(base+16)+'" fill="#89511a" text-anchor="middle" font-size="11">缺</text>';return;}
+    const c=b.c>=b.o?'#d75348':'#058872',bw=step*.62,vh=42*b.v/vmax;
+    svg+='<g fill="'+c+'"><path stroke="'+c+'" d="M'+x(i)+' '+y(b.h)+'V'+y(b.l)+'"/><rect x="'+(x(i)-bw/2)+'" width="'+bw+'" y="'+y(Math.max(b.o,b.c))+'" height="'+Math.max(1.4,Math.abs(y(b.c)-y(b.o)))+'"/><rect x="'+(x(i)-bw/2)+'" width="'+bw+'" y="'+(vbottom-vh)+'" height="'+vh+'" opacity=".62"/></g>';
+  });
+  for(const [m,c] of lines){
+    let d='',move=true;
+    bars.forEach((b,i)=>{const v=ma(i,m);if(v===null){move=true;return;}d+=(move?'M':'L')+x(i)+' '+y(v);move=false;});
+    svg+='<path d="'+d+'" fill="none" stroke="'+c+'" stroke-width="1.7" stroke-linejoin="round"/>';
+  }
+  chart.innerHTML=svg+'<path id="cross" stroke="#163646" opacity=".5" stroke-dasharray="3 3"/></svg>';
+  let which=n-1;
+  function show(i){
+    which=Math.max(0,Math.min(n-1,i));
+    const b=bars[which];
+    $('cross').setAttribute('d','M'+x(which)+' 0V'+vbottom);
+    $('readout').innerHTML='<strong>'+b.day+'</strong>'+(b.missing?' 缺少完整数据':[['开',b.o],['高',b.h],['低',b.l],['收',b.c]].map(([a,v])=>'<span>'+a+' '+price(v)+'</span>').join('')+'<span>量 '+(b.v/10000).toFixed(2)+' 万股</span>');
+  }
+  chart.onpointermove=chart.onpointerdown=e=>show(Math.floor((e.clientX-chart.getBoundingClientRect().left)/step));
+  chart.onpointerleave=e=>{if(e.pointerType==='mouse')show(n-1);};
+  chart.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();show(which+(e.key==='ArrowLeft'?-1:1));}};
+  show(n-1);
+  notice('barNote',gap?'6 月 17 日缺报。本周只收到 3 / 4 个交易日，保留当天原始 K 线，暂停跨缺口的比较。':
+    day?rangePosition(latest)+' 今日成交量为此前 20 个交易日均量的 '+volumeRatio+' 倍。':
+    '本周覆盖 4 / 4 个交易日。周五端午休市，周四已收齐日线。'+rangePosition(latest),gap);
+}
+function flow(){
+  const missing=$('noTape').checked;
+  $('tapeDetails').hidden=missing;
+  $('threshold').querySelectorAll('button').forEach(b=>b.disabled=missing);
+  if(missing){
+    $('tapeDetails').open=false;$('prints').innerHTML='';
+    $('flow').innerHTML='<div class="explain warn">只有快照，无法识别单笔金额和主动方向。大额成交统计已停止。</div>';
+    return fact(2,'无法判断大额成交方向','当前没有逐笔数据。日成交量只能描述活跃度。',null);
+  }
+  const label={buy:'主动买',sell:'主动卖',unknown:'未知'};
+  const totals={buy:0,sell:0,unknown:0};
+  let count=0;
+  $('prints').innerHTML=data.tape.map((p,i)=>{
+    const v=p.shares*50/10000,ok=v>=minimum;
+    if(ok){totals[p.side]+=v;count++;}
+    return '<tr class="'+(ok?'':'dim')+'"><td>'+(i+1)+'</td><td>'+label[p.side]+'</td><td>'+p.shares.toLocaleString('zh-CN')+'</td><td>'+v+' 万</td><td>'+(ok?'是':'否')+'</td></tr>';
+  }).join('');
+  const {buy,sell,unknown}=totals,net=buy-sell,covered=(buy+sell)/(buy+sell+unknown);
+  const delta=sign(net)+Math.abs(net)+' 万';
+  $('flow').innerHTML='<div class="stats">'+Object.entries(totals).map(([key,v],i)=>'<div><small>'+({buy:'主动买入',sell:'主动卖出',unknown:'方向未知'})[key]+'</small><div class="metric '+['pos','neg',''][i]+'">'+v+' <small>万</small></div></div>').join('')+'</div>'+
+    '<div class="bar">'+[buy,sell,unknown].map((v,i)=>v?'<i style="background:'+['#d75348','#058872','#adc0cb'][i]+';flex:'+v+'"></i>':'').join('')+'</div>'+
+    '<p class="desc">达到门槛 '+count+' / '+data.tape.length+' 笔，方向已知金额占 '+(covered*100).toFixed(1)+'%。</p>'+
+    '<div class="row"><h3>已知方向差额</h3><strong class="metric '+color(net)+'">'+delta+'</strong></div>'+
+    '<p class="explain">同一时段，50 万门槛下为 −81 万，100 万门槛下为 +120 万。统计的是成交，不能识别投资者身份或原始委托。</p>';
+  return fact(2,'大额成交对门槛敏感','单笔达到 '+minimum+' 万时，已知方向差额为 '+delta+'。换一个门槛，差额可能反向。','五分钟样本中达到预设门槛的成交，按金额计有 '+(covered*100).toFixed(1)+'% 方向已知。已知方向差额为'+(net>0?'正':'负')+'，改变门槛后符号不稳定。仅限样本。');
+}
+function mix(){
+  const sx=Number($('stock').value)/100,fx=Number($('fx').value)/100;
+  $('stockShift').textContent=pct(sx,0);$('fxShift').textContent=pct(fx,0);
+  const shares=4000,exposure=data.daily.at(-1).c/100*shares;
+  const stockChange=exposure*sx;
+  if($('noFX').checked){
+    $('mix').innerHTML='<p class="explain warn">缺少美元期末汇率。保留原币权益 ¥860,000 和 US$20,000，暂停总权益、权重与合计冲击。</p>';
+    $('impact').textContent='仅人民币个股 '+sign(stockChange)+money(stockChange)+'，跨币合计待核对。';
+    return fact(3,'跨币种影响待核对','先补齐当日美元汇率。原币记录可用，总权益和配置偏差暂不展示。',null);
+  }
+  const entries=Object.entries(data.allocation).sort((a,b)=>b[1]-a[1]);
+  const total=entries.reduce((s,[,v])=>s+v,0);
+  const full=stockChange+data.usdInBase*fx;
+  const labels={stock:'股票',etf:'ETF',cash:'现金',bond:'债券',fund:'基金'};
+  const hues=['#2457ae','#5093d9','#138774','#ecb65f','#9672b9'];
+  const impact=sign(full)+money(full);
+  $('mix').innerHTML='<div class="line"><strong class="metric">'+money(total)+'</strong><small>其中该标的占 '+(100*exposure/total).toFixed(1)+'%</small></div>'+
+    '<div class="bar">'+entries.map(([,v],i)=>'<i style="background:'+hues[i]+';flex:'+v+'"></i>').join('')+'</div>'+
+    '<div class="assets">'+entries.map(([k,v],i)=>'<span><i style="background:'+hues[i]+'"></i>'+labels[k]+' '+Number((100*v/total).toFixed(1))+'%</span>').join('')+'</div>';
+  $('impact').textContent='情景变动 '+impact+'（'+pct(full/total,3)+'）';
+  return fact(3,'组合对价格和汇率的敏感度','个股 '+pct(sx,0)+'、美元兑人民币 '+pct(fx,0)+' 时，组合权益变动 '+pct(full/total,3)+'。仅为假设。','假设个股变动 '+pct(sx,0)+'、美元兑本位币变动 '+pct(fx,0)+'，其余不变，组合权益变动 '+pct(full/total,3)+'。情景演算，非预测。');
+}
+let question='trend';
+function answer(){
+  buttons('questions',question);
+  let text='',ref='security',num=1;
+  if(question==='trend'){
+    if($('gap').checked)text='缺少周三日线，暂时无法比较当日与本周的涨跌。请先补齐缺失记录，再检查周线。';
+    else {
+      const bar=data.daily.at(-1),prev=data.weekly.at(-2);
+      const remaining=price(prev.c-bar.c);
+      text='还不能确认。今天收盘接近日内高点，成交量高于近期均量，但收盘价比上周收盘仍低 '+remaining+' 元。下次复查时，先核对周收盘价和周内成交量是否同时变化。';
+    }
+  }else if(question==='identity'){
+    ref='orders';num=2;
+    text=$('noTape').checked?'没有逐笔权限，只能核对成交量。无法确认大额成交的方向、委托规模或交易方身份。':
+      '无法识别买方身份。五分钟内，50 万和 100 万两种门槛下的已知方向差额符号相反。单笔成交可能只是某笔委托的一部分，也不能代表全天。可展开逐笔记录核对未知方向与样本范围。';
+  }else{
+    ref='portfolio';num=3;
+    if($('noFX').checked)text='缺少期末汇率，无法比较两个币种的影响。先核对美元账本的估值日，再补录当日汇率。';
+    else {
+      const a=data.daily.at(-1).c*4000/10000*Number($('stock').value);
+      const b=data.usdInBase*Number($('fx').value)/100;
+      const order=Math.abs(a)===Math.abs(b)?'两项绝对影响相同':Math.abs(a)>Math.abs(b)?'个股价格的绝对影响更大':'美元汇率的绝对影响更大';
+      text='按上方假设，个股影响 '+sign(a)+money(a)+'，汇率影响 '+sign(b)+money(b)+'。'+order+'。'+
+        (a*b<0?'两项相互抵消了一部分，单看合计会低估各自的波动。':'')+'这里只比较两个情景冲击，未计入其他资产价格联动。';
+    }
+  }
+  $('reply').innerHTML=text+' <a href="#'+ref+'">查看 F'+num+' ↑</a>';
+}
+$('questions').onclick=e=>{if(e.target.dataset.v){question=e.target.dataset.v;answer();}};
+function key(){return JSON.stringify([$('gap').checked,$('noTape').checked,$('noFX').checked,minimum]);}
+function scheduler(replay=false){
+  const k=key();
+  const same=k===saved;
+  if(!same){if(saved)revision++;saved=k;}
+  if(replay)count++;
+  $('dStep').textContent=$('gap').checked?'当日日 K 可用，6 月 17 日等待补齐。':'交易所已收市，日 K 通过校验。';
+  $('wStep').textContent=$('gap').checked?'缺 1 个交易日，暂停本周趋势结论。':'周五休市，本周已收齐 4 个交易日。';
+  $('aStep').textContent=$('noFX').checked?'日末汇率缺失，等待补录后修订。':'账单和期末汇率已核对，使用同日权益。';
+  notice('runState','模拟报告 1 份 · 版本 '+revision+' · 补跑 '+count+' 次。'+(replay&&same?'输入未变，跳过重复生成和通知。':'数据或统计口径变化时修订原报告。')+' 当前仅在此页面演练，不建立系统任务或调用远端 AI。');
+}
+function render(){
+  buttons('threshold',minimum);buttons('period',period);
+  plot();facts=[];
+  const trend=$('gap').checked
+    ? fact(1,'日 K 有缺口，暂停比较','周三数据缺失。不能以零涨跌替代缺失记录，也不能确认本周趋势。',null)
+    : fact(1,'单日反弹，周线仍收跌','当日 '+pct(dy)+'，本周 '+pct(wy)+'。成交量为此前日均量的 '+volumeRatio+' 倍，单日涨幅未收复整周跌幅。','单日涨幅 '+pct(dy)+'，本周涨跌幅 '+pct(wy)+'，覆盖本周全部交易日。当日量为此前 20 日均量的 '+volumeRatio+' 倍。');
+  $('findings').innerHTML=trend+flow()+mix();
+  scheduler();answer();
+}
+$('period').onclick=e=>{if(e.target.dataset.v){period=e.target.dataset.v;buttons('period',period);plot();}};
+$('threshold').onclick=e=>{if(e.target.dataset.v){minimum=Number(e.target.dataset.v);render();}};
+for(const id of ['gap','noTape','noFX'])$(id).onchange=render;
+for(const id of ['stock','fx'])$(id).oninput=render;
+$('reset').onclick=()=>{
+  for(const id of ['gap','noTape','noFX'])$(id).checked=false;
+  $('stock').value=-5;$('fx').value=-3;period='daily';minimum=50;
+  document.querySelectorAll('details').forEach(d=>d.open=false);
+  revision=1;count=0;saved='';question='trend';render();
+};
+$('rerun').onclick=()=>scheduler(true);
+$('preview').onclick=()=>{
+  const available=facts.filter(f=>f.wire);
+  $('factList').innerHTML=available.map(f=>'<label><input type="checkbox" data-n="'+f.n+'" checked>F'+f.n+'　'+['日周线对比','大额成交样本','组合压力情景'][f.n-1]+'</label>').join('');
+  function update(){
+    const chosen=[...$('factList').querySelectorAll('input:checked')].map(el=>Number(el.dataset.n));
+    const selected=available.filter(f=>chosen.includes(f.n));
+    $('previewText').textContent=selected.length?'只引用已选事实。保留统计限制，不推断身份、因果、交易动作或未来走势。\n\n'+selected.map(f=>'F'+f.n+' | '+f.wire).join('\n\n'):'没有可发送的事实。';
+  }
+  $('factList').onchange=update;update();
+  $('prompt').showModal();
+};
+$('dismiss').onclick=()=>$('prompt').close();
+$('prompt').onclose=()=>{$('factList').replaceChildren();$('previewText').textContent='';};
+render();
+new ResizeObserver(plot).observe($('chart'));
+</script>
+</body>
+</html>

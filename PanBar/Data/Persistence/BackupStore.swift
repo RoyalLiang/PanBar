@@ -159,6 +159,7 @@ struct BackupStore {
                 try AlertRecord.deleteAll(db)
                 try db.execute(sql: "DELETE FROM journal")
                 try db.execute(sql: "DELETE FROM quoteCache")
+                try db.execute(sql: "DELETE FROM localResearch")
                 try db.execute(sql: "DELETE FROM appSetting WHERE key != ?", arguments: [BackupBundle.legacyKey])
                 for (key, value) in bundle.settings where key != BackupBundle.legacyKey {
                     try SettingRecord(key: key, value: value).insert(db)

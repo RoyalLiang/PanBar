@@ -13,6 +13,7 @@ struct AnalysisPane: View {
     @Environment(\.container) private var container
     @EnvironmentObject private var refresher: QuoteRefresher
     @EnvironmentObject private var navigation: SettingsNavigation
+    var research: ResearchEvidence? = nil
     @State private var cashCurrency: Currency?
     @State private var source = AllocationSource.live
     @State private var categories = Set(AssetClass.allCases)
@@ -34,7 +35,7 @@ struct AnalysisPane: View {
     var body: some View {
         Form {
             options
-            preferences
+            if research == nil { preferences }
             if remote {
                 RemoteModelSettings(selection: $profile).disabled(job != nil)
             }
@@ -82,12 +83,16 @@ struct AnalysisPane: View {
 
     private var options: some View {
         Section(L("ai.title")) {
+            if let research {
+                Text(verbatim: research.symbol.description + " · " + research.day).bold()
+                Text(L("lab.modelHint")).font(.caption)
+            } else {
             LabeledContent(L("performance.scope")) {
                 Text(refresher.snapshot.portfolioName ?? L("portfolio.all"))
                 if let container { PortfolioSelector(container: container) }
             }
             Picker(L("ai.topic"), selection: $navigation.analysisTopic) {
-                ForEach(InsightTopic.allCases) { Text($0.title).tag($0) }
+                ForEach(InsightTopic.allCases.filter { $0 != .research }) { Text($0.title).tag($0) }
             }
             if navigation.analysisTopic == .period { PeriodControls(selection: $navigation.reviewSelection) }
             if navigation.analysisTopic == .allocation { allocationControls }
@@ -98,6 +103,7 @@ struct AnalysisPane: View {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 Text(L("cash.aiInfo")).font(.caption).foregroundColor(.secondary)
+            }
             }
             Picker(L("ai.destination"), selection: $remote) {
                 Text(L("ai.local")).tag(false)
@@ -283,6 +289,14 @@ struct AnalysisPane: View {
         let token = generation
         let snap = refresher.snapshot
         let chinese = Bundle.main.preferredLocalizations.first?.hasPrefix("zh") ?? true
+        if let research {
+            let value = InsightRequest(research: research, chinese: chinese)
+            guard !value.facts.isEmpty else { problem = L("ai.noEvidence"); return }
+            request = value
+            chosen = Set(value.facts.map(\.id))
+            scope = snap.portfolioID
+            return
+        }
         let selection = navigation.analysisTopic
         let period = navigation.reviewSelection
         let origin = source

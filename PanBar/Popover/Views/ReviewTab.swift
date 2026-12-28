@@ -31,6 +31,7 @@ struct ReviewTab: View {
                         .font(.headline).monospacedDigit()
                 }
                 HStack {
+                    Button(L("lab.title")) { SettingsWindowController.shared.show(pane: .research) }
                     Button(L("performance.title")) { SettingsWindowController.shared.show(pane: .performance) }
                     Button { SettingsWindowController.shared.show(pane: .analysis) } label: {
                         Label(L("ai.title"), systemImage: "sparkles")

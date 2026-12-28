@@ -1,10 +1,11 @@
 import Foundation
 
 enum InsightTopic: String, Codable, CaseIterable, Identifiable, Sendable {
-    case profit, risk, activity, period, cash, allocation
+    case profit, risk, activity, period, cash, allocation, research
     var id: Self { self }
     var title: String {
         switch self {
+        case .research: return L("lab.title")
         case .profit: return L("ai.profit")
         case .risk: return L("ai.risk")
         case .activity: return L("ai.activity")
@@ -78,6 +79,21 @@ struct InsightRequest: Sendable {
     let topic: InsightTopic
     let chinese: Bool
 
+    private var researchSignals: [String: ResearchSignal] = [:]
+
+    init(research: ResearchEvidence, chinese: Bool, at now: Date = Date()) {
+        topic = .research
+        self.chinese = chinese
+        timestamp = now
+        localRange = research.day
+        facts = []
+        for (index, signal) in research.signals.prefix(12).enumerated() {
+            let id = "F\(index+1)"
+            facts.append(InsightFact(id:id,localSymbol:research.symbol,detail:signal.detail))
+            researchSignals[id] = signal
+        }
+    }
+
     init(snapshot: PortfolioSnapshot, topic: InsightTopic, chinese: Bool, activity: [MarketActivity] = [],
          triggers: [AlertEvent] = [], sessions: [SessionReturn] = [], period: ReviewSelection = ReviewSelection(),
          cash: CashReport? = nil, allocation: AllocationMark? = nil, baseline: AllocationMark? = nil,
@@ -95,6 +111,7 @@ struct InsightRequest: Sendable {
         }
         let report = snapshot.attribution
         switch topic {
+        case .research: break // Built only from a frozen set of typed evidence.
         case .allocation:
             guard let mark = allocation, mark.scope == snapshot.portfolioID,
                   mark.base == snapshot.baseCurrency else { break }
@@ -251,6 +268,11 @@ struct InsightRequest: Sendable {
     }
 
     var instructions: String {
+        if topic == .research {
+            let task = chinese ? "从允许的事实中选出最相关的一至三条并按重要性排序。每行仅输出 F编号|WHY 或 F编号|CHECK。WHY 表示说明意义和限制，CHECK 表示要求核对。禁止其他文字。" :
+                "Rank up to three relevant evidence items. Output only Fnumber|WHY or Fnumber|CHECK per line. WHY explains limitations, CHECK requests verification. No other text."
+            return task + " " + focus.instruction(chinese: chinese)
+        }
         let coverage = chinese ? "统计可能缺少交易日，只能描述已有样本，必须说明覆盖限制。" :
             "Some trading days may be missing. Discuss recorded observations only and state this coverage limitation. "
         let emphasis = (partialPeriod ? coverage : "") + focus.instruction(chinese: chinese)
@@ -267,6 +289,14 @@ struct InsightRequest: Sendable {
         var findings: [InsightFinding] = []
         for line in text.split(whereSeparator: \.isNewline) {
             let parts = line.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            if topic == .research {
+                guard parts.count == 2, let item = facts.first(where: { $0.id == parts[0] }),
+                      let signal = researchSignals[item.id], ["WHY","CHECK"].contains(parts[1]),
+                      used.insert(item.id).inserted else { continue }
+                findings.append(InsightFinding(fact:item,explanation:parts[1] == "CHECK" ? signal.check : signal.explanation))
+                if findings.count == 3 { break }
+                continue
+            }
             guard parts.count == 2, let fact = facts.first(where: { $0.id == parts[0] }),
                   !parts[1].isEmpty, parts[1].count <= 280,
                   // Character.isNumber also rejects natural phrases such as “单一标的”.

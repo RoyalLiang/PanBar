@@ -56,7 +56,50 @@ final class QuoteRefresher: ObservableObject {
     private var riskHistoryRevision = -1
     private var riskDay: String?
     private var lastChecks: [String: [DayAttribution.Gap]] = [:]
+    private var reviewTask: Task<Void, Never>?
+    @Published private(set) var reviewRevision = 0
+
+    // The market polling loop is allowed to sleep after the close. Keep
+    // a separate check for delayed bars, revisions and launch/wake catch-up.
+    func reviewScheduleChanged() {
+        reviewTask?.cancel()
+        guard task != nil, !privacyHidden, !sleeping else { return }
+        reviewTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                if Task.isCancelled { return }
+                await self?.runReviews()
+                try? await Task.sleep(nanoseconds: 179_000_000_000)
+            }
+        }
+    }
+
+    private func runReviews() async {
+        let runner = ResearchRunner(repository: portfolios, clock: clock)
+        var notify = false
+        do {
+            let keys = try await portfolios.researchKeys(automaticOnly: true)
+            guard !keys.isEmpty else { return }
+            for key in keys {
+                guard !Task.isCancelled, !privacyHidden, !sleeping else { return }
+                do {
+                    let flag = try await runner.run(key, now: Date(), online: !offline)
+                    notify = notify || flag
+                } catch StoreError.changed { continue }
+                catch is CancellationError { return }
+                catch { storageError = error.localizedDescription }
+            }
+            guard !Task.isCancelled, !privacyHidden, !sleeping else { return }
+            reviewRevision &+= 1
+            if notify, NotificationService.shared.authorizationStatus == .authorized {
+                NotificationService.shared.send(identifier: "panbar.research", title: "PanBar",
+                                                body: L("lab.ready"), sound: false)
+            }
+        } catch { if !Task.isCancelled { storageError = error.localizedDescription } }
+    }
+
     func historyChanged() {
+        reviewScheduleChanged()
         performanceRevision &+= 1
         riskEvaluation = nil
         refreshNow()
@@ -121,10 +164,12 @@ final class QuoteRefresher: ObservableObject {
 
     func setPrivacy(_ value: Bool) {
         privacyHidden = value
+        reviewScheduleChanged()
     }
 
     func setOffline(_ value: Bool) {
         offline = value
+        reviewScheduleChanged()
         recomputePace()
         if value {
             indexQuotes = IndexQuote.merge([], cached: indexQuotes)
@@ -133,6 +178,8 @@ final class QuoteRefresher: ObservableObject {
     }
 
     func resetAfterRestore() {
+        reviewScheduleChanged()
+        reviewRevision &+= 1
         quotes = [:]
         snapshot = .empty
         lastUpdated = nil
@@ -195,12 +242,14 @@ final class QuoteRefresher: ObservableObject {
         task = Task { [weak self] in
             await self?.runLoop()
         }
+        reviewScheduleChanged()
         indexTask = Task { [weak self] in
             await self?.runIndexLoop()
         }
     }
 
     func stop() {
+        reviewTask?.cancel()
         task?.cancel()
         task = nil
         indexTask?.cancel()
@@ -230,6 +279,7 @@ final class QuoteRefresher: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.sleeping = true
+                self?.reviewScheduleChanged()
                 self?.recomputePace()
             }
         })
@@ -239,6 +289,7 @@ final class QuoteRefresher: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.sleeping = false
+                self?.reviewScheduleChanged()
                 self?.refreshNow()
                 self?.recomputePace()
             }

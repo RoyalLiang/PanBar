@@ -26,7 +26,7 @@ for pass in 1 2; do
     for _ in {1..40}; do
         sleep 1
         kill -0 "$pid" || { echo "::error::PanBar exited during launch $pass"; exit 1; }
-        if [[ -f "$db" ]] && [[ "$(sqlite3 -readonly "$db" "SELECT COUNT(*) FROM grdb_migrations WHERE identifier='v11_asset_classes'" 2>/dev/null || true)" = 1 ]]; then
+        if [[ -f "$db" ]] && [[ "$(sqlite3 -readonly "$db" "SELECT COUNT(*) FROM grdb_migrations WHERE identifier='v12_research'" 2>/dev/null || true)" = 1 ]]; then
             ready=1
             break
         fi

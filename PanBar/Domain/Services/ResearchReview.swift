@@ -1,0 +1,245 @@
+import Foundation
+
+enum ResearchQuestion: String, CaseIterable, Codable, Sendable, Identifiable {
+    case overview, trend, volume, consensus, exposure
+    var id: Self { self }
+    var title: String {
+        switch self {
+        case .overview: return L("lab.overview")
+        case .trend: return L("lab.trend")
+        case .volume: return L("lab.volume")
+        case .consensus: return L("lab.consensus")
+        case .exposure: return L("lab.exposure")
+        }
+    }
+}
+
+/// Only typed statistics cross the model boundary. Issuer, analyst, price,
+/// timestamp, analyst text, account, and the original file never enter it.
+enum ResearchSignal: Codable, Equatable, Sendable {
+    case day(Double)
+    case week(Double, Int)
+    case mismatch
+    case volume(Double)
+    case range(Double, Double)
+    case momentum(Double)
+    case moving(Double)
+    case prints(Int, Double, Int?, Bool)
+    case reports(Int, Int, Int, Int, Int)
+    case portfolio(Double, Int)
+    case contribution(Double)
+    case stress(Double, Int, Int, Double)
+
+    var topic: ResearchQuestion {
+        switch self {
+        case .volume, .prints: return .volume
+        case .reports: return .consensus
+        case .portfolio, .contribution, .stress: return .exposure
+        default: return .trend
+        }
+    }
+    static func pct(_ x: Double) -> String { String(format: "%.2f%%", 100 * x) }
+    var detail: String {
+        let pct = Self.pct
+        switch self {
+        case .day(let x): return L("lab.dayMove") + " " + pct(x)
+        case .week(let x, let n):
+            return L("lab.weekMove") + " " + pct(x) + " · " + String(n) + " " + L("lab.sessions")
+        case .mismatch: return L("lab.mismatch")
+        case .volume(let x): return L("lab.relative") + " " + String(format: "%.2f×", x)
+        case .range(let x, let size):
+            return L("lab.location") + " " + pct(x) + " · " + L("lab.body") + " " + pct(size)
+        case .momentum(let x): return "RSI(14) " + String(format: "%.2f", x)
+        case .moving(let x): return L("lab.distance") + " " + pct(x)
+        case .prints(let n, let coverage, let sign, let sensitive):
+            let direction = sign.map { $0 > 0 ? L("lab.buy") : L("lab.sell") } ?? L("lab.uncertain")
+            return L("lab.sample") + " \(n) · " + L("lab.coverage") + " " + pct(coverage) + " · " + direction
+                + (sensitive ? " · " + L("lab.sensitive") : "")
+        case .reports(let n, let pos, let neg, let up, let down):
+            return L("lab.ratings") + " \(n) · " + L("lab.posNeg") + " \(pos) / \(neg) · " + L("lab.upDown")
+                + " \(up) / \(down)"
+        case .portfolio(let value, let count):
+            return L("lab.marketReturn") + " " + pct(value) + " · \(count) " + L("lab.sessions")
+        case .contribution(let value): return L("lab.contribution") + " " + pct(value)
+        case .stress(let w, let price, let fx, let ratio):
+            return L("lab.weight") + " " + pct(w) + " · " + L("lab.shocks") + " \(price)% / \(fx)% · "
+                + L("lab.scenario") + " " + pct(ratio)
+        }
+    }
+    var explanation: String {
+        switch self {
+        case .mismatch: return L("lab.explainMixed")
+        case .day, .week, .range, .momentum, .moving: return L("lab.explainPrice")
+        case .volume: return L("lab.explainVol")
+        case .prints: return L("lab.explainPrint")
+        case .reports: return L("lab.explainRating")
+        case .portfolio, .contribution: return L("lab.explainReturns")
+        case .stress: return L("lab.explainStress")
+        }
+    }
+    var check: String {
+        switch topic {
+        case .volume: return L("lab.verifyVol")
+        case .consensus: return L("lab.verifyReport")
+        case .exposure: return L("lab.verifyAssets")
+        default: return L("lab.verifyTrend")
+        }
+    }
+}
+
+struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
+    enum Cadence: String, Codable, Sendable { case daily, weekly }
+    let day: String
+    let cadence: Cadence
+    let verified: Bool
+    let complete: Bool
+    let expected: Int
+    let received: Int
+    let adjusted: Bool
+    let signals: [ResearchSignal]
+    var revision = 1
+    var highlights: [Int] = []
+    var id: String { cadence.rawValue + "." + day }
+
+    init(day: String, cadence: Cadence, book: ResearchBook, calendar: ResearchCalendar, sessions: [SessionReturn]) {
+        let series = ResearchSeries(rows: book.rows, calendar: calendar, through: day)
+        let week = calendar.weekEnding(day)
+        let weekly = cadence == .weekly
+        let dates = weekly ? (week?.days ?? []) : [day]
+        self.day = day
+        self.cadence = cadence
+        self.adjusted = book.yahoo
+        expected = dates.count
+        received = series.daily.suffix(dates.count).compactMap(\.bar).count
+        verified =
+            (weekly ? week?.verified == true : !calendar.uncertain.contains(day)) && calendar.days.contains(day)
+        complete = verified && expected > 0 && expected == received
+        var facts: [ResearchSignal] = []
+        if verified {
+            let daily = series.dailyStats
+            let longer = series.weeklyStats
+            if let d = daily.change, let w = longer.change, week != nil, d * w < 0 { facts.append(.mismatch) }
+            if !weekly, let value = daily.change { facts.append(.day(value)) }
+            if week != nil, let value = longer.change { facts.append(.week(value, series.expected)) }
+            let span = weekly ? longer : daily
+            let last = weekly ? series.weekly.last?.bar : series.daily.last?.bar
+            if complete, let last {
+                if !weekly, let multiple = daily.relativeVolume { facts.append(.volume(multiple)) }
+                if !weekly, let loc = last.location, let body = last.body { facts.append(.range(loc, body)) }
+                if !weekly, let rsi = span.rsi { facts.append(.momentum(rsi)) }
+                if !weekly, let ma = span.ma20 { facts.append(.moving(last.close / ma - 1)) }
+            }
+            let values = sessions.filter {
+                $0.portfolioID == book.scope && $0.market == book.symbol.market && dates.contains($0.day) && $0.valid
+            }
+            if !dates.isEmpty, Set(values.map(\.day)) == Set(dates), values.count == dates.count,
+                let gain = PerformanceCurve(values, benchmark: "").points.last?.cumulative
+            {
+                facts.append(.portfolio(gain, dates.count))
+            }
+            if !weekly, let tape = book.tape, tape.day == day {
+                let flow = tape.flow(minimum: Decimal(book.minimum))
+                if let coverage = flow.coverage {
+                    let high = tape.flow(minimum: Decimal(book.minimum) * 2)
+                    let opposite = (flow.sign ?? 0) * (high.sign ?? 0) < 0
+                    facts.append(.prints(flow.count, coverage, flow.sign, opposite))
+                }
+            }
+        }
+        let reports = ResearchConsensus(book.papers, through: day)
+        if !reports.latest.isEmpty {
+            facts.append(
+                .reports(
+                    reports.latest.count, reports.positive, reports.negative, reports.upgrades, reports.downgrades))
+        }
+        signals = facts
+    }
+}
+
+/// Per-portfolio, per-instrument, local only. Network and on-device inference
+/// are separate opt-ins. Never infer them from a saved analysis preset.
+struct ResearchBook: Codable, Sendable, Equatable, Identifiable {
+    let scope: UUID?
+    let symbol: SymbolID
+    var id: String { (scope?.uuidString ?? "all") + "." + symbol.storageKey }
+    var rows: [PriceBar] = []
+    var yahoo = false
+    var tape: TradeSample?
+    var papers: [AnalystReport] = []
+    var minimum = 500_000
+    var automatic = false
+    var online = false
+    var notify = false
+    var onDevice = false
+    var attempted: Date?
+    var failed = false
+    var notified: String?
+    var ranked: String?
+    var cards: [ResearchCard] = []
+    var stamp: UUID?
+    var latest: ResearchCard? { cards.first { $0.cadence == .daily } }
+
+    mutating func apply(_ value: ResearchImport) {
+        switch value {
+        case .bars(let items):
+            rows = items
+            yahoo = false
+            online = false
+            attempted = nil
+            failed = false
+        case .prints(let sample): tape = sample
+        case .reports(let items): papers = items
+        }
+    }
+
+    mutating func rebuild(calendar: ResearchCalendar, sessions: [SessionReturn]) {
+        var result = [ResearchCard]()
+        let covered = calendar.days.suffix(21)
+        for day in covered.reversed() {
+            let periods: [ResearchCard.Cadence] = calendar.weekEnding(day) == nil ? [.daily] : [.daily, .weekly]
+            for period in periods {
+                var card = ResearchCard(day: day, cadence: period, book: self, calendar: calendar, sessions: sessions)
+                if let old = cards.first(where: { $0.id == card.id }) {
+                    card.revision = old.revision
+                    card.highlights = old.highlights
+                    if old != card {
+                        card.revision += 1
+                        card.highlights = []
+                    }
+                }
+                result.append(card)
+            }
+        }
+        cards = result
+    }
+
+    mutating func claimNotification() -> Bool {
+        guard automatic, notify, let card = latest, card.verified,
+            !card.signals.isEmpty, notified != card.day
+        else { return false }
+        notified = card.day
+        return true
+    }
+}
+
+struct ResearchEvidence: Sendable {
+    let symbol: SymbolID
+    let day: String
+    var signals: [ResearchSignal]
+    init(
+        _ card: ResearchCard, symbol: SymbolID, snapshot: PortfolioSnapshot? = nil, scenario: AssetScenario? = nil,
+        price: Int = 0, fx: Int = 0, question: ResearchQuestion = .overview
+    ) {
+        self.symbol = symbol
+        self.day = card.day
+        var values = card.signals
+        if let snap = snapshot, let total = snap.attribution.capital, total > 0,
+            let row = snap.attribution.rows.first(where: { $0.id == symbol && $0.day == card.day }),
+            let amount = row.converted
+        {
+            values.append(.contribution(NSDecimalNumber(decimal: amount / total).doubleValue))
+        }
+        if let scenario { values.append(.stress(scenario.weight, price, fx, scenario.ratio)) }
+        self.signals = values.filter { question == .overview || $0.topic == question }
+    }
+}

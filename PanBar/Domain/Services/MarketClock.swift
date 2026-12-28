@@ -32,6 +32,8 @@ final class MarketClock: Sendable {
         self.schedule = schedule
     }
 
+    func activeOverride(_ market: Market) -> String? { settingsRepo?.overrideValue(market) }
+
     func day(_ market: Market, at date: Date, override: String?) -> ExchangeDay {
         let day = schedule.day(market, at: date)
         guard let override, override.hasPrefix(day.id + ":"),

@@ -1,6 +1,684 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "lab.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Research" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓研究" } }
+      }
+    },
+    "lab.bad" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check columns, instrument, date, currency and values. Maximum 2 MiB." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查列名、标的、交易日、币种及数值。文件上限 2 MiB。" } }
+      }
+    },
+    "lab.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No completed daily bars available." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有可用的已收盘日 K。" } }
+      }
+    },
+    "lab.tapeError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Conflicting prints share a trade ID." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同一编号有不同成交，请先核对。" } }
+      }
+    },
+    "lab.bars" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily bars" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日 K" } }
+      }
+    },
+    "lab.prints" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Large prints" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大额成交" } }
+      }
+    },
+    "lab.reports" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Analyst reports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓研报" } }
+      }
+    },
+    "lab.overview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Full review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "综合复盘" } }
+      }
+    },
+    "lab.trend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Do daily and weekly moves agree?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日线和周线一致吗？" } }
+      }
+    },
+    "lab.volume" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "What changed in volume and large trades?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "量能与大额成交如何？" } }
+      }
+    },
+    "lab.consensus" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Do analyst ratings differ?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "机构观点有分歧吗？" } }
+      }
+    },
+    "lab.exposure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "What is my exposure?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对我的组合有多大影响？" } }
+      }
+    },
+    "lab.dayMove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily change" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日涨跌" } }
+      }
+    },
+    "lab.weekMove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Week vs previous weekly close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本周相对上周收盘" } }
+      }
+    },
+    "lab.sessions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "sessions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "个交易日" } }
+      }
+    },
+    "lab.mismatch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily and weekly returns have opposite signs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日线和周线涨跌方向不同" } }
+      }
+    },
+    "lab.relative" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume vs previous 20-session average" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交量相对前 20 日均量" } }
+      }
+    },
+    "lab.location" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close within daily range" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘在日内区间的位置" } }
+      }
+    },
+    "lab.body" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Body / range" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "实体占振幅" } }
+      }
+    },
+    "lab.distance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily close vs MA20" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日收盘相对 MA20" } }
+      }
+    },
+    "lab.sample" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Qualifying sample prints" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "样本内达标笔数" } }
+      }
+    },
+    "lab.coverage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Share of value with known side" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "方向已知金额占比" } }
+      }
+    },
+    "lab.buy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Higher buyer-initiated amount at this threshold" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该门槛下主动买入额较高" } }
+      }
+    },
+    "lab.sell" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Higher seller-initiated amount at this threshold" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该门槛下主动卖出额较高" } }
+      }
+    },
+    "lab.uncertain" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Direction inconclusive" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法确认方向" } }
+      }
+    },
+    "lab.sensitive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Direction reverses when threshold doubles" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "门槛翻倍后方向相反" } }
+      }
+    },
+    "lab.ratings" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Latest ratings per source over 90 days" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "近 90 天各来源最新评级数" } }
+      }
+    },
+    "lab.posNeg" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Positive / negative" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正面 / 负面" } }
+      }
+    },
+    "lab.upDown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Upgrades / downgrades" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上调 / 下调" } }
+      }
+    },
+    "lab.marketReturn" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Market portfolio return" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该市场组合收益" } }
+      }
+    },
+    "lab.contribution" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Contribution to session return" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标的对交易日盈亏的贡献率" } }
+      }
+    },
+    "lab.weight" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current share of live securities" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前证券持仓权重" } }
+      }
+    },
+    "lab.shocks" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Assumed security and FX shocks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "假设个股与汇率变化" } }
+      }
+    },
+    "lab.scenario" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scenario impact" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "情景变动" } }
+      }
+    },
+    "lab.explainMixed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The two periods diverge. One day cannot establish a weekly reversal." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "两个周期方向相反。单日变化不足以确认周线反转。" } }
+      }
+    },
+    "lab.explainPrice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Price structure describes the sample. Check the interval and adjustment basis." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "价格结构描述已有样本，需同时核对周期和复权方式。" } }
+      }
+    },
+    "lab.explainVol" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume measures activity and cannot identify trade direction." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交量衡量活跃程度，无法推导买卖方向。" } }
+      }
+    },
+    "lab.explainPrint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This sample cannot identify parent orders, institutions or full-day flows." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅统计所给样本。单笔成交不能识别原始委托、机构身份或全天资金流向。" } }
+      }
+    },
+    "lab.explainRating" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Imported sample only. Rating scales differ. Targets do not imply future returns." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅代表导入样本。各来源评级尺度可能不同，目标价不代表预测收益。" } }
+      }
+    },
+    "lab.explainReturns" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trading affects portfolio returns, which can differ from price changes." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合收益含交易影响，与证券涨幅口径不同。" } }
+      }
+    },
+    "lab.explainStress" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Live securities only, excluding cash. Foreign instruments compound both shocks. Scenario only." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按当前证券市值计算，未含现金。外币标的同时计入价格和汇率变化，仅作压力演算。" } }
+      }
+    },
+    "lab.verifyTrend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check both closes, missing sessions and corporate actions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对日周收盘、缺报和公司行动。" } }
+      }
+    },
+    "lab.verifyVol" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify sample interval, units, unknown side and thresholds." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对样本时段、单位、未知方向和金额门槛。" } }
+      }
+    },
+    "lab.verifyReport" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check publication dates, sources and previous ratings." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对发布日期、报告来源及同一机构的前次评级。" } }
+      }
+    },
+    "lab.verifyAssets" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check trades, denominator, FX time and statement balances." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对交易、权重分母、汇率时间及账单余额。" } }
+      }
+    },
+    "lab.ready" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A close review was updated. See Research." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘复盘已更新，打开持仓研究查看。" } }
+      }
+    },
+    "lab.symbol" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Instrument" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标的" } }
+      }
+    },
+    "lab.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add a holding or watchlist item first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "先添加持仓或自选标的。" } }
+      }
+    },
+    "lab.brief" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复盘" } }
+      }
+    },
+    "lab.chart" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Chart" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "K 线" } }
+      }
+    },
+    "lab.sources" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Data" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据" } }
+      }
+    },
+    "lab.plan" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Schedule" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动化" } }
+      }
+    },
+    "lab.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The last history update failed. Prior data retained." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次历史行情更新失败，保留已有数据。" } }
+      }
+    },
+    "lab.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Background update available. Reload to continue." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "后台已更新，请重新加载后继续。" } }
+      }
+    },
+    "lab.reload" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reload" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新加载" } }
+      }
+    },
+    "lab.start" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose history or import CSV" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择历史行情或导入 CSV" } }
+      }
+    },
+    "lab.replace" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace this dataset with the indicated records? Importing bars disables online refresh." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按所示条数替换当前标的对应数据？导入日 K 将关闭自动下载。" } }
+      }
+    },
+    "lab.removeHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove local research, schedule and cache for this instrument. Holdings and review notes stay." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除本机该标的研究、计划和缓存。不会清除持仓和复查笔记。" } }
+      }
+    },
+    "lab.remove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear this research" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除该项研究" } }
+      }
+    },
+    "lab.record" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘记录" } }
+      }
+    },
+    "lab.week" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Weekly" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "周 K" } }
+      }
+    },
+    "lab.day" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日 K" } }
+      }
+    },
+    "lab.adjusted" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Adjusted OHLC" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按调整后收盘价等比例调整" } }
+      }
+    },
+    "lab.raw" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "File prices, no corporate action adjustment" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件原价，未校正公司行动" } }
+      }
+    },
+    "lab.gap" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily bars missing. Affected metrics withheld." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日线缺报，相关指标暂停。" } }
+      }
+    },
+    "lab.ranked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "On-device highlights" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设备端模型选出的重点" } }
+      }
+    },
+    "lab.ask" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Follow up" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "追问" } }
+      }
+    },
+    "lab.missing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insufficient evidence. Check dates, holdings and input samples." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该问题缺少可验证数据。请核对周期、持仓或导入对应样本。" } }
+      }
+    },
+    "lab.ai" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review with AI" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交给 AI 复核" } }
+      }
+    },
+    "lab.note" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Plan follow-up" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存证据并安排复查" } }
+      }
+    },
+    "lab.evidenceHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Expand for checks. Only the latest daily report includes live scenarios. History reflects current revisions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "展开核对依据。仅最新日报加入实时持仓情景。历史报告使用当前可得的修订行情。" } }
+      }
+    },
+    "lab.modelHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The model ranks facts and chooses explain or verify. Wording is bound to local evidence." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型只能选择重点及解释或核对动作。说明文字由本机按证据生成。" } }
+      }
+    },
+    "lab.auto" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Schedule daily and weekly reports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动生成日报与周报" } }
+      }
+    },
+    "lab.online" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allow scheduled Yahoo history updates" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "允许自动从 Yahoo 更新历史行情" } }
+      }
+    },
+    "lab.rank" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allow Apple on-device ranking" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "允许 Apple 设备端模型选择重点" } }
+      }
+    },
+    "lab.notify" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Notify on new daily report" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "报告更新时提醒" } }
+      }
+    },
+    "lab.scheduleHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save per portfolio and instrument. Checks start 15 minutes after close, on launch or wake. Keeps 21 sessions. Paused in privacy mode. No automatic remote AI." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存后按组合和标的生效。交易所收市 15 分钟后、启动或唤醒时检查，保留最近 21 个交易日。隐私模式暂停。不会自动调用远端 AI。" } }
+      }
+    },
+    "lab.yahooHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sends ticker to Yahoo and replaces its history on success. Unofficial, possibly delayed or unavailable. Use only where authorized." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将标的代码发送到 Yahoo，成功后替换此标的历史行情。非交易所官方源，可能延迟或不可用。仅在有权使用时启用。" } }
+      }
+    },
+    "lab.yahoo" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Get one year of Yahoo bars" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从 Yahoo 获取一年日线" } }
+      }
+    },
+    "lab.csv" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local or licensed CSV" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机或授权 CSV" } }
+      }
+    },
+    "lab.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dataset" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据类型" } }
+      }
+    },
+    "lab.paperHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "One per source and day. Rating positive, neutral or negative. Optional target in listing currency." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每来源每天一条。评级 positive、neutral 或 negative。目标价可空，币种填标的原币。" } }
+      }
+    },
+    "lab.printHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "One closed session. Local HH:mm:ss, shares, buy/sell/unknown. Authorized samples only." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "单个已收盘交易日，时间 HH:mm:ss，数量为股。方向 buy、sell、unknown。仅导入已获授权的样本。" } }
+      }
+    },
+    "lab.barHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Raw, completed bars in the last 430 days. Date YYYY-MM-DD. Optional volume in shares." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "近 430 天已收盘原始日线，日期 YYYY-MM-DD，成交量为股，可空。" } }
+      }
+    },
+    "lab.choose" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open UTF-8 CSV" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开 UTF-8 CSV" } }
+      }
+    },
+    "lab.https" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fetch the same CSV via HTTPS" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从 HTTPS 读取同格式文件" } }
+      }
+    },
+    "lab.urlHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use a trusted URL manually. No added symbol, keys or query parameters. URL not stored." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手动访问可信地址，不附加代码、密钥或查询参数。地址不保存。" } }
+      }
+    },
+    "lab.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fetch and check count" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "读取并核对条数" } }
+      }
+    },
+    "lab.threshold" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Minimum value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "单笔最低金额" } }
+      }
+    },
+    "lab.noTape" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No trade tape. Snapshots cannot identify large trades." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无逐笔数据，不从快照推测大额成交。" } }
+      }
+    },
+    "lab.period" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Interval" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "周期" } }
+      }
+    },
+    "lab.outdated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Showing last available date. Latest session missing." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示文件最后日期，尚未覆盖最近交易日。" } }
+      }
+    },
+    "lab.selectBar" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Inspect bar" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择 K 线" } }
+      }
+    },
+    "lab.legend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Red up, green down, gray missing. Blue MA5, orange MA20. Volume below." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "红涨绿跌，灰色为缺报。蓝线 MA5，橙线 MA20。下方为成交量。" } }
+      }
+    },
+    "lab.closedWeek" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last concluded trading week" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近结束的交易周覆盖" } }
+      }
+    },
+    "lab.contiguous" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "consecutive verified bars" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "根连续有效 K 线" } }
+      }
+    },
+    "lab.purchase" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Buyer initiated" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主动买入" } }
+      }
+    },
+    "lab.sale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Seller initiated" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主动卖出" } }
+      }
+    },
+    "lab.unknown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unknown side" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "方向未知" } }
+      }
+    },
+    "lab.net" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Known-side net" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已知方向买卖差额" } }
+      }
+    },
+    "lab.twice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Net at double threshold" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "门槛翻倍后差额" } }
+      }
+    },
+    "lab.median" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Median target" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标价中位数" } }
+      }
+    },
+    "lab.stress" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Live securities stress test" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "实时持仓压力测试" } }
+      }
+    },
+    "lab.priceImpact" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Price impact" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "价格影响" } }
+      }
+    },
+    "lab.fxImpact" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "FX impact" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "汇率影响" } }
+      }
+    },
+    "lab.stressMissing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Requires a current position, complete quotes and valid FX." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "需要当前持仓、完整报价及有效汇率。" } }
+      }
+    },
+    "lab.price" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Price shock" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "价格变化" } }
+      }
+    },
+    "lab.fx" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "FX shock" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "汇率变化" } }
+      }
+    },
+    "lab.statement" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Statement stress test" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日末资产压力测试" } }
+      }
+    },
+    "lab.assetPrice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Asset class" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资产类别" } }
+      }
+    },
+    "lab.target" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Target weight" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标占比" } }
+      }
+    },
+    "lab.deviation" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Deviation (percentage points)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "偏离目标（百分点）" } }
+      }
+    },
+    "lab.totalHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Based on reconciled same-day equity including cash. Targets are illustrative." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按已核对的同日日末总权益计算，包含现金。调整目标仅用于模拟。" } }
+      }
+    },
     "review.cleared" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Preferences and both comparisons for this portfolio have been cleared." } },

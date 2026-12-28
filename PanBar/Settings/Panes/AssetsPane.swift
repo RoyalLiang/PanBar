@@ -56,6 +56,9 @@ struct AssetsPane: View {
                     Text(L("assets.scope")).font(.caption).foregroundColor(.secondary)
                 }
             }
+            if let report, report.total != nil {
+                StatementStressPanel(report:report)
+            }
             Section(L("assets.live")) {
                 if let amounts = AssetClass.live(snap) { rows(amounts, in: snap.baseCurrency, total: snap.totalAssets) }
                 Text(L("assets.liveHint")).font(.caption).foregroundColor(.secondary)

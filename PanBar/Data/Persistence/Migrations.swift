@@ -146,6 +146,15 @@ enum Migrations {
             try db.alter(table: "holding") { t in t.add(column: "assetClass", .text) }
         }
 
+        migrator.registerMigration("v12_research") { db in
+            try db.create(table: "localResearch") { t in
+                t.column("id", .text).primaryKey()
+                t.column("stamp", .text).notNull()
+                t.column("enabled", .boolean).notNull().indexed()
+                t.column("payload", .blob).notNull()
+            }
+        }
+
         return migrator
     }
 }
