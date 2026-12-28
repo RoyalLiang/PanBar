@@ -110,6 +110,7 @@ struct CashReport: Sendable {
             terms.append((NSDecimalNumber(decimal: raw).doubleValue, Double(last - day) / Double(last - first)))
         }
         guard positive else { return nil }
+        if terminal - initial == flows.values.reduce(0, +) { return 0 }
         func value(_ rate: Double) -> Double {
             terms.reduce(0) { $0 + $1.amount * exp(rate * $1.weight) }
         }

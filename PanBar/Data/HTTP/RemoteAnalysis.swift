@@ -4,10 +4,22 @@ import FoundationNetworking
 #endif
 
 enum RemoteAPI: String, Codable, CaseIterable, Sendable, Identifiable {
-    case chat, messages
+    case chat, responses, messages
     var id: Self { self }
-    var title: String { self == .chat ? "OpenAI · Chat Completions" : "Anthropic · Messages" }
-    var suffix: String { self == .chat ? "/chat/completions" : "/messages" }
+    var title: String {
+        switch self {
+        case .chat: return "OpenAI · Chat Completions"
+        case .responses: return "OpenAI · Responses"
+        case .messages: return "Anthropic · Messages"
+        }
+    }
+    var suffix: String {
+        switch self {
+        case .chat: return "/chat/completions"
+        case .responses: return "/responses"
+        case .messages: return "/messages"
+        }
+    }
 
     /// Accept a base URL or the full route. Never turn query strings, credentials
     /// or ambiguous paths into a destination for a bearer token.
@@ -27,8 +39,9 @@ enum RemoteAPI: String, Codable, CaseIterable, Sendable, Identifiable {
         while path.last == "/" { path.removeLast() }
         if path.isEmpty { path = "/v1" }
         if !path.hasSuffix(suffix) {
-            guard !RemoteAPI.allCases.contains(where: { path.hasSuffix($0.suffix) }),
-                  !path.hasSuffix("/responses") else { throw RemoteFailure.endpoint }
+            guard !RemoteAPI.allCases.contains(where: { path.hasSuffix($0.suffix) }) else {
+                throw RemoteFailure.endpoint
+            }
             path += suffix
         }
         parts.path = path
@@ -81,7 +94,7 @@ struct RemoteProfile: Codable, Identifiable, Sendable, Equatable {
         self.key = secret
     }
 
-    var label: String { (endpoint.host ?? "") + " · " + model }
+    var label: String { (endpoint.host ?? "") + " · " + model + " · " + api.suffix.dropFirst() }
 
     static func decodeProfiles(_ value: String) throws -> [Self] {
         let profiles = try JSONDecoder().decode([Self].self, from: Data(value.utf8))
@@ -110,6 +123,43 @@ struct RemoteAnalysisClient {
         let max_completion_tokens: Int?
         let stream = false
     }
+    private struct ResponsesPayload: Encodable {
+        let model: String
+        let instructions: String
+        let input: String
+        let max_output_tokens: Int
+        let store = false
+        let stream = false
+    }
+    private struct ResponsesReply: Decodable {
+        struct Item: Decodable {
+            struct Part: Decodable { let type: String; let text: String? }
+            let type: String
+            let role: String?
+            let phase: String?
+            let status: String?
+            let content: [Part]?
+        }
+        let status: String
+        let output: [Item]
+
+        /// Do not display tool calls, refusals, commentary, or reasoning items.
+        func answer() throws -> String {
+            guard status == "completed" else { throw AnalysisFailure.invalidOutput }
+            var lines: [String] = []
+            for item in output where item.type != "reasoning" {
+                if item.type == "message" && item.phase == "commentary" { continue }
+                guard item.type == "message", item.phase == nil || item.phase == "final_answer",
+                      item.status == "completed", item.role == "assistant",
+                      let parts = item.content, !parts.isEmpty else { throw AnalysisFailure.invalidOutput }
+                for part in parts {
+                    guard part.type == "output_text", let text = part.text else { throw AnalysisFailure.invalidOutput }
+                    lines.append(text)
+                }
+            }
+            return lines.joined(separator: "\n")
+        }
+    }
     private struct ChatReply: Decodable {
         struct Choice: Decodable { let message: Message; let finish_reason: String? }
         let choices: [Choice]
@@ -125,26 +175,34 @@ struct RemoteAnalysisClient {
         if let input, input.facts.isEmpty { throw AnalysisFailure.noEvidence }
         let prompt = input?.prompt ?? "Reply with OK."
         let instructions = input?.instructions ?? "Connection test. Answer in plain text."
-        let chat = profile.api == .chat
-        let official = chat && profile.endpoint.host == "api.openai.com"
-        let limit = input == nil ? (official ? 256 : 32) : 1536
-        var messages: [Message] = []
-        if chat { messages.append(Message(role: "system", content: instructions)) }
-        messages.append(Message(role: "user", content: prompt))
-        let payload = Payload(model: profile.model, system: chat ? nil : instructions, messages: messages,
-                              max_tokens: official ? nil : limit, max_completion_tokens: official ? limit : nil)
         var request = URLRequest(url: profile.endpoint, cachePolicy: .reloadIgnoringLocalCacheData,
                                  timeoutInterval: input == nil ? 30 : 90)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        if chat {
-            request.setValue("Bearer " + profile.key, forHTTPHeaderField: "Authorization")
-        } else {
+        let encoder = JSONEncoder()
+        if profile.api == .messages {
             request.setValue(profile.key, forHTTPHeaderField: "x-api-key")
             request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
+        } else {
+            request.setValue("Bearer " + profile.key, forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = try JSONEncoder().encode(payload)
+        switch profile.api {
+        case .responses:
+            let payload = ResponsesPayload(model: profile.model, instructions: instructions, input: prompt,
+                                           max_output_tokens: input == nil ? 256 : 1536)
+            request.httpBody = try encoder.encode(payload)
+        case .chat, .messages:
+            let chat = profile.api == .chat
+            let official = chat && profile.endpoint.host == "api.openai.com"
+            let limit = input == nil ? (official ? 256 : 32) : 1536
+            var messages: [Message] = []
+            if chat { messages.append(Message(role: "system", content: instructions)) }
+            messages.append(Message(role: "user", content: prompt))
+            let payload = Payload(model: profile.model, system: chat ? nil : instructions, messages: messages,
+                                  max_tokens: official ? nil : limit, max_completion_tokens: official ? limit : nil)
+            request.httpBody = try encoder.encode(payload)
+        }
         return request
     }
 
@@ -200,6 +258,11 @@ struct RemoteAnalysisClient {
                   choice.finish_reason == nil || choice.finish_reason == "stop"
             else { throw AnalysisFailure.invalidOutput }
             result = choice.message.content
+        case .responses:
+            guard let reply = try? decoder.decode(ResponsesReply.self, from: data) else {
+                throw AnalysisFailure.invalidOutput
+            }
+            result = try reply.answer()
         case .messages:
             guard let reply = try? decoder.decode(MessagesReply.self, from: data),
                   reply.stop_reason == nil || reply.stop_reason == "end_turn" || reply.stop_reason == "stop_sequence"

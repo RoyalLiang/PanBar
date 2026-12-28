@@ -60,6 +60,35 @@ final class CashLedgerTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(sparse.moneyWeighted), 0.21, accuracy: 1e-10)
     }
 
+    func testTimingOfLargeDepositChangesMoneyReturn() throws {
+        let r = CashReport(try parse("""
+            open,2026-03-01,USD,balance,0,100
+            paid,2026-03-06,USD,deposit,100,
+            mid,2026-03-06,USD,balance,100,225
+            end,2026-03-11,USD,balance,100,180
+            """).result)
+        XCTAssertEqual(r.gain, -20)
+        // 100 grows by 25%, 100 is added, then the entire portfolio loses 20%.
+        XCTAssertEqual(try XCTUnwrap(r.timeWeighted), 0, accuracy: 1e-10)
+        let gross = 1 + (try XCTUnwrap(r.moneyWeighted))
+        XCTAssertLessThan(gross, 1)
+        XCTAssertEqual(100 * gross + 100 * sqrt(gross), 180, accuracy: 1e-9)
+    }
+
+    func testImportReportsRowAndGapBeforeCommit() throws {
+        let bad = body.replacingOccurrences(of: "1500,", with: "1499.99,")
+        let preview = try parse(bad)
+        XCTAssertEqual(preview.gap?.day, "2026-03-06")
+        XCTAssertTrue(preview.original.lines.isEmpty)
+        XCTAssertThrowsError(try parse(body + "\nwrong,2026-03-12,CNY,fee,1,")) { error in
+            guard case CashFailure.row(12) = error else { return XCTFail("Missing row diagnostic") }
+        }
+        let many = String(repeating: "example,2026-03-01,USD,fee,1,\n", count: CashLedger.maxLines + 1)
+        XCTAssertThrowsError(try parse(many)) { error in
+            guard case CashFailure.tooLarge = error else { return XCTFail("Missing size diagnostic") }
+        }
+    }
+
     func testMismatchAtIntermediateCloseHidesGainsEvenIfFinalCashMatches() throws {
         let r = CashReport(try parse(body.replacingOccurrences(of: "1500,", with: "1499.99,")).result)
         XCTAssertEqual(r.gap?.day, "2026-03-06")
@@ -164,6 +193,14 @@ final class CashLedgerTests: XCTestCase {
         XCTAssertEqual(bundle.cashCount, 10)
         XCTAssertEqual(bundle.holdings.count, 0)
         XCTAssertEqual(bundle.trades?.count, 0)
+        XCTAssertEqual(bundle.schemaVersion, 3)
+        var broken = bundle
+        broken.cashLedgers = nil
+        XCTAssertThrowsError(try store.restore(broken, merge: false))
+        broken.cashLedgers = [ledger, ledger]
+        XCTAssertThrowsError(try store.restore(broken, merge: false))
+        broken.cashLedgers = [CashLedger(account: UUID(), currency: .usd)]
+        XCTAssertThrowsError(try store.restore(broken, merge: false))
         let backup = try BackupCodec.decode(BackupCodec.encode(bundle))
         try store.restore(backup, merge: false)
         try store.restore(backup, merge: true)

@@ -20,7 +20,7 @@ struct RemoteModelSettings: View {
                             Text(verbatim: item.label).tag(item.id as UUID?)
                         }
                     }
-                    Text(verbatim: profile.endpoint.absoluteString)
+                    Text(verbatim: profile.api.title + " · " + profile.endpoint.absoluteString)
                         .font(.caption).textSelection(.enabled).foregroundColor(.secondary)
                     HStack {
                         Button(L("action.add")) { editing = ProfileDraft() }
@@ -155,7 +155,8 @@ private struct RemoteProfileEditor: View {
             Text(L("remote.config")).font(.title3.bold())
             Form {
                 Menu(L("remote.presets")) {
-                    Button("OpenAI") { preset(.chat, "https://api.openai.com/v1") }
+                    Button(RemoteAPI.responses.title) { preset(.responses, "https://api.openai.com/v1") }
+                    Button(RemoteAPI.chat.title) { preset(.chat, "https://api.openai.com/v1") }
                     Button("DeepSeek") { preset(.chat, "https://api.deepseek.com/v1") }
                     Button(L("remote.qwen")) { preset(.chat, "https://dashscope.aliyuncs.com/compatible-mode/v1") }
                     Button("Anthropic") { preset(.messages, "https://api.anthropic.com/v1") }
@@ -170,6 +171,9 @@ private struct RemoteProfileEditor: View {
             }
             if let destination = draft.destination {
                 Text(verbatim: destination.absoluteString).font(.caption.monospaced()).textSelection(.enabled)
+            }
+            if draft.api == .responses {
+                Text(L("remote.store")).font(.caption).foregroundColor(.secondary)
             }
             Text(L("remote.keyHint")).font(.caption).foregroundColor(.secondary)
             if let problem { Text(problem).font(.caption).foregroundColor(.red) }

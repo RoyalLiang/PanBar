@@ -1,6 +1,18 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "cash.csvRow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid statement CSV record %ld. Check header, reference, date, selected currency, type, amount and equity." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "对账 CSV 第 %ld 条记录无效，请核对表头、编号、日期、当前币种、类别、金额和总权益。" } }
+      }
+    },
+    "remote.store" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Responses requests set store=false and omit prior response IDs. Provider logging policies still apply." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Responses 请求设置 store=false，不关联之前的回复。服务商仍可能按其政策保留日志。" } }
+      }
+    },
     "cash.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Cash reconciliation" } },

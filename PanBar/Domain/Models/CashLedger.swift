@@ -1,13 +1,14 @@
 import Foundation
 
 enum CashFailure: LocalizedError {
-    case duplicate, balance, tooLarge, invalid
+    case duplicate, balance, tooLarge, invalid, row(Int)
     var errorDescription: String? {
         switch self {
         case .duplicate: return L("cash.duplicate")
         case .balance: return L("cash.oneBalance")
         case .tooLarge: return L("cash.limit")
         case .invalid: return L("cash.invalid")
+        case .row(let n): return String(format: L("cash.csvRow"), n)
         }
     }
 }
@@ -137,12 +138,14 @@ struct CashImport: Identifiable, Sendable {
     let original: CashLedger
     let result: CashLedger
     let skipped: Int
+    let gap: CashReport.Gap?
     var additions: ArraySlice<CashLine> { result.lines.dropFirst(original.lines.count) }
 
     init(rows: [CashLine], ledger: CashLedger) throws {
         original = ledger
         result = try ledger.adding(rows)
         skipped = rows.count - (result.lines.count - ledger.lines.count)
+        gap = CashReport(result).gap
     }
 
     static let limit = 2 * 1024 * 1024
@@ -163,14 +166,21 @@ struct CashImport: Identifiable, Sendable {
     static func parse(_ data: Data, ledger: CashLedger) throws -> Self {
         guard data.count <= limit else { throw CashFailure.tooLarge }
         guard let text = String(data: data, encoding: .utf8) else { throw CashFailure.invalid }
-        let records = try CSVPortfolioIO.rows(text, header: header.components(separatedBy: ","), required: 6)
+        let records: [[String]]
+        do {
+            records = try CSVPortfolioIO.rows(text, header: header.components(separatedBy: ","), required: 6,
+                                               maxRecords: CashLedger.maxLines + 1)
+        } catch let error as CSVFailure {
+            if error.row > CashLedger.maxLines + 1 { throw CashFailure.tooLarge }
+            throw CashFailure.row(error.row)
+        }
         guard records.count <= CashLedger.maxLines else { throw CashFailure.tooLarge }
         let lines = try records.enumerated().map { offset, fields -> CashLine in
             guard fields[2].uppercased() == ledger.currency.rawValue,
                   let action = CashLine.Action(rawValue: fields[3].lowercased()),
                   let line = try? CashLine.make(id: fields[0], day: fields[1], action: action,
                                                 amount: fields[4], equity: fields[5]) else {
-                throw CSVFailure(row: offset + 2)
+                throw CashFailure.row(offset + 2)
             }
             return line
         }

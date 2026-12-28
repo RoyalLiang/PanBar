@@ -210,6 +210,7 @@ struct AnalysisPane: View {
         let currency = cashCurrency ?? snap.baseCurrency
         job = Task { @MainActor in
             defer { if token == generation { job = nil } }
+            guard token == generation, !Task.isCancelled, !refresher.privacyHidden else { return }
             do {
                 let activity = selection == .activity ? try await repo.activities(for: snap.portfolioID) : []
                 let alerts = selection == .activity ? try await repo.latestAlerts() : []

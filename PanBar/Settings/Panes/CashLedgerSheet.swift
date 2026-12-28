@@ -74,7 +74,7 @@ struct CashLedgerSheet: View {
             }
         }
         .sheet(item: $pending) { item in
-            CashPreview(item: item) {
+            CashPreview(item: item, account: account.name) {
                 pending = nil
                 persist(item.result, replacing: item.original)
             }
@@ -217,14 +217,20 @@ private struct CashLineView: View {
 
 private struct CashPreview: View {
     let item: CashImport
+    let account: String
     let save: () -> Void
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var refresher: QuoteRefresher
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("cash.import") + " · " + item.original.currency.rawValue).font(.title2.bold())
+            Text(L("cash.import") + " · " + account + " · " + item.original.currency.rawValue)
+                .font(.title2.bold()).lineLimit(1)
             Text(String(format: L("cash.preview"), item.additions.count, item.skipped))
+            if let gap = item.gap {
+                Text(String(format: L("cash.gap"), gap.day, String(describing: gap.difference)))
+                    .font(.caption).foregroundColor(.orange)
+            }
             Text(L("cash.verify")).font(.caption)
             List(item.additions) { line in CashLineView(line: line) }
             HStack {

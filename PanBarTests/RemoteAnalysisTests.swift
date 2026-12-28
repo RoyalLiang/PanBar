@@ -22,6 +22,15 @@ private final class AnalysisFixture: URLProtocol {
         switch url.path {
         case "/v1/chat/completions" where request.value(forHTTPHeaderField: "Authorization") == "Bearer " + token:
             response = #"{"choices":[{"message":{"role":"assistant","content":"F2|单一标的价格上行\nF1|无效引用"},"finish_reason":"stop"}]}"#
+        case "/v1/responses" where request.value(forHTTPHeaderField: "Authorization") == "Bearer " + token:
+            response = #"""
+            {"status":"completed","output":[
+              {"type":"reasoning","summary":[]},
+              {"type":"message","phase":"commentary","status":"completed","role":"assistant",
+               "content":[{"type":"output_text","text":"F2|discard"}]},
+              {"type":"message","status":"completed","role":"assistant","phase":"final_answer",
+               "content":[{"type":"output_text","text":"F2|单一标的价格上行"}]}]}
+            """#
         case "/v1/messages" where request.value(forHTTPHeaderField: "x-api-key") == token:
             response = #"{"content":[{"type":"thinking","thinking":"discard"},{"type":"text","text":"F2|单一标的价格上行"}],"stop_reason":"end_turn"}"#
         case "/echo/chat/completions":
@@ -62,6 +71,9 @@ final class RemoteAnalysisTests: XCTestCase {
         let custom = try api.endpoint("https://proxy.invalid:9443/compatible-mode/v1")
         XCTAssertEqual(custom.absoluteString, "https://proxy.invalid:9443/compatible-mode/v1/chat/completions")
         XCTAssertEqual(try RemoteAPI.messages.endpoint(address).path, "/v1/messages")
+        XCTAssertEqual(try RemoteAPI.responses.endpoint(address).path, "/v1/responses")
+        XCTAssertEqual(try RemoteAPI.responses.endpoint(address + "/v1/responses/").path, "/v1/responses")
+        XCTAssertThrowsError(try RemoteAPI.responses.endpoint(full))
     }
 
     func testRejectsUnsafeDestinationsAndHeaderValues() {
@@ -89,6 +101,7 @@ final class RemoteAnalysisTests: XCTestCase {
             XCTAssertThrowsError(try RemoteProfile(api: .chat, address: change, model: "demo", key: "", editing: old))
         }
         XCTAssertThrowsError(try RemoteProfile(api: .messages, address: address, model: "demo", key: "", editing: old))
+        XCTAssertThrowsError(try RemoteProfile(api: .responses, address: address, model: "demo", key: "", editing: old))
     }
 
     func testKeychainDocumentRoundTripAndValidation() throws {
@@ -100,7 +113,7 @@ final class RemoteAnalysisTests: XCTestCase {
         XCTAssertThrowsError(try RemoteProfile.decodeProfiles(invalid))
     }
 
-    func testNoUnselectedFactsOrLocalMetadataInEitherProtocol() throws {
+    func testNoUnselectedFactsOrLocalMetadataInAnyProtocol() throws {
         let filtered = input().selecting(["F2"], focus: .verify)
         XCTAssertTrue(filtered.instructions.contains("核实"))
         for api in RemoteAPI.allCases {
@@ -110,18 +123,29 @@ final class RemoteAnalysisTests: XCTestCase {
             let wire = String(decoding: data, as: UTF8.self)
             for forbidden in [key, apple.code, "F1 |", "130", "预警记录"] { XCTAssertFalse(wire.contains(forbidden)) }
             let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String:Any])
-            let messages = try XCTUnwrap(json["messages"] as? [[String:String]])
-            XCTAssertEqual(messages.last?["content"], filtered.prompt)
             XCTAssertEqual(json["model"] as? String, "vendor/test")
             XCTAssertEqual(json["stream"] as? Bool, false)
-            if api == .messages {
-                XCTAssertEqual(json["system"] as? String, filtered.instructions)
-                XCTAssertEqual(messages.count, 1)
-                XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
-                XCTAssertEqual(request.value(forHTTPHeaderField: "anthropic-version"), "2023-06-01")
-            } else {
-                XCTAssertEqual(messages.first?["content"], filtered.instructions)
+            if api == .responses {
+                XCTAssertEqual(json["input"] as? String, filtered.prompt)
+                XCTAssertEqual(json["instructions"] as? String, filtered.instructions)
+                XCTAssertEqual(json["store"] as? Bool, false)
+                XCTAssertEqual(json["max_output_tokens"] as? Int, 1536)
+                for parameter in ["tools", "messages", "previous_response_id", "conversation", "max_tokens"] {
+                    XCTAssertNil(json[parameter])
+                }
                 XCTAssertNil(request.value(forHTTPHeaderField: "x-api-key"))
+            } else {
+                let messages = try XCTUnwrap(json["messages"] as? [[String:String]])
+                XCTAssertEqual(messages.last?["content"], filtered.prompt)
+                if api == .messages {
+                    XCTAssertEqual(json["system"] as? String, filtered.instructions)
+                    XCTAssertEqual(messages.count, 1)
+                    XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+                    XCTAssertEqual(request.value(forHTTPHeaderField: "anthropic-version"), "2023-06-01")
+                } else {
+                    XCTAssertEqual(messages.first?["content"], filtered.instructions)
+                    XCTAssertNil(request.value(forHTTPHeaderField: "x-api-key"))
+                }
             }
             let test = try client().makeRequest(profile: profile, input: nil)
             let testText = String(decoding: try XCTUnwrap(test.httpBody), as: UTF8.self)
@@ -138,7 +162,23 @@ final class RemoteAnalysisTests: XCTestCase {
             let result = try await client().explain(value, using: profile)
             XCTAssertEqual(result.map(\.id), ["F2"])
             XCTAssertEqual(result.first?.fact.localSymbol, apple)
+            XCTAssertEqual(result.first?.explanation, "单一标的价格上行")
         }
+    }
+
+    func testResponsesRejectPartialRefusedToolAndNonAssistantOutputs() throws {
+        let sample = #"{"type":"message","role":"assistant","status":"completed","content":[{"type":"output_text","text":"F2|valid"}]}"#
+        func answer(_ item: String, status: String = "completed") throws -> String {
+            let json = #"{"status":"\#(status)","output":[\#(item)]}"#
+            return try client().decode(Data(json.utf8), status: 200, api: .responses)
+        }
+        XCTAssertEqual(try answer(sample), "F2|valid")
+        XCTAssertThrowsError(try answer(sample, status: "incomplete"))
+        for (old, new) in [("message", "function_call"), ("assistant", "user"),
+                           ("completed", "incomplete"), ("output_text", "refusal")] {
+            XCTAssertThrowsError(try answer(sample.replacingOccurrences(of: old, with: new)))
+        }
+        XCTAssertThrowsError(try answer(#"{"type":"reasoning","summary":[]}"#))
     }
 
     func testEchoedCredentialIsNeverDisplayed() async throws {

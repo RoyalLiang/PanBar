@@ -11,13 +11,18 @@
 
 | 服务 | 接口协议 | 可填写的基础地址 |
 |---|---|---|
+| OpenAI | Responses（1.5 起） | `https://api.openai.com/v1` |
 | OpenAI | Chat Completions | `https://api.openai.com/v1` |
 | DeepSeek | Chat Completions | `https://api.deepseek.com/v1` |
 | 阿里云百炼（北京） | Chat Completions | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
 | Anthropic | Messages | `https://api.anthropic.com/v1` |
 | 自建兼容服务 | 按服务文档选择 | 填写实际的 HTTPS 基础地址或完整请求地址 |
 
-地址预设只填协议和网址。模型 ID、地区和权限以你的服务商账户为准。仅填写域名时，应用会从 `/v1` 开始拼接路径。Chat Completions 通过 `Authorization: Bearer` 认证，路径以 `/chat/completions` 结束。Messages 使用 `x-api-key`，路径以 `/messages` 结束。暂不支持 Responses API、URL 查询参数鉴权、服务端跳转或依赖浏览器登录的接口。
+地址预设只填协议和网址。模型 ID、地区和权限以你的服务商账户为准。仅填写域名时，应用会从 `/v1` 开始拼接路径。Chat Completions 通过 `Authorization: Bearer` 认证，路径以 `/chat/completions` 结束。Messages 使用 `x-api-key`，路径以 `/messages` 结束。Responses 使用同一类 Bearer 认证，路径以 `/responses` 结束。暂不支持 URL 查询参数鉴权、服务端跳转或依赖浏览器登录的接口。
+
+### 使用 Responses
+
+选择 **OpenAI · Responses** 和所需模型 ID。可填写基础地址或完整的 HTTPS 接口地址。如果改用另一种协议，请重新输入密钥。请求设置 store=false，单次提交所选统计，不携带历史回复编号或工具。服务商仍可能按自己的政策保留日志。客户端只接受已完成的助手正文，跳过推理与进度消息，不执行工具。输出被截断时请调整模型或减少所选统计，再手动发起。
 
 ## 核对并发送
 
@@ -39,6 +44,10 @@ F5 | 同期组合累计收益率减基准累计收益率为 -1.20 个百分点�
 在 1.4 或更新的源码中，选「阶段复盘 → 上周周报」或「上月月报」。先检查本机日期和样本数。应用按交易所时区确定周期，缺交易日或日历待核实时会限制解读范围，取消某条统计后限制仍在。任一期样本不完整时不提供环比。没有有效样本时请先打开「收盘日历与补录」。
 
 周报和月报只在你准备数据后生成预览，应用不会定时发送。模型可见所选统计中的周期类型、市场、样本量与百分比，具体日期、笔记和结果留在本地。每次远端解读均需再次确认。
+
+## 资金对账
+
+1.5 的「资金对账」主题使用同一组合、同一币种的第一条到最后一条日末余额。请先在[资金对账](STATEMENTS.md)逐期核对现金。核对通过后，模型可见勾选条目中的币种、区间数量、区间外记录数和可计算的期间收益率。总权益、具体日期、现金、账户和流水编号仅供本机核对。
 
 ## 常见问题
 
