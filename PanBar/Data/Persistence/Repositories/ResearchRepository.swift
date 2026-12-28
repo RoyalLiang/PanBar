@@ -63,7 +63,8 @@ struct ResearchRunner: Sendable {
     let repository: PortfolioRepository
     let clock: MarketClock
 
-    func run(_ key: String, now: Date, online: Bool, provider: any ResearchFeed = MarketResearchFeed())
+    func run(_ key: String, now: Date, online: Bool, provider: any ResearchFeed = MarketResearchFeed(),
+             ranker: any ReviewRanker = DeviceReviewRanker())
         async throws -> Bool
     {
         try Task.checkCancellation()
@@ -76,17 +77,7 @@ struct ResearchRunner: Sendable {
         }
         try Task.checkCancellation()
         next = try await repository.researchReview(next, calendar: calendar, now: now)
-        if next.onDevice, let card = next.latest, !card.signals.isEmpty, card.highlights.isEmpty,
-            next.ranked != card.id + String(card.revision)
-        {
-            next.ranked = card.id + String(card.revision)
-            let input = InsightRequest(
-                research: ResearchEvidence(card, symbol: next.symbol),
-                chinese: Locale.preferredLanguages.first?.hasPrefix("zh") == true)
-            if let result = try? await LocalModel.system.explain(input) {
-                next.cards[0].highlights = result.compactMap { finding in input.facts.firstIndex(of: finding.fact) }
-            }
-        }
+        next = try await next.rankedCards(now: now, using: ranker)
         try Task.checkCancellation()
         let alert = next.claimNotification()
         if next != old { _ = try await repository.saveResearch(next) }

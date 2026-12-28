@@ -1,6 +1,168 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "feed.nonJSON" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Source did not return readable JSON" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源未返回可读的 JSON 数据" } }
+      }
+    },
+    "feed.time" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Out-of-session trade time" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交时间不在允许范围" } }
+      }
+    },
+    "feed.size" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Invalid price or size" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交价或数量异常" } }
+      }
+    },
+    "feed.providers" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fetch closed sessions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "联网获取 · 已收盘数据" } }
+      }
+    },
+    "feed.consent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use only where authorized. Selected services receive the ticker and replace that dataset on success. Manually changing bar providers disables scheduled bar downloads." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅在有使用权时启用。所选服务将收到标的代码。成功后替换对应样本，不合并不同来源。手动切换日线来源会关闭原计划的日线更新。" } }
+      }
+    },
+    "feed.tradeHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Up to 60 recent Sina rows for the requested date. Rows may group trades. Side is unknown." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新浪按交易日查询最近最多 60 条，可能合并成交。日期取自请求，买卖方向按未知处理。" } }
+      }
+    },
+    "feed.ratingHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only mapped Eastmoney ratings are included. Titles stay local. Open a linked title in your browser to inspect its source." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "东方财富仅采纳可归类的机构评级。标题在本机显示，点标题可用浏览器查看来源。" } }
+      }
+    },
+    "feed.coverage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Counts show accepted / returned rows. Domestic feeds cover Shanghai and Shenzhen stocks. Other instruments can use Yahoo or authorized files. Unofficial services may lag or throttle." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示已采纳条数 / 返回条数。沪深股票可用国内源，其他品种可使用 Yahoo 或导入授权文件。非交易所官方源，可能延迟或限流。" } }
+      }
+    },
+    "feed.ask" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh from this source?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "现在从此来源更新？" } }
+      }
+    },
+    "feed.updated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last update" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近更新" } }
+      }
+    },
+    "feed.attempt" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last attempt" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近尝试" } }
+      }
+    },
+    "feed.autoHistory" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh daily bars" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动更新日线" } }
+      }
+    },
+    "feed.model" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Automate daily and weekly reviews with a local model" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机 AI 自动复核日报与周报" } }
+      }
+    },
+    "feed.focus" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review focus" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复核重点" } }
+      }
+    },
+    "feed.modelHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only statistics go to Apple’s on-device model or local Ollama. Use a trusted local service. Rule summaries remain available if the model fails." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Apple 模型或本机 Ollama 只接收统计。使用 Ollama 前请确认本机服务可信。模型不可用时保留规则摘要。" } }
+      }
+    },
+    "feed.offline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local rule summary" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机规则摘要" } }
+      }
+    },
+    "feed.fallback" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No verifiable model response. Showing rule summary." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型此次未返回可核对的结果，暂用规则摘要。" } }
+      }
+    },
+    "feed.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Some sources did not refresh. Prior data retained. See Data for details." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分来源未更新，保留已有数据。请在「数据」查看原因。" } }
+      }
+    },
+    "feed.returns" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "5 / 20 session returns" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "5 日 / 20 日涨跌" } }
+      }
+    },
+    "feed.risk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "20-session max drawdown / annualized volatility" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "20 日最大回撤 / 年化波动" } }
+      }
+    },
+    "feed.share" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sample value · above threshold / largest record" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "样本金额占比 · 达标合计 / 最大单条" } }
+      }
+    },
+    "feed.diverge" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily return and sample imbalance have opposite signs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日线涨跌与样本买卖差额方向相反" } }
+      }
+    },
+    "feed.riskHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Peak-to-trough decline from 21 consecutive closes. Daily sample deviation times √252 describes historical variability." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "用 21 个连续收盘价计算峰值到后续低点的最大跌幅。日收益样本标准差乘 √252，不能预测未来风险。" } }
+      }
+    },
+    "feed.horizonHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Both windows end on this close. Overlap limits independent confirmation." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "以同一收盘日对比前 5 和 20 个交易日，窗口重叠，不能当作两次独立确认。" } }
+      }
+    },
+    "feed.divergeHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timing and threshold selection can change this result. Check side coverage and the doubled threshold." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "样本仅代表所含时段，差异可能来自时段或门槛。检查方向覆盖率和双倍门槛后再解读。" } }
+      }
+    },
+    "feed.shareHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Denominator includes all received sample value, including unknown sides. Rows may aggregate trades and do not identify orders or represent a full day." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分母为所收样本的成交金额，含未知方向。单条可能合并多笔，不代表全天或原始委托。" } }
+      }
+    },
+    "feed.disagree" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Latest views include both positive and negative ratings. Compare publication dates and rating scales." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "各来源最新评级中同时有正面与负面意见，请对照发布时间和各家评级尺度。" } }
+      }
+    },
     "feed.qfq" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Tencent adjusted" } },
@@ -483,8 +645,8 @@
     },
     "lab.replace" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace this dataset with the indicated records? Importing bars disables online refresh." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按所示条数替换当前标的对应数据？导入日 K 将关闭自动下载。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace this dataset and turn off its scheduled updates?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按所示条数替换此数据集并关闭该类自动下载？" } }
       }
     },
     "lab.removeHelp" : {

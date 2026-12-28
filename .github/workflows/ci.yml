@@ -27,7 +27,7 @@ jobs:
           test_core() {
             swift test -j 4 --skip LiveSourceTests || return 1
             if [[ "$PANBAR_LIVE_SMOKE" == 1 ]]; then
-              stdbuf -oL -eL swift test --skip-build --filter LiveSourceTests
+              stdbuf -oL -eL .build/debug/PanBarCorePackageTests.xctest PanBarCoreTests.LiveSourceTests
             fi
           }
           if ! test_core 2>&1 | tee "$log"; then
@@ -36,6 +36,7 @@ jobs:
               print "::error::" substr($0, 1, 750)
               if (++n == 12) exit
             }' "$log"
+            tail -60 "$log" | grep -Ei 'swift|glibc|[Aa]bort|[Mm]alloc|error|assert|invalid|free|corrupt|fault' | head -8 | sed 's/^/::error::/' || true
             exit 1
           fi
 

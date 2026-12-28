@@ -52,6 +52,10 @@ struct AnalystReport: Codable, Equatable, Sendable {
     let target: Double?
     var title: String?
     var infoCode: String?
+    var link: URL? {
+        guard let infoCode, infoCode.range(of: #"^AP[0-9]{10,30}$"#, options: .regularExpression) != nil else { return nil }
+        return URL(string: "https://data.eastmoney.com/report/info/\(infoCode).html")
+    }
 }
 
 struct ResearchConsensus: Sendable {

@@ -17,6 +17,10 @@ enum ResearchQuestion: String, CaseIterable, Codable, Sendable, Identifiable {
 /// Only typed statistics cross the model boundary. Issuer, analyst, price,
 /// timestamp, analyst text, account, and the original file never enter it.
 enum ResearchSignal: Codable, Equatable, Sendable {
+    case horizons(Double, Double)
+    case windowRisk(Double, Double)
+    case concentration(Int, Double, Double)
+    case divergence
     case day(Double)
     case week(Double, Int)
     case mismatch
@@ -41,7 +45,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
 
     var topic: ResearchQuestion {
         switch self {
-        case .volume, .prints: return .volume
+        case .volume, .prints, .concentration, .divergence: return .volume
         case .reports: return .consensus
         case .portfolio, .excess, .contribution, .stress: return .exposure
         default: return .trend
@@ -51,6 +55,13 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     var detail: String {
         let pct = Self.pct
         switch self {
+        case .horizons(let short, let long):
+            return L("feed.returns") + " " + pct(short) + " / " + pct(long)
+        case .windowRisk(let loss, let sigma):
+            return L("feed.risk") + " " + pct(loss) + " / " + pct(sigma)
+        case .concentration(let count, let fraction, let top):
+            return L("feed.share") + " " + pct(fraction) + " / " + pct(top) + " · n=\(count)"
+        case .divergence: return L("feed.diverge")
         case .day(let x): return L("lab.dayMove") + " " + pct(x)
         case .week(let x, let n):
             return L("lab.weekMove") + " " + pct(x) + " · " + String(n) + " " + L("lab.sessions")
@@ -80,10 +91,15 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     }
     var explanation: String {
         switch self {
+        case .windowRisk: return L("feed.riskHelp")
+        case .horizons: return L("feed.horizonHelp")
+        case .divergence: return L("feed.divergeHelp")
+        case .concentration: return L("feed.shareHelp")
         case .mismatch: return L("lab.explainMixed")
         case .day, .week, .range, .momentum, .moving: return L("lab.explainPrice")
         case .volume: return L("lab.explainVol")
         case .prints: return L("lab.explainPrint")
+        case .reports(_, let p, let n, _, _) where p > 0 && n > 0: return L("feed.disagree")
         case .reports: return L("lab.explainRating")
         case .portfolio, .excess, .contribution: return L("lab.explainReturns")
         case .stress: return L("lab.explainStress")
@@ -111,6 +127,10 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
     let signals: [ResearchSignal]
     var revision = 1
     var highlights: [Int] = []
+    var checks: [Int]?
+    var modelID: String?
+    var rankingAttempt: Date?
+    var priceSource: ResearchSource?
     var id: String { cadence.rawValue + "." + day }
 
     init(day: String, cadence: Cadence, book: ResearchBook, calendar: ResearchCalendar, sessions: [SessionReturn]) {
@@ -120,7 +140,8 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
         let dates = weekly ? (week?.days ?? []) : [day]
         self.day = day
         self.cadence = cadence
-        self.adjusted = book.yahoo
+        priceSource = book.status(.bars).origin
+        self.adjusted = book.yahoo || priceSource == .tencent
         expected = dates.count
         received = series.daily.suffix(dates.count).compactMap(\.bar).count
         verified =
@@ -136,6 +157,10 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
             let span = weekly ? longer : daily
             let last = weekly ? series.weekly.last?.bar : series.daily.last?.bar
             if complete, let last {
+                if let metrics = RollingReview(series) {
+                    facts.append(.horizons(metrics.five, metrics.twenty))
+                    facts.append(.windowRisk(metrics.drawdown, metrics.volatility))
+                }
                 if !weekly, let multiple = daily.relativeVolume { facts.append(.volume(multiple)) }
                 if !weekly, let loc = last.location, let body = last.body { facts.append(.range(loc, body)) }
                 if !weekly, let rsi = span.rsi { facts.append(.momentum(rsi)) }
@@ -157,10 +182,20 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
             let sample = book.tape?.day == day ? book.tape : book.pastSamples?.first { $0.day == day }
             if !weekly, let tape = sample {
                 let flow = tape.flow(minimum: Decimal(book.minimum))
+                let amounts = tape.trades.map(\.amount)
+                let total = amounts.reduce(Decimal.zero, +)
+                if total > 0, let peak = amounts.max() {
+                    let share = NSDecimalNumber(decimal: flow.total / total).doubleValue
+                    let largest = NSDecimalNumber(decimal: peak / total).doubleValue
+                    facts.append(.concentration(amounts.count, share, largest))
+                }
                 if let coverage = flow.coverage {
                     let high = tape.flow(minimum: Decimal(book.minimum) * 2)
                     let opposite = (flow.sign ?? 0) * (high.sign ?? 0) < 0
                     facts.append(.prints(flow.count, coverage, flow.sign, opposite))
+                    if let sign = flow.sign, let move = daily.change, move * Double(sign) < 0 {
+                        facts.append(.divergence)
+                    }
                 }
             }
         }
@@ -237,11 +272,10 @@ struct ResearchBook: Codable, Sendable, Equatable, Identifiable {
                 var card = ResearchCard(day: day, cadence: period, book: self, calendar: calendar, sessions: sessions)
                 if let old = cards.first(where: { $0.id == card.id }) {
                     card.revision = old.revision
-                    card.highlights = old.highlights
-                    if old != card {
-                        card.revision += 1
-                        card.highlights = []
-                    }
+                    var baseline = old
+                    baseline.clearRanking()
+                    if baseline == card { card = old }
+                    else { card.revision += 1 }
                 }
                 result.append(card)
             }

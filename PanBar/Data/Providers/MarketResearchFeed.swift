@@ -59,7 +59,7 @@ enum ResearchSource: String, Codable, CaseIterable, Sendable, Identifiable {
 }
 
 enum FeedIssue: String, Error, Codable, Sendable, LocalizedError {
-    case unavailable, network, limited, identity, format, noRows, delayed, partial
+    case unavailable, network, limited, identity, format, noRows, delayed, partial, notJSON, badTime, badSize
     var errorDescription: String? {
         switch self {
         case .unavailable: return L("feed.unavailable")
@@ -67,6 +67,9 @@ enum FeedIssue: String, Error, Codable, Sendable, LocalizedError {
         case .limited: return L("feed.limited")
         case .identity: return L("feed.identity")
         case .format: return L("feed.format")
+        case .notJSON: return L("feed.nonJSON")
+        case .badTime: return L("feed.time")
+        case .badSize: return L("feed.size")
         case .noRows: return L("feed.empty")
         case .delayed: return L("feed.delayed")
         case .partial: return L("feed.partial")
@@ -88,14 +91,19 @@ protocol ResearchFeed: Sendable {
 }
 
 struct MarketResearchFeed: ResearchFeed {
+    #if !os(macOS)
+    private static let session = AnalysisTransport.session(.ephemeral)
+    #endif
     func fetch(_ source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) async throws -> FeedBatch {
         let request = try source.request(symbol: symbol, calendar: calendar)
-        let config = URLSessionConfiguration.ephemeral
         #if os(macOS)
+        let config = URLSessionConfiguration.ephemeral
         config.connectionProxyDictionary = NetworkConfig.sharedSession.configuration.connectionProxyDictionary
-        #endif
         let session = AnalysisTransport.session(config)
-        defer { session.invalidateAndCancel() }
+        defer { session.finishTasksAndInvalidate() }
+        #else
+        let session = Self.session
+        #endif
         let limit = 2_097_152
         func check(_ response: URLResponse) throws {
             let code = (response as? HTTPURLResponse)?.statusCode
@@ -129,8 +137,8 @@ struct MarketResearchFeed: ResearchFeed {
         if source == .sina, String(data: data, encoding: .utf8) == nil, let text = GBKDecoder.decode(data) {
             bytes = Data(text.utf8)
         } else { bytes = data }
-        guard let json = try? JSONSerialization.jsonObject(with: bytes),
-              let ticker = SymbolEncoder.tencent(symbol) else { throw FeedIssue.format }
+        guard let json = try? JSONSerialization.jsonObject(with: bytes) else { throw FeedIssue.notJSON }
+        guard let ticker = SymbolEncoder.tencent(symbol) else { throw FeedIssue.format }
         switch source {
         case .tencent: return try tencent(json, ticker: ticker, calendar: calendar)
         case .sina: return try sina(json, ticker: ticker, day: day)
@@ -184,10 +192,11 @@ struct MarketResearchFeed: ResearchFeed {
                 guard (row[key] as? String) == day else { throw FeedIssue.delayed }
             }
             guard let time = row["ticktime"] as? String, let seconds = TradePrint.seconds(time),
-                  (33900...41400).contains(seconds) || (46800...54000).contains(seconds),
-                  let price = decimal(row["price"]), price > 0, price < 1e8,
+                  (33900...41460).contains(seconds) || (46800...54060).contains(seconds)
+            else { throw FeedIssue.badTime }
+            guard let price = decimal(row["price"]), price > 0, price < 1e8,
                   let shares = decimal(row["volume"]), shares > 0, shares <= 1_000_000_000,
-                  let count = Int(NSDecimalNumber(decimal: shares).stringValue) else { throw FeedIssue.format }
+                  let count = Int(NSDecimalNumber(decimal: shares).stringValue) else { throw FeedIssue.badSize }
             // These are vendor trade details, potentially aggregated. U/D is
             // not verified aggressor attribution. Do not infer a buy or sell.
             trades.append(TradePrint(seconds: seconds, price: price, shares: count, side: .unknown))

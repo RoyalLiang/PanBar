@@ -87,7 +87,7 @@ struct InsightRequest: Sendable {
         timestamp = now
         localRange = research.day
         facts = []
-        for (index, signal) in research.signals.prefix(12).enumerated() {
+        for (index, signal) in research.signals.prefix(24).enumerated() {
             let id = "F\(index+1)"
             facts.append(InsightFact(id: id, localSymbol: research.symbol, detail: signal.detail))
             researchSignals[id] = signal

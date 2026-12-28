@@ -86,6 +86,7 @@ struct ResearchDesk: View {
     @State private var stale = false
     @State private var automatic = false
     @State private var online = false
+    @State private var plan = ResearchPlan()
     @State private var onDevice = false
     @State private var notify = false
     @State private var statusText: String?
@@ -108,11 +109,13 @@ struct ResearchDesk: View {
                 }.labelsHidden().pickerStyle(.segmented)
                 if job != nil { ProgressView().controlSize(.small) }
                 if let errorText { Text(errorText).foregroundColor(.red) }
-                if book.failed { Text(L("lab.failed")).foregroundColor(.orange) }
+                if ResearchFile.allCases.contains(where: { book.status($0).issue != nil }) {
+                    Text(L("feed.failed")).foregroundColor(.orange)
+                }
                 if let statusText { Text(statusText).font(.caption) }
                 if stale { Text(L("lab.stale")).foregroundColor(.orange) }
                 HStack {
-                    let source = book.yahoo ? "Yahoo" : "CSV"
+                    let source = book.status(.bars).origin?.title ?? "CSV"
                     let through = book.rows.last?.day ?? "—"
                     Text(verbatim: "\(source) · \(book.rows.count) · \(through)")
                     Spacer()
@@ -172,7 +175,7 @@ struct ResearchDesk: View {
                         Text(verbatim: "\(item.day) · \(cadence) · v\(item.revision)").tag(item.id)
                     }
                 }
-                let basis = card.adjusted ? L("lab.adjusted") : L("lab.raw")
+                let basis = book.barCaption
                 Text(verbatim: "\(card.received) / \(card.expected) \(L("lab.sessions")) · \(basis)")
                     .font(.caption)
                 if !card.verified {
@@ -180,12 +183,7 @@ struct ResearchDesk: View {
                 } else if !card.complete {
                     Text(L("lab.gap")).foregroundColor(.orange)
                 }
-                if !card.highlights.isEmpty {
-                    Label(L("lab.ranked"), systemImage: "sparkles")
-                    ForEach(card.highlights, id: \.self) { i in
-                        if card.signals.indices.contains(i) { Text(card.signals[i].detail).font(.callout.bold()) }
-                    }
-                }
+                if question == .overview { ReviewDigestView(card: card) }
                 Picker(L("lab.ask"), selection: $question) {
                     ForEach(ResearchQuestion.allCases) { Text($0.title).tag($0) }
                 }
@@ -241,11 +239,10 @@ struct ResearchDesk: View {
         Section(L("lab.plan")) {
             Text(book.symbol.description + " · " + (snap.portfolioName ?? L("portfolio.all")))
             Toggle(L("lab.auto"), isOn: $automatic)
-            Toggle(L("lab.online"), isOn: $online).disabled(!automatic)
-            Toggle(L("lab.rank"), isOn: $onDevice).disabled(!automatic)
+            ResearchPlanControls(symbol: book.symbol, plan: $plan, online: $online, onDevice: $onDevice)
+                .disabled(!automatic)
             Toggle(L("lab.notify"), isOn: $notify).disabled(!automatic)
             Text(L("lab.scheduleHelp")).font(.caption).foregroundColor(.secondary)
-            Text(L("lab.yahooHelp")).font(.caption).foregroundColor(.secondary)
             Button(L("action.save")) { perform(.save) }.disabled(stale)
         }
         Section {
@@ -255,10 +252,7 @@ struct ResearchDesk: View {
     }
 
     @ViewBuilder private var inputs: some View {
-        Section(L("lab.bars")) {
-            Button(L("lab.yahoo")) { perform(.fetch) }.disabled(refresher.isOffline || stale)
-            Text(L("lab.yahooHelp")).font(.caption)
-        }
+        ResearchSourcesView(book: book, disabled: refresher.isOffline || stale) { perform(.fetch($0)) }
         Section(L("lab.csv")) {
             Picker(L("lab.format"), selection: $fileKind) {
                 ForEach(ResearchFile.allCases) { Text($0.title).tag($0) }
@@ -305,7 +299,8 @@ struct ResearchDesk: View {
     }
 
     private enum Action {
-        case load, save, remove, fetch
+        case load, save, remove
+        case fetch(ResearchSource)
         case minimum(Int)
         case file(URL)
         case web(String)
@@ -348,9 +343,9 @@ struct ResearchDesk: View {
                     save = false
                     changed(false)
                     refresher.reviewScheduleChanged()
-                case .fetch:
-                    item = try await current.refreshing([.yahoo], now: now, calendar: calendar,
-                                                       feed: MarketResearchFeed(), manual: true)
+                case .fetch(let source):
+                    item = try await current.refreshing([source], now: now, calendar: calendar,
+                                                        feed: MarketResearchFeed(), manual: true)
                 case .file, .web:
                     let batch = try await Task.detached { () throws -> ResearchImport in
                         let data: Data
@@ -382,10 +377,13 @@ struct ResearchDesk: View {
                     item.online = automatic && online
                     item.onDevice = automatic && onDevice
                     item.notify = automatic && notify
-                    if !item.onDevice {
+                    if !item.onDevice || plan.model != current.plan.model || plan.focus != current.plan.focus {
                         item.ranked = nil
-                        for i in item.cards.indices { item.cards[i].highlights = [] }
+                        for i in item.cards.indices { item.cards[i].clearRanking() }
                     }
+                    item.plan = plan
+                    item.plan.trades = automatic && plan.trades
+                    item.plan.ratings = automatic && plan.ratings
                 }
                 item = try await repo.researchReview(item, calendar: calendar, now: now)
                 guard !Task.isCancelled, isActive else { return }
@@ -399,12 +397,21 @@ struct ResearchDesk: View {
                 automatic = item.automatic
                 onDevice = item.onDevice
                 online = item.online
+                plan = item.plan
                 notify = item.notify
                 if save { statusText = L("review.saved") }
                 limit = String(item.minimum)
                 grid = calendar
                 stale = false
-                if case .fetch = action { section = 1 }
+                if case .fetch(let source) = action {
+                    if let failure = item.status(source.kind).issue {
+                        statusText = nil
+                        errorText = failure.localizedDescription
+                    } else {
+                        selectedID = nil
+                        if source.kind == .bars { section = 1 }
+                    }
+                }
                 if case .apply(.bars) = action { section = 1 }
                 if case .apply(let batch) = action {
                     switch batch {

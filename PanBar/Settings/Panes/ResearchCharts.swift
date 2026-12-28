@@ -22,7 +22,7 @@ struct ResearchChart: View {
                 let stats = week ? series.weeklyStats : series.dailyStats
                 if calendar.last != end.day { Text(L("lab.outdated")).foregroundColor(.orange) }
                 Text(
-                    (book.yahoo ? L("lab.adjusted") : L("lab.raw")) + " · "
+                    book.barCaption + " · "
                         + book.symbol.market.defaultCurrency.rawValue
                 ).font(.caption)
                 if let last = visible.last {
@@ -173,6 +173,11 @@ struct AnalystView: View {
                 let median = "\(number(consensus.median)) \(symbol.market.defaultCurrency.rawValue)"
                 Text(verbatim: "\(L("lab.median")) \(median) · n=\(consensus.targets.count)")
                 ForEach(consensus.latest.prefix(10), id: \.source) { item in
+                    if let title = item.title {
+                        if let link = item.link {
+                            Link(destination: link) { Text(verbatim: title).fixedSize(horizontal: false, vertical: true) }
+                        } else { Text(verbatim: title) }
+                    }
                     let rating = "\(item.rating.rawValue) · \(number(item.target))"
                     Text(verbatim: "\(item.day) · \(item.source) · \(rating)")
                 }
