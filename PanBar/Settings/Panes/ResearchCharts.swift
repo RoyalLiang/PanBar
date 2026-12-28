@@ -43,7 +43,8 @@ struct ResearchChart: View {
                     let slot = visible[index]
                     if let bar = slot.bar {
                         let rangeText = bar.location.map(ResearchSignal.pct) ?? "—"
-                        let prices = "O \(number(bar.open))   H \(number(bar.high))   L \(number(bar.low))   C \(number(bar.close))"
+                        let prices =
+                            "O \(number(bar.open))   H \(number(bar.high))   L \(number(bar.low))   C \(number(bar.close))"
                         Text(verbatim: "\(bar.day) · \(prices)")
                             .font(.caption.monospacedDigit()).textSelection(.enabled)
                         Text(verbatim: "V \(number(bar.volume)) · \(L("lab.location")) \(rangeText)")
@@ -175,8 +176,12 @@ struct AnalystView: View {
                 ForEach(consensus.latest.prefix(10), id: \.source) { item in
                     if let title = item.title {
                         if let link = item.link {
-                            Link(destination: link) { Text(verbatim: title).fixedSize(horizontal: false, vertical: true) }
-                        } else { Text(verbatim: title) }
+                            Link(destination: link) {
+                                Text(verbatim: title).fixedSize(horizontal: false, vertical: true)
+                            }
+                        } else {
+                            Text(verbatim: title)
+                        }
                     }
                     let rating = "\(item.rating.rawValue) · \(number(item.target))"
                     Text(verbatim: "\(item.day) · \(item.source) · \(rating)")

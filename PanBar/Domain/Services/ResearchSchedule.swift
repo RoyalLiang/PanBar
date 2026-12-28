@@ -38,9 +38,10 @@ extension ResearchBook {
     func status(_ kind: ResearchFile) -> FeedStatus {
         if let saved = feeds?[kind.rawValue] { return saved }
         if kind == .bars && (attempted != nil || yahoo) {
-            return FeedStatus(origin: yahoo ? .yahoo : nil, updated: failed ? nil : attempted,
-                              accepted: rows.count, received: rows.count, tried: .yahoo,
-                              attempted: attempted, issue: failed ? .network : nil)
+            return FeedStatus(
+                origin: yahoo ? .yahoo : nil, updated: failed ? nil : attempted,
+                accepted: rows.count, received: rows.count, tried: .yahoo,
+                attempted: attempted, issue: failed ? .network : nil)
         }
         return FeedStatus()
     }
@@ -63,8 +64,10 @@ extension ResearchBook {
     }
 
     /// Commit each stream independently. Cancellation aborts the whole save.
-    func refreshing(_ sources: [ResearchSource], now: Date, calendar: ResearchCalendar,
-                    feed: any ResearchFeed, manual: Bool = false) async throws -> Self {
+    func refreshing(
+        _ sources: [ResearchSource], now: Date, calendar: ResearchCalendar,
+        feed: any ResearchFeed, manual: Bool = false
+    ) async throws -> Self {
         var next = self
         guard let day = calendar.last, calendar.market == symbol.market else { return self }
         for source in sources where source.supports(symbol) {
@@ -82,12 +85,22 @@ extension ResearchBook {
                     guard prices.last?.day == day else { throw FeedIssue.delayed }
                     // A truncated reply containing only today's bar must not
                     // silently destroy a usable year of history.
-                    if !manual && prices.count < min(rows.count, 60) { throw FeedIssue.partial }
+                    if prices.count < min(rows.count, 60) { throw FeedIssue.partial }
                     next.rows = prices
                     next.yahoo = source == .yahoo
                     if manual && plan.history != source { next.online = false }
                 case (.prints, .prints(let sample)):
                     guard sample.day == day else { throw FeedIssue.delayed }
+                    // Sina only echoes time of day. Cross-check the requested
+                    // date against a fresh, same-day Tencent range when present.
+                    if next.status(.bars).origin == .tencent, let bar = next.rows.last, bar.day == day {
+                        guard
+                            sample.trades.allSatisfy({ trade in
+                                let price = NSDecimalNumber(decimal: trade.price).doubleValue
+                                return price >= bar.low - 0.005 && price <= bar.high + 0.005
+                            })
+                        else { throw FeedIssue.delayed }
+                    }
                     if let old = tape, state.origin == source, old.day < day {
                         let keep = Set(calendar.days.suffix(21))
                         next.pastSamples = ((pastSamples ?? []) + [old]).filter { keep.contains($0.day) }

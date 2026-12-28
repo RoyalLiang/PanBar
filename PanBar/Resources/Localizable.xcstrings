@@ -1,6 +1,48 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "feed.board" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scheduled reviews" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计划速览" } }
+      }
+    },
+    "feed.boardHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved daily highlights by current portfolio weight. Watchlist items and incomplete valuations omit weight. Select to view." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按当前证券仓位排序，展示最近保存的日报重点和日期。自选或估值不完整时权重留空。点击查看详情。" } }
+      }
+    },
+    "feed.noPlans" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No scheduled review for this portfolio." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此组合还未启用自动复盘。" } }
+      }
+    },
+    "feed.readError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Could not read the research plans." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取研究计划。" } }
+      }
+    },
+    "feed.needsReview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Missing close or feed issue. Check the session date." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘数据缺失或来源有错误，请核对日期。" } }
+      }
+    },
+    "feed.shift" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Positive share / 30-day change (pp)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正面评级比例 / 较 30 日前变化（百分点）" } }
+      }
+    },
+    "feed.shiftHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Each snapshot uses the latest opinion per firm in 90 days and requires at least three firms. Different coverage can change this ratio." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "两个时点各取此前 90 个自然日每家机构的最新评级。两边至少各有 3 家，覆盖机构变化也会影响占比。" } }
+      }
+    },
     "feed.nonJSON" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Source did not return readable JSON" } },

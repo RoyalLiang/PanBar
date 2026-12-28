@@ -1,4 +1,5 @@
 import Foundation
+
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -26,28 +27,33 @@ enum ResearchSource: String, Codable, CaseIterable, Sendable, Identifiable {
     func supports(_ symbol: SymbolID) -> Bool {
         guard symbol.isValid else { return false }
         if self == .yahoo { return SymbolEncoder.yahoo(symbol) != nil }
-        return symbol.market == .a && ["60","68","00","30"].contains(String(symbol.code.prefix(2)))
+        return symbol.market == .a && ["60", "68", "00", "30"].contains(String(symbol.code.prefix(2)))
     }
 
     func request(symbol: SymbolID, calendar: ResearchCalendar) throws -> URLRequest {
         guard supports(symbol), symbol.market == calendar.market, let end = calendar.last,
-              let ticker = SymbolEncoder.tencent(symbol) else { throw FeedIssue.unavailable }
+            let ticker = SymbolEncoder.tencent(symbol)
+        else { throw FeedIssue.unavailable }
         let address: String
         let referrer: String
         switch self {
         case .yahoo:
             guard let code = SymbolEncoder.yahoo(symbol) else { throw FeedIssue.unavailable }
-            address = "https://query1.finance.yahoo.com/v8/finance/chart/\(code)?interval=1d&range=1y&includePrePost=false&events=div%2Csplits"
+            address =
+                "https://query1.finance.yahoo.com/v8/finance/chart/\(code)?interval=1d&range=1y&includePrePost=false&events=div%2Csplits"
             referrer = "https://finance.yahoo.com/"
         case .tencent:
-            address = "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=\(ticker),day,,,320,qfq"
+            address =
+                "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param=\(ticker),day,,,320,qfq"
             referrer = "https://gu.qq.com/"
         case .sina:
-            address = "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_Bill.GetBillList?symbol=\(ticker)&num=60&page=1&sort=ticktime&asc=0&volume=0&amount=0&type=0&day=\(end)"
+            address =
+                "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_Bill.GetBillList?symbol=\(ticker)&num=60&page=1&sort=ticktime&asc=0&volume=0&amount=0&type=0&day=\(end)"
             referrer = "https://vip.stock.finance.sina.com.cn/quotes_service/view/cn_bill.php?symbol=\(ticker)"
         case .eastmoney:
             guard let start = calendar.days.suffix(112).first else { throw FeedIssue.unavailable }
-            address = "https://reportapi.eastmoney.com/report/list?industryCode=*&pageSize=300&industry=*&rating=*&ratingChange=*&beginTime=\(start)&endTime=\(end)&pageNo=1&fields=&qType=0&orgCode=&code=\(symbol.code)&rcode=&p=1&pageNum=1&pageNumber=1"
+            address =
+                "https://reportapi.eastmoney.com/report/list?industryCode=*&pageSize=300&industry=*&rating=*&ratingChange=*&beginTime=\(start)&endTime=\(end)&pageNo=1&fields=&qType=0&orgCode=&code=\(symbol.code)&rcode=&p=1&pageNum=1&pageNumber=1"
             referrer = "https://data.eastmoney.com/report/"
         }
         guard let url = URL(string: address) else { throw FeedIssue.unavailable }
@@ -127,16 +133,21 @@ struct MarketResearchFeed: ResearchFeed {
         return try Self.decode(data, source: source, symbol: symbol, calendar: calendar)
     }
 
-    static func decode(_ data: Data, source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) throws -> FeedBatch {
+    static func decode(_ data: Data, source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) throws
+        -> FeedBatch
+    {
         guard data.count <= 2_097_152, source.supports(symbol), calendar.market == symbol.market,
-              let day = calendar.last else { throw FeedIssue.unavailable }
+            let day = calendar.last
+        else { throw FeedIssue.unavailable }
         if source == .yahoo {
             return try FeedBatch(.bars(YahooHistory.decode(data, symbol: symbol, calendar: calendar)))
         }
         let bytes: Data
         if source == .sina, String(data: data, encoding: .utf8) == nil, let text = GBKDecoder.decode(data) {
             bytes = Data(text.utf8)
-        } else { bytes = data }
+        } else {
+            bytes = data
+        }
         guard let json = try? JSONSerialization.jsonObject(with: bytes) else { throw FeedIssue.notJSON }
         guard let ticker = SymbolEncoder.tencent(symbol) else { throw FeedIssue.format }
         switch source {
@@ -157,7 +168,8 @@ struct MarketResearchFeed: ResearchFeed {
 
     private static func tencent(_ json: Any, ticker: String, calendar: ResearchCalendar) throws -> FeedBatch {
         guard let root = json as? Object, decimal(root["code"]) == 0,
-              let data = root["data"] as? Object else { throw FeedIssue.format }
+            let data = root["data"] as? Object
+        else { throw FeedIssue.format }
         guard let series = data[ticker] as? Object else { throw FeedIssue.identity }
         // Never substitute an unadjusted series for the requested adjusted one.
         guard let rows = series["qfqday"] as? [[Any]], !rows.isEmpty, rows.count <= 640 else {
@@ -173,8 +185,9 @@ struct MarketResearchFeed: ResearchFeed {
             guard eligible.contains(day) else { continue }
             let fields = row[1...5].compactMap { decimal($0).map { NSDecimalNumber(decimal: $0).doubleValue } }
             guard fields.count == 5, bars[day] == nil else { throw FeedIssue.format }
-            let bar = PriceBar(day: day, open: fields[0], high: fields[2], low: fields[3], close: fields[1],
-                               volume: fields[4] * multiplier)
+            let bar = PriceBar(
+                day: day, open: fields[0], high: fields[2], low: fields[3], close: fields[1],
+                volume: fields[4] * multiplier)
             guard bar.valid else { throw FeedIssue.format }
             bars[day] = bar
         }
@@ -188,15 +201,16 @@ struct MarketResearchFeed: ResearchFeed {
         var trades = [TradePrint]()
         for row in rows {
             guard (row["symbol"] as? String)?.lowercased() == ticker else { throw FeedIssue.identity }
-            for key in ["day","date","trade_date"] where row[key] != nil {
+            for key in ["day", "date", "trade_date"] where row[key] != nil {
                 guard (row[key] as? String) == day else { throw FeedIssue.delayed }
             }
             guard let time = row["ticktime"] as? String, let seconds = TradePrint.seconds(time),
-                  (33900...41460).contains(seconds) || (46800...54060).contains(seconds)
+                (33900...41460).contains(seconds) || (46800...54060).contains(seconds)
             else { throw FeedIssue.badTime }
             guard let price = decimal(row["price"]), price > 0, price < 1e8,
-                  let shares = decimal(row["volume"]), shares > 0, shares <= 1_000_000_000,
-                  let count = Int(NSDecimalNumber(decimal: shares).stringValue) else { throw FeedIssue.badSize }
+                let shares = decimal(row["volume"]), shares > 0, shares <= 1_000_000_000,
+                let count = Int(NSDecimalNumber(decimal: shares).stringValue)
+            else { throw FeedIssue.badSize }
             // These are vendor trade details, potentially aggregated. U/D is
             // not verified aggressor attribution. Do not infer a buy or sell.
             trades.append(TradePrint(seconds: seconds, price: price, shares: count, side: .unknown))
@@ -208,7 +222,8 @@ struct MarketResearchFeed: ResearchFeed {
         guard let root = json as? Object, let rows = root["data"] as? [Object] else { throw FeedIssue.format }
         guard !rows.isEmpty else { throw FeedIssue.noRows }
         guard rows.count <= 300, (decimal(root["TotalPage"]) ?? 1) <= 1,
-              (decimal(root["hits"]) ?? 0) <= Decimal(rows.count) else { throw FeedIssue.partial }
+            (decimal(root["hits"]) ?? 0) <= Decimal(rows.count)
+        else { throw FeedIssue.partial }
         var papers = [String: AnalystReport]()
         for row in rows {
             guard row["stockCode"] as? String == code else { throw FeedIssue.identity }
@@ -217,9 +232,9 @@ struct MarketResearchFeed: ResearchFeed {
             guard StatementDay.ordinal(published) != nil, published <= day else { throw FeedIssue.delayed }
             let rating: AnalystReport.Rating
             switch row["emRatingName"] as? String {
-            case "买入","增持","强烈推荐","推荐","优于大市": rating = .positive
-            case "中性","持有","同步大市": rating = .neutral
-            case "卖出","减持","回避","弱于大市": rating = .negative
+            case "买入", "增持", "强烈推荐", "推荐", "优于大市": rating = .positive
+            case "中性", "持有", "同步大市": rating = .neutral
+            case "卖出", "减持", "回避", "弱于大市": rating = .negative
             default: continue
             }
             guard let org = clean(row["orgSName"] ?? row["orgName"], max: 64) else { continue }
@@ -228,7 +243,8 @@ struct MarketResearchFeed: ResearchFeed {
             let id = (row["infoCode"] as? String).flatMap {
                 $0.range(of: #"^AP[0-9]{10,30}$"#, options: .regularExpression) == nil ? nil : $0
             }
-            let paper = AnalystReport(day: published, source: org, rating: rating, target: nil, title: title, infoCode: id)
+            let paper = AnalystReport(
+                day: published, source: org, rating: rating, target: nil, title: title, infoCode: id)
             if let old = papers[key] {
                 guard old.rating == rating else { throw FeedIssue.partial }
                 continue
@@ -242,9 +258,11 @@ struct MarketResearchFeed: ResearchFeed {
     private static func clean(_ value: Any?, max: Int) -> String? {
         guard let string = value as? String else { return nil }
         let result = string.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !result.isEmpty, result.count <= max, !result.unicodeScalars.contains(where: {
-            CharacterSet.controlCharacters.contains($0)
-        }) else { return nil }
+        guard !result.isEmpty, result.count <= max,
+            !result.unicodeScalars.contains(where: {
+                CharacterSet.controlCharacters.contains($0)
+            })
+        else { return nil }
         return result
     }
 }

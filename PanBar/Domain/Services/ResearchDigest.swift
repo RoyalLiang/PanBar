@@ -10,7 +10,8 @@ struct RollingReview {
         guard closes.count == 21 else { return nil }
         five = closes[20] / closes[15] - 1
         twenty = closes[20] / closes[0] - 1
-        var peak = closes[0], low = 0.0
+        var peak = closes[0]
+        var low = 0.0
         var changes = [Double]()
         for i in 1...20 {
             peak = max(peak, closes[i])
@@ -32,6 +33,7 @@ extension ResearchSignal {
         case .prints(_, _, _, true): return 95
         case .reports(_, let p, let n, let up, let down) where (p > 0 && n > 0) || up + down > 0: return 90
         case .windowRisk(let loss, _) where loss <= -0.1: return 88
+        case .ratingShift(_, _, _, let shift) where abs(shift) >= 0.2: return 87
         case .volume(let v) where v >= 2: return 86
         case .excess: return 82
         case .concentration(_, let share, _) where share >= 0.5: return 80
@@ -45,7 +47,8 @@ extension ResearchSignal {
 extension ResearchCard {
     var rulePicks: [Int] {
         let order = signals.indices.sorted { i, j in
-            let a = signals[i].priority, b = signals[j].priority
+            let a = signals[i].priority
+            let b = signals[j].priority
             return a == b ? i < j : a > b
         }
         var result = [Int]()
@@ -86,8 +89,9 @@ extension ResearchBook {
             var card = cards[i]
             guard card.verified, !card.signals.isEmpty, card.highlights.isEmpty else { continue }
             if let tried = card.rankingAttempt, now.timeIntervalSince(tried) < 21_600 { continue }
-            let input = InsightRequest(research: ResearchEvidence(card, symbol: symbol),
-                                       chinese: Locale.preferredLanguages.first?.hasPrefix("zh") == true, at: now)
+            let input = InsightRequest(
+                research: ResearchEvidence(card, symbol: symbol),
+                chinese: Locale.preferredLanguages.first?.hasPrefix("zh") == true, at: now)
             let preview = input.selecting(Set(input.facts.map(\.id)), focus: plan.focus)
             card.rankingAttempt = now
             do {
@@ -95,18 +99,22 @@ extension ResearchBook {
                 var checks = [Int]()
                 for result in results.prefix(3) {
                     guard let index = input.facts.firstIndex(of: result.fact), card.signals.indices.contains(index),
-                          !card.highlights.contains(index) else { continue }
+                        !card.highlights.contains(index)
+                    else { continue }
                     let signal = card.signals[index]
-                    if result.explanation == signal.check { checks.append(index) }
-                    else if plan.focus == .verify || result.explanation != signal.explanation { continue }
+                    if result.explanation == signal.check {
+                        checks.append(index)
+                    } else if plan.focus == .verify || result.explanation != signal.explanation {
+                        continue
+                    }
                     card.highlights.append(index)
                 }
                 if !card.highlights.isEmpty {
                     card.modelID = model.rawValue
                     card.checks = checks
                 }
-            } catch is CancellationError { throw CancellationError() }
-            catch { /* The rule summary remains available even without a model. */ }
+            } catch is CancellationError { throw CancellationError() } catch
+            { /* The rule summary remains available even without a model. */  }
             try Task.checkCancellation()
             updated.cards[i] = card
         }

@@ -36,7 +36,6 @@ jobs:
               print "::error::" substr($0, 1, 750)
               if (++n == 12) exit
             }' "$log"
-            tail -14 "$log" | sed -E 's|https?://[^ ]+|URL|g; s/^/::error::/' | cut -c 1-480
             exit 1
           fi
 

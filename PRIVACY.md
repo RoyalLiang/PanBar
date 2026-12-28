@@ -12,11 +12,11 @@ JSON 备份是明文，包含组合、交易、收盘数据及修订记录、组
 
 2.0 的券商文件在本机解析。文件未选列和原始文件不会写入备份。明文 JSON 和设备副本包含导入后的资金记录、持仓类别、日末分类市值、历史汇率、换汇编号。2.0 的分析偏好和占比对照按组合保存在本机 UserDefaults，包含组合标识、分析参数、日期、各类权重与最大标的占比。在「AI 分析」按组合清除。模型可见勾选的类别、来源、占比和百分点变化，不能访问原始文件。
 
-## 2.5 持仓研究
+## 2.6 持仓研究
 
-研究计划、选定证券、关联组合、门槛、日线、逐笔样本、研报评级与来源、收盘卡、设备端排序编号保存在本机 SQLite，不写入组合备份或设备副本。更换同类样本时覆盖原样本。卖出不会自动清除研究。在持仓研究的自动化中可删除，完全替换组合数据也会清除研究。复查笔记独立保留。
+研究计划、选定证券、关联组合、门槛、日线、逐笔样本、研报评级、来源、标题和链接编号、下载状态及时间、收盘卡、本机模型标识和排序及核对编号保存在本机 SQLite，不写入组合备份或设备副本。手动文件替换同类数据并关闭该类下载。新浪滚动保留最近 21 个交易日内的收盘样本及最近一次获取的样本。卖出不会自动清除研究。在持仓研究的自动化中可删除，完全替换组合数据也会清除研究。复查笔记独立保留。
 
-手动获取历史行情或单独启用定时下载时，Yahoo 收到标的代码。HTTPS 文件仅在手动点击时向填写的地址发起请求，地址不保存。请只使用可信且有权访问的来源。历史源与实时行情源设置独立。自动 AI 排序只用可选的 Apple 设备端模型。手动模型复核可见选定的收益、量价、评级数量、交易方向覆盖比例及情景比例，不发送研报来源、价格、绝对金额、原始成交或日期。受限解释只保存自动排序的编号，不保存模型对话。
+手动获取或单独启用定时下载时，日线来源 Yahoo 或腾讯财经收到标的代码，新浪财经的分笔样本和东方财富的研报请求还会附带查询日期。各来源分别授权，不自动切换。点击研报链接会在默认浏览器中打开东方财富。HTTPS 文件仅在手动点击时向填写的地址发起请求，地址不保存。请只使用可信且有权访问的来源。历史源与实时行情源设置独立。自动 AI 排序只用主动选择的 Apple 设备端模型或本机 Ollama。手动模型复核可见选定的收益、量价、评级数量、交易方向覆盖比例及情景比例，不发送研报来源和标题、价格、绝对金额、原始成交或日期。受限解释只保存自动排序的编号，不保存模型对话。
 
 ## AI 分析与设备同步
 
@@ -36,7 +36,7 @@ JSON 备份是明文，包含组合、交易、收盘数据及修订记录、组
 
 ## Privacy in English
 
-Research plans, symbols, portfolio references, thresholds, history, imported trades, analyst sources and ratings, close cards and ranked indices stay in local SQLite. They are excluded from portfolio exports and device copies. Selling does not remove them. Clear a plan under Research → Schedule or replace portfolio data to remove research. Private notes are kept separately. Historical quotes send symbols to Yahoo on request or with separate scheduled permission. A custom HTTPS CSV address is accessed manually and is not saved. Scheduled ranking only uses the optional Apple on-device model. Confirmed manual research requests can include selected ratios, analyst counts, direction coverage and scenario statistics. No trade rows, raw prices, amounts, source names or dates are included.
+Research plans, symbols, portfolio references, thresholds, history, imported trades, analyst sources and ratings, close cards and ranked indices stay in local SQLite. They are excluded from portfolio exports and device copies. Selling does not remove them. Clear a plan under Research → Schedule or replace portfolio data to remove research. Private notes are kept separately. With separate manual or scheduled permission, historical bars send tickers to Yahoo or Tencent, trades to Sina and research to Eastmoney. The latter two requests specify dates. Report titles, IDs, update times and model selections stay on this Mac. Opening a report visits Eastmoney in the default browser. Sina samples roll over 21 sessions. A custom HTTPS CSV address is accessed manually and is not saved. Scheduled ranking uses only the selected Apple on-device model or local Ollama. Confirmed manual research requests can include selected ratios, analyst counts, direction coverage and scenario statistics. No trade rows, raw prices, amounts, source names or dates are included.
 
 PanBar stores portfolios, trades, valuations, alerts, history, preferences and caches locally in SQLite and UserDefaults. Debug and release builds have separate storage. PanBar has no advertising, telemetry or automatic cloud sync.
 

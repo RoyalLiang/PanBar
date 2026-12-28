@@ -6,6 +6,7 @@ struct ResearchPane: View {
     @Environment(\.container) private var container
     @EnvironmentObject private var refresher: QuoteRefresher
     @State private var selected: SymbolID?
+    @State private var board = false
     @State private var saved: [SymbolID] = []
     @State private var error: String?
     private var snap: PortfolioSnapshot { refresher.snapshot }
@@ -31,7 +32,14 @@ struct ResearchPane: View {
                         }
                     }
                 }
+                Button(L("feed.board")) { board = true }
             }.padding(12)
+                .sheet(isPresented: $board) {
+                    ResearchBoard(snapshot: snap) { symbol in
+                        board = false
+                        if let symbol { selected = symbol }
+                    }
+                }
             Divider()
             if let error { Text(error).foregroundColor(.red) }
             if let symbol = selected.flatMap({ symbols.contains($0) ? $0 : nil }) ?? symbols.first {
@@ -344,8 +352,9 @@ struct ResearchDesk: View {
                     changed(false)
                     refresher.reviewScheduleChanged()
                 case .fetch(let source):
-                    item = try await current.refreshing([source], now: now, calendar: calendar,
-                                                        feed: MarketResearchFeed(), manual: true)
+                    item = try await current.refreshing(
+                        [source], now: now, calendar: calendar,
+                        feed: MarketResearchFeed(), manual: true)
                 case .file, .web:
                     let batch = try await Task.detached { () throws -> ResearchImport in
                         let data: Data

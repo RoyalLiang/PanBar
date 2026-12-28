@@ -12,9 +12,9 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
-## Research in 2.5
+## Automated reviews in 2.6
 
-Choose a holding or watchlist symbol under Review → Research. Inspect daily and weekly bars, indicators, and close reviews. Bring authorized CSV trade prints and analyst ratings. Opt into scheduled reports and Apple on-device ranking. Remote AI still requires explicit confirmation. Model-backed follow-ups are limited to supplied facts. See the [guide and file layouts](docs/RESEARCH.md) in Chinese.
+Choose a holding or watchlist symbol under Review → Research. Inspect daily and weekly bars, indicators, and close reviews. Bring authorized CSV trade prints and analyst ratings. For Shanghai and Shenzhen stocks, optionally fetch Tencent adjusted bars, Sina closing trade samples and Eastmoney research ratings. See saved highlights across plans. Schedule daily and weekly evidence reviews with Apple’s on-device model or a trusted local Ollama installation. Remote AI still requires explicit confirmation. Model-backed follow-ups are limited to supplied facts. See the [guide and file layouts](docs/RESEARCH.md) in Chinese.
 
 ---
 
@@ -26,7 +26,7 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Review your portfolio
 
-This branch contains the 2.0 source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+This branch contains the 2.6 source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
 
 1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
 2. Open **Settings → Performance** to compare linked returns, benchmark spreads and drawdown across two consecutive windows of recorded closes. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
@@ -53,7 +53,7 @@ Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup befor
 
 ```bash
 brew install xcodegen
-git clone --branch feature/panbar-2.0 https://github.com/RoyalLiang/PanBar.git
+git clone --branch feature/panbar-2.6 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # build & launch
 ```

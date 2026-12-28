@@ -63,8 +63,10 @@ struct ResearchRunner: Sendable {
     let repository: PortfolioRepository
     let clock: MarketClock
 
-    func run(_ key: String, now: Date, online: Bool, provider: any ResearchFeed = MarketResearchFeed(),
-             ranker: any ReviewRanker = DeviceReviewRanker())
+    func run(
+        _ key: String, now: Date, online: Bool, provider: any ResearchFeed = MarketResearchFeed(),
+        ranker: any ReviewRanker = DeviceReviewRanker()
+    )
         async throws -> Bool
     {
         try Task.checkCancellation()
@@ -82,5 +84,52 @@ struct ResearchRunner: Sendable {
         let alert = next.claimNotification()
         if next != old { _ = try await repository.saveResearch(next) }
         return alert
+    }
+}
+struct ResearchSummary: Identifiable, Sendable {
+    let id: SymbolID
+    let weight: Double?
+    let primary: ResearchSignal?
+    let incomplete: Bool
+    let day: String
+    var title: String {
+        let share = weight.map(ResearchSignal.pct) ?? "—"
+        return "\(id.description)   \(day)   ·   \(L("lab.weight")) \(share)"
+    }
+
+    init(book: ResearchBook, snapshot: PortfolioSnapshot) {
+        id = book.symbol
+        day = book.latest?.day ?? "—"
+        weight =
+            AssetScenario(
+                snapshot: snapshot, symbol: book.symbol, currency: snapshot.baseCurrency,
+                pricePercent: 0, fxPercent: 0)?.weight
+        let card = book.latest
+        if let card, let index = card.highlights.first ?? card.rulePicks.first, card.signals.indices.contains(index) {
+            primary = card.signals[index]
+        } else {
+            primary = nil
+        }
+        incomplete = card?.complete != true || ResearchFile.allCases.contains { book.status($0).issue != nil }
+    }
+}
+
+extension PortfolioRepository {
+    func researchBoard(snapshot: PortfolioSnapshot) async throws -> [ResearchSummary] {
+        let prefix = (snapshot.portfolioID?.uuidString ?? "all") + "."
+        let keys = try await researchKeys(automaticOnly: true)
+        var items = [ResearchSummary]()
+        for key in keys where key.hasPrefix(prefix) {
+            try Task.checkCancellation()
+            guard let plan = try await research(key), plan.automatic, plan.scope == snapshot.portfolioID else {
+                continue
+            }
+            items.append(ResearchSummary(book: plan, snapshot: snapshot))
+        }
+        return items.sorted {
+            let left = $0.weight ?? -1
+            let right = $1.weight ?? -1
+            return left == right ? $0.id.description < $1.id.description : left > right
+        }
     }
 }

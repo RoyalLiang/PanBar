@@ -21,6 +21,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     case windowRisk(Double, Double)
     case concentration(Int, Double, Double)
     case divergence
+    case ratingShift(Int, Int, Double, Double)
     case day(Double)
     case week(Double, Int)
     case mismatch
@@ -46,7 +47,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     var topic: ResearchQuestion {
         switch self {
         case .volume, .prints, .concentration, .divergence: return .volume
-        case .reports: return .consensus
+        case .reports, .ratingShift: return .consensus
         case .portfolio, .excess, .contribution, .stress: return .exposure
         default: return .trend
         }
@@ -75,6 +76,9 @@ enum ResearchSignal: Codable, Equatable, Sendable {
             let direction = sign.map { $0 > 0 ? L("lab.buy") : L("lab.sell") } ?? L("lab.uncertain")
             return L("lab.sample") + " \(n) · " + L("lab.coverage") + " " + pct(coverage) + " · " + direction
                 + (sensitive ? " · " + L("lab.sensitive") : "")
+        case .ratingShift(let n, let prior, let positive, let shift):
+            return L("feed.shift") + " " + pct(positive) + " · " + String(format: "%+.2f", shift * 100)
+                + " · n=\(n)/\(prior)"
         case .reports(let n, let pos, let neg, let up, let down):
             return L("lab.ratings") + " \(n) · " + L("lab.posNeg") + " \(pos) / \(neg) · " + L("lab.upDown")
                 + " \(up) / \(down)"
@@ -99,6 +103,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
         case .day, .week, .range, .momentum, .moving: return L("lab.explainPrice")
         case .volume: return L("lab.explainVol")
         case .prints: return L("lab.explainPrint")
+        case .ratingShift: return L("feed.shiftHelp")
         case .reports(_, let p, let n, _, _) where p > 0 && n > 0: return L("feed.disagree")
         case .reports: return L("lab.explainRating")
         case .portfolio, .excess, .contribution: return L("lab.explainReturns")
@@ -205,6 +210,15 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
                 .reports(
                     reports.latest.count, reports.positive, reports.negative, reports.upgrades, reports.downgrades))
         }
+        if reports.latest.count >= 3, let date = ResearchCalendar.date(day, market: calendar.market) {
+            let monthAgo = MarketClock.dateString(date.addingTimeInterval(-30 * 86400), tz: calendar.market.timeZone)
+            let earlier = ResearchConsensus(book.papers, through: monthAgo)
+            if earlier.latest.count >= 3 {
+                let ratio = Double(reports.positive) / Double(reports.latest.count)
+                let old = Double(earlier.positive) / Double(earlier.latest.count)
+                facts.append(.ratingShift(reports.latest.count, earlier.latest.count, ratio, ratio - old))
+            }
+        }
         signals = facts
     }
 }
@@ -274,8 +288,7 @@ struct ResearchBook: Codable, Sendable, Equatable, Identifiable {
                     card.revision = old.revision
                     var baseline = old
                     baseline.clearRanking()
-                    if baseline == card { card = old }
-                    else { card.revision += 1 }
+                    if baseline == card { card = old } else { card.revision += 1 }
                 }
                 result.append(card)
             }

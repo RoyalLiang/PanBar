@@ -113,3 +113,8 @@ make run
 - FXProvider 返回原始汇率，CurrencyConverter 统一换算。PortfolioService 生成唯一估值快照，历史和仓位预警拒绝缺项或估算数据。
 - 数据库新增字段需要递增迁移并验证旧库。旧版持仓自动归入默认组合。CSV 的 portfolio_id 必须是本机已有的组合，留空表示默认组合。跨设备转移组合及历史记录可使用 JSON 或手动设备同步。
 - 合并以持仓 ID 和关联交易为单位，保留冲突的本机版本。不同 ID 的经济重复交易仍需手工核对。日市值、较昨收变动和交易日盈亏使用不同口径，见[计算说明](EVOLUTION.md)。
+## 2.6 自动复盘
+
+- MarketResearchTests 和 AutoReviewIntegrationTests 检查来源标的、日期、单位、样本门槛、评级变动、跨日留存、旧版权限、独立失败和限流、模型降级、数据库重开、组合隔离和替换恢复。
+- SettingsSmokeTests 在原有界面上增加来源、计划、摘要及组合速览，共 22 个 SwiftUI 加载场景。发布仍要求从 DMG 复制后连续启动两次。
+- 日常回归离线执行。需要验证第三方接口时，在允许访问这些服务的网络上运行 `PANBAR_LIVE_SMOKE=1 swift test --filter LiveSourceTests`，或手动在 CI 勾选 market_smoke。只使用固定公开代码 AAPL、600519。查看各来源状态和合并报告是否完成，接口不可用时会标明警告和跳过原因。检查过程不连接用户数据库，不请求模型。

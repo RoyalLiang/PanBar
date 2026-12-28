@@ -28,9 +28,12 @@ struct ResearchSourcesView: View {
             }
             Text(L("feed.coverage")).font(.caption).foregroundColor(.secondary)
         }
-        .confirmationDialog(L("feed.ask"), isPresented: Binding(
-            get: { pending != nil }, set: { if !$0 { pending = nil } }
-        ), titleVisibility: .visible, presenting: pending) { item in
+        .confirmationDialog(
+            L("feed.ask"),
+            isPresented: Binding(
+                get: { pending != nil }, set: { if !$0 { pending = nil } }
+            ), titleVisibility: .visible, presenting: pending
+        ) { item in
             Button(item.title) { fetch(item) }
         } message: { item in
             Text(verbatim: "\(book.symbol.description) · \(item.title)\n\(L("feed.consent"))")
@@ -49,7 +52,8 @@ private struct FeedDetails: View {
             if let failure = state.issue, let source = state.tried {
                 Text(verbatim: "\(source.title) · \(failure.localizedDescription)").foregroundColor(.orange)
                 if let attempted = state.attempted {
-                    Text(verbatim: "\(L("feed.attempt")) \(attempted.formatted(date: .abbreviated, time: .shortened))")
+                    Text(
+                        verbatim: "\(L("feed.attempt")) \(attempted.formatted(date: .abbreviated, time: .shortened))")
                 }
             }
         }.font(.caption).foregroundColor(.secondary)
@@ -120,5 +124,51 @@ struct ReviewDigestView: View {
                 }
             }.textSelection(.enabled)
         }
+    }
+}
+/// Read only saved plans in this scope. Opening this overview must never
+/// register symbols for market data or request a model.
+struct ResearchBoard: View {
+    let snapshot: PortfolioSnapshot
+    let select: (SymbolID?) -> Void
+    @Environment(\.container) private var container
+    @State private var items = [ResearchSummary]()
+    @State private var loading = true
+    @State private var failed = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(L("feed.board")).font(.title3.bold())
+                Spacer()
+                Button(L("action.cancel")) { select(nil) }.keyboardShortcut(.cancelAction)
+            }
+            Text(L("feed.boardHelp")).font(.caption).foregroundColor(.secondary)
+            if failed { Text(L("feed.readError")).foregroundColor(.orange) }
+            if loading { ProgressView() } else if items.isEmpty { Text(L("feed.noPlans")) }
+            List(items) { item in
+                Button {
+                    select(item.id)
+                } label: {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(verbatim: item.title).font(.headline)
+                            if let fact = item.primary { Text(verbatim: fact.detail).font(.callout) }
+                            if item.incomplete { Text(L("feed.needsReview")).font(.caption).foregroundColor(.orange) }
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }.contentShape(Rectangle()).padding(.vertical, 5)
+                }.buttonStyle(.plain)
+            }
+        }.padding().frame(width: 500, height: 440)
+            .task {
+                defer { loading = false }
+                guard let repo = container?.portfolios else {
+                    failed = true
+                    return
+                }
+                do { items = try await repo.researchBoard(snapshot: snapshot) } catch { failed = true }
+            }
     }
 }

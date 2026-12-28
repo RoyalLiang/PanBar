@@ -25,7 +25,17 @@ final class SettingsSmokeTests: XCTestCase {
         let research = ResearchEvidence(try XCTUnwrap(book.latest), symbol: book.symbol)
         let sample = try XCTUnwrap(book.tape)
         let report = try await deps.portfolios.assetReport(account: account.id, base: account.baseCurrency)
+        let latest = try XCTUnwrap(book.latest)
         let windows = [
+            AnyView(Form { ResearchSourcesView(book: book, disabled: true, fetch: { _ in }) }),
+            AnyView(
+                Form {
+                    ResearchPlanControls(
+                        symbol: book.symbol, plan: .constant(ResearchPlan(history: .tencent)),
+                        online: .constant(true), onDevice: .constant(true))
+                }),
+            AnyView(Form { ReviewDigestView(card: latest) }),
+            AnyView(ResearchBoard(snapshot: .empty, select: { _ in })),
             AnyView(ResearchPane()),
             AnyView(ResearchDesk(book: book, changed: { _ in })),
             AnyView(AnalysisPane(research: research)),
