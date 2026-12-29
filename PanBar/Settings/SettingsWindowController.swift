@@ -178,23 +178,44 @@ struct SettingsRootView: View {
     @EnvironmentObject private var refresher: QuoteRefresher
 
     var body: some View {
-        NavigationSplitView {
-            List(Pane.allCases, selection: $navigation.selectedPane) { pane in
-                Label(pane.title, systemImage: pane.icon).tag(pane)
+        HSplitView {
+            ScrollViewReader { reader in
+                List(Pane.allCases, selection: $navigation.selectedPane) { pane in
+                    HStack(spacing: 8) {
+                        Image(systemName: pane.icon)
+                            .frame(width: 19).accessibilityHidden(true)
+                        Text(pane.title).lineLimit(1)
+                    }
+                    .font(.body)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .tag(pane)
+                    .id(pane)
+                    .help(pane.title)
+                }
+                .listStyle(.inset)
+                .environment(\.defaultMinListRowHeight, 27)
+                .scrollContentBackground(.hidden)
+                .background(Color(nsColor: .windowBackgroundColor))
+                .onAppear { reader.scrollTo(navigation.selectedPane) }
+                .onChange(of: navigation.selectedPane) { reader.scrollTo($0) }
             }
-            .listStyle(.inset)
-            .environment(\.defaultMinListRowHeight, 28)
-            .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
-        } detail: {
-            if refresher.privacyHidden && [Pane.assistant, .accounts, .assets, .research, .analysis, .notes, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
-                Label(L("privacy.hidden"), systemImage: "eye.slash")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                paneContent.panBarControls()
-            }
+            .frame(minWidth: 156, idealWidth: 174, maxWidth: 200)
+            VStack(spacing: 0) {
+                if refresher.privacyHidden && privatePanes.contains(navigation.selectedPane) {
+                    Label(L("privacy.hidden"), systemImage: "eye.slash")
+                } else {
+                    paneContent.panBarControls()
+                }
+            }.frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
         }
         .onChange(of: refresher.privacyHidden) { if $0 { navigation.noteSeed = nil } }
     }
+
+    private let privatePanes: Set<Pane> = [
+        .assistant, .accounts, .assets, .research, .analysis, .notes, .sync, .risk,
+        .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources,
+    ]
 
     @ViewBuilder
     private var paneContent: some View {

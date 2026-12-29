@@ -137,7 +137,7 @@ final class ScreenReviewTests: XCTestCase {
             "depth", 340, 392, dark: true)
         for section in 0...3 {
             try await capture(
-                ResearchDesk(book: sample, changed: { _ in }, section: section).panBarControls(),
+                ResearchDesk(book: sample, changed: { _ in }, section: section, selectedID: sample.latest?.id).panBarControls(),
                 "research-\(section)", 542, 630)
         }
     }

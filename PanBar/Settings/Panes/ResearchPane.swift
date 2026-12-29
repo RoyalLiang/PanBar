@@ -97,7 +97,7 @@ struct ResearchDesk: View {
     @State private var deleting = false
     @State private var question: ResearchQuestion = .overview
     @State private var preview: ModelPreview?
-    @State private var selectedID: String?
+    @State var selectedID: String? = nil
     @State private var shock = -5
     @State private var fx = -3
     @State private var unit: Currency = .usd
