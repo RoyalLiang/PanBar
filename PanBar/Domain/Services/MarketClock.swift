@@ -77,6 +77,20 @@ final class MarketClock: Sendable {
         }
     }
 
+    /// The caller has already matched the exchange-local trading date. Mainland
+    /// feeds sometimes timestamp the last price hours after the close. Do not
+    /// apply that exception to US extended trading or change strict close rules.
+    func canEstimateSession(with quote: Quote, at now: Date) -> Bool {
+        let stamp = quote.timestamp, market = quote.symbol.market
+        guard stamp > Quote.unknownTime, stamp <= now else { return false }
+        // Mainland sessions have fixed hours. Avoid reading overrides from
+        // SQLite again for every position after the day has been resolved.
+        let session = market == .a ? schedule.day(market, at: stamp) : exchangeDay(market, at: stamp)
+        if statusByHours(market, at: stamp, close: session.closeMinute) != .closed { return true }
+        let close = session.close(on: stamp)
+        return market == .a ? stamp >= close : Self.matchesClose(stamp, market: market, close: close)
+    }
+
     /// A valid number may still be from a prior session. A lunch break uses
     /// the morning close. Closed days use the most recent scheduled trading session.
     func referenceClose(_ market: Market, at now: Date) -> Date {

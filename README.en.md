@@ -12,6 +12,10 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
+## 2.8.2 · Session P&L
+
+The popover, ticker and review can show **≈** estimates during a break, after the close or when a refresh misses a quote. Each market uses its own latest session and accounts for trades, fees and dividends. Estimates expire at the next open and stay out of closing records, notifications and AI analysis. Click **Session P&L** to see quote times or reasons for missing amounts.
+
 ## 2.8.1 · Task diagnostics and close conditions
 
 - In **Market assistant → Remote agent**, filter instruments and choose **Preview and diagnose** to check evidence, consent, queue status and the earliest retry time without using model quota.

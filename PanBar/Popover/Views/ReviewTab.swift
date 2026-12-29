@@ -1,9 +1,7 @@
 import SwiftUI
 
 struct ReviewTab: View {
-    @EnvironmentObject private var refresher: QuoteRefresher
-    private var snapshot: PortfolioSnapshot { refresher.snapshot }
-    private var day: DayAttribution { snapshot.attribution }
+    let snapshot: PortfolioSnapshot
 
     @State private var section = 0
 
@@ -16,18 +14,18 @@ struct ReviewTab: View {
             if section == 1 {
                 ActivityFeed(scope: snapshot.portfolioID).id(snapshot.portfolioID)
             } else {
-                breakdown
+                breakdown(snapshot.attribution.display)
             }
         }
     }
 
-    private var breakdown: some View {
+    private func breakdown(_ day: DayAttribution) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text(L("day.earnings")).font(.headline)
                     Spacer()
-                    Text(day.total.map { snapshot.baseCurrency.format($0) } ?? "—")
+                    Text(day.total.map { (day.hasEstimates ? "≈" : "") + snapshot.baseCurrency.format($0) } ?? "—")
                         .font(.headline).monospacedDigit()
                 }
                 AdaptiveActions {
@@ -38,6 +36,10 @@ struct ReviewTab: View {
                     }
                 }.controlSize(.small)
                 Text(L("day.explain")).font(.caption).foregroundColor(.secondary)
+                if day.hasEstimates {
+                    Label(L("day.estimateHint"), systemImage: "clock")
+                        .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
                 if day.days.count > 1 { Text(L("day.several")).font(.caption) }
                 ForEach(day.gaps.keys.sorted { $0.storageKey < $1.storageKey }, id: \.self) { symbol in
                     Label(symbol.code + " · " + (day.gaps[symbol]?.message ?? ""), systemImage: "exclamationmark.triangle")
@@ -80,7 +82,7 @@ struct ReviewTab: View {
                 Text(row.id.code).fontWeight(.medium)
                 Text(row.day).font(.caption).foregroundColor(.secondary)
                 Spacer()
-                Text(row.converted.map { snapshot.baseCurrency.format($0) } ?? native.format(row.profit))
+                Text((row.estimated ? "≈" : "") + (row.converted.map { snapshot.baseCurrency.format($0) } ?? native.format(row.profit)))
                     .monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
             }
         }

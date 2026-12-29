@@ -116,6 +116,31 @@ final class ScreenReviewTests: XCTestCase {
             vm.currentTab = tab
             try await capture(PopoverRoot(), "panel-" + tab.rawValue, 400, 520)
         }
+        // Reproduce an after-close vendor timestamp and a missed poll without using the runner's wall clock.
+        let amounts = PortfolioInputs(holdings: [
+            Holding(symbol: symbol, name: "A", quantity: 200, costPrice: 100),
+            Holding(symbol: other, name: "B", quantity: 100, costPrice: 100),
+        ], watchlist: [], alertSymbols: [], baseCurrency: .cny)
+        for (scene, stamp, age) in [
+            ("closed", "20260605170000", 900), ("delayed", "20260605102500", 45),
+            ("recovered", "20260605102505", 0),
+        ] {
+            let date = try XCTUnwrap(QuoteClock.compact(stamp, market: .a))
+            let cached = quote(other, price: 99, previous: 100, at: date.addingTimeInterval(-Double(age)))
+            var ticks = [symbol: quote(symbol, price: 102, previous: 100, at: date)]
+            if age == 0 { ticks[other] = cached }
+            let snapshot = PortfolioService.assemble(amounts, updates: ticks, cached: [other: cached],
+                                                     converter: .empty, now: date)
+            let reading = MenuWidget.session.read(snapshot)
+            XCTAssertEqual(reading.amount, 300)
+            XCTAssertEqual(reading.estimated, age != 0)
+            try await capture(
+                VStack(spacing: 10) {
+                    SummaryCards(snapshot: snapshot).padding(.horizontal, 14)
+                    Divider()
+                    ReviewTab(snapshot: snapshot)
+                }.padding(.top, 10).panBarControls(), "pnl-" + scene, 353, 456, dark: scene != "delayed")
+        }
         for step in 0...2 {
             try await capture(OnboardingView(container: deps, onComplete: {}, step: step), "intro-\(step)", 520, 400)
         }

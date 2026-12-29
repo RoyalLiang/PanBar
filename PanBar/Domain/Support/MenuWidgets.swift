@@ -27,7 +27,9 @@ enum MenuWidget: String, Codable, CaseIterable, Identifiable, Sendable {
 
     func read(_ snap: PortfolioSnapshot) -> WidgetReading {
         if self == .session {
-            return WidgetReading(widget: self, amount: snap.attribution.total, estimated: false)
+            let day = snap.attribution.display
+            let amount = day.total
+            return WidgetReading(widget: self, amount: amount, estimated: amount != nil && day.hasEstimates)
         }
         let amount: Decimal
         var ratio: Double?

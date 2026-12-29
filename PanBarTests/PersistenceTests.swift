@@ -207,6 +207,22 @@ final class PersistenceTests: XCTestCase {
         XCTAssertFalse(remaining.inTicker)
     }
 
+    func testRestoredCloseShowsEstimateOnlyForItsSession() async throws {
+        let stamp = try XCTUnwrap(QuoteClock.compact("20260605164500", market: .a))
+        let holding = Holding(symbol: mainland, name: "A", quantity: 100, costPrice: 80)
+        let input = PortfolioInputs(holdings: [holding], watchlist: [], alertSymbols: [], baseCurrency: .cny)
+        let cache = QuoteCacheRepository(dbPool: pool)
+        try await cache.upsertMany([mainland: quote(mainland, price: 105, previous: 100, at: stamp)])
+        let restored = store.savedQuotes()
+        for (day, amount) in [("20260606130000", Decimal(500)), ("20260608093100", nil)] {
+            let now = try XCTUnwrap(QuoteClock.compact(day, market: .a))
+            let snap = PortfolioService.assemble(input, updates: [:], cached: restored, converter: .empty, now: now)
+            XCTAssertEqual(MenuWidget.session.read(snap).amount, amount)
+            XCTAssertNil(snap.attribution.total)
+            XCTAssertNil(DailyValue(snap))
+        }
+    }
+
     func testOfflineSwitchLoadsSelectedCache() async throws {
         let repo = store
         let other = Portfolio(name: "B", baseCurrency: .usd)

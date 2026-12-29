@@ -179,7 +179,7 @@ struct PopoverRoot: View {
         case .watchlist: WatchlistTab()
         case .indices:   IndicesTab()
         case .alerts:    AlertsTab()
-        case .review:    ReviewTab()
+        case .review:    ReviewTab(snapshot: refresher.snapshot)
         }
     }
 

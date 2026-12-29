@@ -4669,6 +4669,18 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看计算明细" } }
       }
     },
+    "day.estimateDetails" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Estimate details" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看估算明细" } }
+      }
+    },
+    "day.estimateHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "≈ uses cached or delayed quotes from this session. Expand a row to check the quote time. Estimates are excluded from closing records." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "≈ 表示按该交易日的缓存或延迟报价估算。展开可查看报价时间，估算值不计入收盘记录。" } }
+      }
+    },
     "day.earnings" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Session P&L" } },

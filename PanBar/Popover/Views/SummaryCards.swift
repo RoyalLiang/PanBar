@@ -8,10 +8,12 @@ struct SummaryCards: View {
     var body: some View {
         HStack(spacing: 8) {
             Button { vm.currentTab = .review } label: {
-                let amount = snapshot.attribution.total
+                let reading = MenuWidget.session.read(snapshot)
+                let amount = reading.amount
                 card(label: L("day.earnings") + " ›",
-                     value: amount.map { signed($0, currency: snapshot.baseCurrency) } ?? "—",
-                     sub: L("day.breakdown"), tone: tone(for: amount ?? 0), featured: false,
+                     value: amount.map { (reading.estimated ? "≈" : "") + signed($0, currency: snapshot.baseCurrency) } ?? "—",
+                     sub: reading.estimated ? L("day.estimateDetails") : L("day.breakdown"),
+                     tone: tone(for: amount ?? 0), featured: false,
                      independent: true)
             }
             .buttonStyle(.plain)

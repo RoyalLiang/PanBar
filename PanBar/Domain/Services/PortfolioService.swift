@@ -92,6 +92,16 @@ actor PortfolioService {
             let oldTimely = old.isTimely(at: now, sessionClose: close)
             let newTimely = new.isTimely(at: now, sessionClose: close)
             if oldTimely != newTimely { return oldTimely ? old : new }
+            // Before the next opening, feeds may already use tomorrow's date.
+            // Keep the previous session's usable mark even if it was stamped late.
+            if !oldTimely, let close, old.symbol == new.symbol, old.isValid,
+               old.timestamp <= now, new.timestamp > old.timestamp {
+                let zone = new.symbol.market.timeZone
+                let session = MarketClock.dateString(close, tz: zone)
+                if MarketClock.dateString(old.timestamp, tz: zone) == session,
+                   MarketClock.dateString(new.timestamp, tz: zone) != session,
+                   clock.canEstimateSession(with: old, at: now) { return old }
+            }
             return old.isValid && old.timestamp <= now && old.timestamp > new.timestamp ? old : new
         }
         var result = computeSnapshotSync(holdings: input.holdings, quotes: merged, converter: converter,

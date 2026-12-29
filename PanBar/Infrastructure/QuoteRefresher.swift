@@ -181,11 +181,12 @@ final class QuoteRefresher: ObservableObject {
             indexQuotes = IndexQuote.merge([], cached: disk)
         }
         do {
-            let input = try portfolios.loadPortfolio()
+            let now = Date()
+            let input = try portfolios.loadPortfolio().currentSession(at: now, clock: clock)
             let cache = quoteCacheRepo?.loadAll() ?? [:]
             lastPersisted = cache
             snapshot = PortfolioService.assemble(input, updates: [:], cached: cache,
-                converter: CurrencyConverter(fromCache: fxCacheRepo?.loadAll() ?? [:]))
+                converter: CurrencyConverter(fromCache: fxCacheRepo?.loadAll() ?? [:]), now: now, clock: clock)
             quotes = snapshot.allQuotes
             snapshotIsFromCache = !quotes.isEmpty
         } catch {

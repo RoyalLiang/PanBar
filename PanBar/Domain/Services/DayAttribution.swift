@@ -17,6 +17,7 @@ struct DayContribution: Equatable, Sendable, Identifiable {
     var convertedCapital: Decimal?
     var source: ProviderID?
     var quotedAt: Date?
+    var estimated = false
 }
 
 struct DayAttribution: Equatable, Sendable {
@@ -34,6 +35,26 @@ struct DayAttribution: Equatable, Sendable {
 
     var rows: [DayContribution] = []
     var gaps: [SymbolID: Gap] = [:]
+    // Keep indicative marks out of rows, total and capital used by history,
+    // notifications and analysis. Only the presentation layer opts in.
+    private var indicative: [DayContribution] = []
+    var hasEstimates: Bool { !indicative.isEmpty }
+    var display: Self {
+        guard hasEstimates else { return self }
+        var result = self
+        for row in indicative where gaps[row.id] == .quote {
+            result.gaps[row.id] = row.converted == nil ? .fx : nil
+            result.rows.append(row)
+        }
+        result.rows.sort(by: Self.byImpact)
+        return result
+    }
+
+    private static func byImpact(_ lhs: DayContribution, _ rhs: DayContribution) -> Bool {
+        let a = lhs.converted?.magnitude ?? 0, b = rhs.converted?.magnitude ?? 0
+        return a == b ? lhs.id.storageKey < rhs.id.storageKey : a > b
+    }
+
     var days: Set<String> { Set(rows.map(\.day)) }
     var total: Decimal? {
         guard !rows.isEmpty, gaps.isEmpty else { return nil }
@@ -65,8 +86,10 @@ struct DayAttribution: Equatable, Sendable {
         }
         for symbol in Set(held.keys).union(posted.keys) {
             guard result.gaps[symbol] == nil, let day = days[symbol.market] else { continue }
-            guard let quote = snapshot.allQuotes[symbol], !snapshot.estimated(symbol),
-                  MarketClock.dateString(quote.timestamp, tz: symbol.market.timeZone) == day else {
+            let estimated = snapshot.estimated(symbol)
+            guard let quote = snapshot.allQuotes[symbol],
+                  MarketClock.dateString(quote.timestamp, tz: symbol.market.timeZone) == day,
+                  !estimated || clock.canEstimateSession(with: quote, at: now) else {
                 result.gaps[symbol] = .quote
                 continue
             }
@@ -75,6 +98,7 @@ struct DayAttribution: Equatable, Sendable {
             let current = Dictionary(uniqueKeysWithValues: lots.map { ($0.id, $0.quantity) })
             let grouped = Dictionary(grouping: entries, by: \.holdingID)
             var row = DayContribution(id: symbol, day: day)
+            row.estimated = estimated
             row.source = quote.source
             row.quotedAt = quote.timestamp
             let splitReferences = Set(entries.filter { $0.kind == .split }.compactMap(\.splitPreviousClose))
@@ -106,13 +130,15 @@ struct DayAttribution: Equatable, Sendable {
                 row.converted = converter.convert(row.profit, from: currency, to: input.baseCurrency)
                 row.convertedCapital = converter.convert(row.capital, from: currency, to: input.baseCurrency)
             }
-            if row.converted == nil { result.gaps[symbol] = .fx }
-            result.rows.append(row)
+            if estimated {
+                result.gaps[symbol] = .quote
+                result.indicative.append(row)
+            } else {
+                if row.converted == nil { result.gaps[symbol] = .fx }
+                result.rows.append(row)
+            }
         }
-        result.rows.sort {
-            let a = $0.converted?.magnitude ?? 0, b = $1.converted?.magnitude ?? 0
-            return a == b ? $0.id.storageKey < $1.id.storageKey : a > b
-        }
+        result.rows.sort(by: Self.byImpact)
         return result
     }
 }
