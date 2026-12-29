@@ -38,7 +38,7 @@ struct IntradayTape: Sendable {
         switch source {
         case .eastmoney:
             url =
-                "https://push2.eastmoney.com/api/qt/stock/details/get?secid=\(id)&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55&pos=-60&iscca=1&invt=2&fltt=2&_=\(Int(now.timeIntervalSince1970))"
+                "https://push2.eastmoney.com/api/qt/stock/details/get?secid=\(id)&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55&pos=-60&iscca=1&invt=2&fltt=2&_=\(Int(now.timeIntervalSince1970 * 1000))"
             referer = "https://quote.eastmoney.com/"
         case .sina:
             let day = MarketClock.dateString(now, tz: Market.a.timeZone)

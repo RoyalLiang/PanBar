@@ -106,9 +106,17 @@ final class ScreenReviewTests: XCTestCase {
         options.reviewMoves = true
         for section in 1...3 {
             try await capture(
-                WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: section == 3 ? nil : options)
-                    .panBarControls(), "watch-\(section)", 540, section == 3 ? 1050 : (section == 2 ? 880:640), dark: section == 2)
+                WatchDesk(
+                    assistant: deps.refresher.watchAssistant, tab: section, initial: section == 3 ? nil : options
+                )
+                .panBarControls(), "watch-\(section)", 540, section == 3 ? 1050 : (section == 2 ? 978 : 640),
+                dark: section == 2)
         }
+        try await capture(
+            Form {
+                ContinuousControls(
+                    assistant: deps.refresher.watchAssistant, draft: .constant(options), relayExpanded: true)
+            }.formStyle(.grouped), "watch-host", 520, 390)
         options.profit.minutes = [9 * 60 + 31, 13 * 60, 15 * 60 + 30]
         options.focus.minutes = [9 * 60 + 20, 13 * 60 + 5, 14 * 60 + 55]
         try await capture(
@@ -116,29 +124,38 @@ final class ScreenReviewTests: XCTestCase {
                 .panBarControls(), "watch-full", 510, 720, dark: true)
         let snap = deps.refresher.snapshot
         // Synthetic ranking only. No keys or network calls in this fixture.
-        let profile = try RemoteProfile(api: .responses, address: "https://example.invalid", model: "demo", key: "unused")
+        let profile = try RemoteProfile(
+            api: .responses, address: "https://example.invalid", model: "demo", key: "unused")
         let grant = AgentGrant(scope: sample.scope, symbols: [symbol], options: AgentOptions(), profile: profile)
-        let work = try XCTUnwrap(AgentWork(grant: grant, book: sample, cycle: .daily, now: f.now, clock: MarketClock()))
+        let work = try XCTUnwrap(
+            AgentWork(grant: grant, book: sample, cycle: .daily, now: f.now, clock: MarketClock()))
         try await capture(AgentPreviewContent(items: [work], live: false).padding(16), "agent-input", 550, 588)
         let response = try work.request.interpret("F1|WHY\nF2|CHECK")
         let report = try work.report(response, at: f.now)
-        try await capture(Form {
-            Section(L("auto.reports")) { AgentReportRow(report: report, snapshot: snap, expanded: true) }
-        }.formStyle(.grouped), "agent-report", 535, 604, dark: true)
-        let desk=DeskFixture()
-        let plans=try desk.pair()
-        let rows=plans.map { WatchReport(book:$0,calendar:f.grid) }
-        try await capture(PortfolioBriefView(snapshot:desk.snapshot(),reports:rows,tolerance:8),"desk-summary",608,635)
-        try await capture(SignalStudyView(observations:rows.flatMap(\.study),issued:[]),"desk-signals",608,620,dark:true)
-        let groupGrant=AgentGrant(scope:sample.scope,symbols:[symbol,other],options:AgentOptions(portfolio:true),profile:profile)
-        let prepared=await BasketWork.prepare(plans,grant:groupGrant,now:f.now,clock:MarketClock())
-        let group=try XCTUnwrap(prepared)
-        let choice=try group.request.interpret("F1|CHECK\nF4|WHY")
-        let brief=try group.report(choice,at:f.now)
-        try await capture(Form {
-            Section(L("desk.reports")) {BasketReportRow(item:brief,expanded:true)}
-        }.formStyle(.grouped),"desk-report",560,346)
-        try await capture(AgentPreviewContent(items:[],live:false,group:group).padding(14),"desk-preview",550,380,dark:true)
+        try await capture(
+            Form {
+                Section(L("auto.reports")) { AgentReportRow(report: report, snapshot: snap, expanded: true) }
+            }.formStyle(.grouped), "agent-report", 535, 604, dark: true)
+        let desk = DeskFixture()
+        let plans = try desk.pair()
+        let rows = plans.map { WatchReport(book: $0, calendar: f.grid) }
+        try await capture(
+            PortfolioBriefView(snapshot: desk.snapshot(), reports: rows, tolerance: 8), "desk-summary", 608, 635)
+        try await capture(
+            SignalStudyView(observations: rows.flatMap(\.study), issued: []), "desk-signals", 608, 760, dark: true)
+        let groupGrant = AgentGrant(
+            scope: sample.scope, symbols: [symbol, other], options: AgentOptions(portfolio: true), profile: profile)
+        let prepared = await BasketWork.prepare(plans, grant: groupGrant, now: f.now, clock: MarketClock())
+        let group = try XCTUnwrap(prepared)
+        let choice = try group.request.interpret("F1|CHECK\nF4|WHY")
+        let brief = try group.report(choice, at: f.now)
+        try await capture(
+            Form {
+                Section(L("desk.reports")) { BasketReportRow(item: brief, expanded: true) }
+            }.formStyle(.grouped), "desk-report", 560, 346)
+        try await capture(
+            AgentPreviewContent(items: [], live: false, group: group).padding(14), "desk-preview", 550, 380,
+            dark: true)
         let choices = [symbol, other].map { ChoiceItem(id: $0, symbol: $0, name: snap.instrumentName($0)) }
         try await capture(
             VStack {
@@ -159,12 +176,18 @@ final class ScreenReviewTests: XCTestCase {
         try await capture(
             QuoteDepthView(quote: price, scheme: .east, now: Date(), estimated: false, open: true),
             "depth", 340, 450, dark: true)
-        let prints = IntradayTape(source:.sina,symbol:price.symbol,
-          rows:(0..<8).map{ IntradayTape.Row(time:"10:23:1\(9-$0)",price:120,quantity:($0+1)*1600) },latest:Date())
-        try await capture(QuoteDepthView(quote:price,scheme:.east,now:Date(),estimated:false,open:true,showPrints:true,sample:prints),"prints",340,430)
+        let prints = IntradayTape(
+            source: .sina, symbol: price.symbol,
+            rows: (0..<8).map { IntradayTape.Row(time: "10:23:1\(9-$0)", price: 120, quantity: ($0 + 1) * 1600) },
+            latest: Date())
+        try await capture(
+            QuoteDepthView(
+                quote: price, scheme: .east, now: Date(), estimated: false, open: true, showPrints: true,
+                sample: prints), "prints", 340, 430)
         for section in 0...3 {
             try await capture(
-                ResearchDesk(book: sample, changed: { _ in }, section: section, selectedID: sample.latest?.id).panBarControls(),
+                ResearchDesk(book: sample, changed: { _ in }, section: section, selectedID: sample.latest?.id)
+                    .panBarControls(),
                 "research-\(section)", 542, 630)
         }
     }

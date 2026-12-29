@@ -7,6 +7,7 @@ struct ContinuousControls: View {
     @Binding var draft: WatchSettings
     @EnvironmentObject private var refresher: QuoteRefresher
     @Environment(\.container) private var container
+    @State var relayExpanded = false
     @State private var problem: String?
 
     private var plan: RelayPlan {
@@ -33,7 +34,7 @@ struct ContinuousControls: View {
             }
         }.disabled(!draft.monitoring)
         Section {
-            DisclosureGroup(L("desk.relay")) {
+            DisclosureGroup(L("desk.relay"), isExpanded: $relayExpanded) {
                 Text(L("desk.exportHelp")).font(.caption).foregroundColor(.secondary).fixedSize(
                     horizontal: false, vertical: true)
                 HStack {
@@ -41,7 +42,7 @@ struct ContinuousControls: View {
                         !assistant.settings.monitoring || !plan.valid || draft != assistant.settings)
                     Spacer()
                     if let url = URL(
-                        string: "https://github.com/RoyalLiang/PanBar/blob/feature/panbar-2.8/docs/MONITOR.md")
+                        string: "https://github.com/RoyalLiang/PanBar/blob/2.8.0-rc.1/docs/MONITOR.md")
                     {
                         Link(L("desk.guide"), destination: url)
                     }
@@ -200,6 +201,8 @@ struct SignalStudyView: View {
     let issued: [AgentReport]
     @State private var horizon = 5
     @State private var side = 0
+    @State private var cycle = 0
+    @State private var market: Market?
     @State private var remote = false
     @State private var query = ""
     private func reviewed(_ row: SignalObservation) -> Bool {
@@ -208,6 +211,7 @@ struct SignalStudyView: View {
     private var filtered: [SignalObservation] {
         observations.filter { row in
             (side == 0 || (side == 1) == row.entry) && (!remote || reviewed(row))
+                && (cycle == 0 || (cycle == 2) == row.weekly) && (market == nil || market == row.symbol.market)
                 && (query.isEmpty || row.symbol.description.localizedCaseInsensitiveContains(query))
         }.sorted { $0.day == $1.day ? $0.id < $1.id : $0.day > $1.day }
     }
@@ -228,7 +232,21 @@ struct SignalStudyView: View {
                         }
                     }.fixedSize()
                 }
+                HStack {
+                    Picker(L("desk.cycle"), selection: $cycle) {
+                        Text(L("desk.cycle")).tag(0)
+                        Text(L("watch.day")).tag(1)
+                        Text(L("watch.week")).tag(2)
+                    }.pickerStyle(.segmented).labelsHidden()
+                    Picker(L("desk.market"), selection: $market) {
+                        Text(L("desk.market")).tag(nil as Market?)
+                        ForEach(Market.allCases, id: \.self) { tag in
+                            Text(tag.displayName).tag(Optional(tag))
+                        }
+                    }.labelsHidden().fixedSize()
+                }
                 Toggle(L("desk.aiChecked"), isOn: $remote).toggleStyle(.checkbox)
+                if remote { Text(L("desk.aiWindow")).font(.caption).foregroundColor(.secondary) }
                 LabeledContent(
                     L("desk.rate"),
                     value: "\(score.hits) / \(score.samples)"
@@ -239,7 +257,7 @@ struct SignalStudyView: View {
                     horizontal: false, vertical: true)
             }
             Section {
-                SearchBox(title: L("control.filter"), text: $query)
+                SearchBox(title: L("desk.find"), text: $query)
                 if items.isEmpty { Text(L("desk.none")).foregroundColor(.secondary) }
                 ForEach(items) { row in
                     DisclosureGroup {
@@ -256,7 +274,7 @@ struct SignalStudyView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(
-                                verbatim: "\(row.symbol.code)  ·  \(row.day)  ·  "
+                                verbatim: "\(row.symbol.market.displayName) \(row.symbol.code)  ·  \(row.day)  ·  "
                                     + (row.weekly ? L("watch.week") : L("watch.day")) + "  ·  "
                                     + (row.entry ? L("desk.buy") : L("desk.sell"))
                             ).fontWeight(.medium)

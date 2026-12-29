@@ -37,15 +37,21 @@ final class WatchAssistant: ObservableObject {
     @Published private(set) var holdingAwake = false
 
     func updateActivity(open: Set<Market>) {
-        let enabled = running && !suspended && !awaitingSnapshot && settings.monitoring
+        let enabled =
+            running && !suspended && !awaitingSnapshot && settings.monitoring
             && refresher?.privacyHidden == false && refresher?.isOffline == false
-        let active = enabled && !open.isEmpty && (refresher.map { ref in
-            settings.symbols(in: ref.snapshot).contains { open.contains($0.market) }
-        } ?? false)
+        let active =
+            enabled && !open.isEmpty
+            && (refresher.map { ref in
+                ref.snapshot.positions.contains { open.contains($0.holding.symbol.market) }
+                    || (settings.includeWatchlist
+                        && ref.snapshot.watchlist.contains { open.contains($0.symbol.market) })
+            } ?? false)
         if !active, coverage.checked != nil { coverage = WatchCoverage() }
         let keep = active && settings.keepAwake == true
         if keep && activity == nil {
-            activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled], reason: L("desk.stay"))
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: [.idleSystemSleepDisabled], reason: L("desk.stay"))
             holdingAwake = true
         } else if !keep, let token = activity {
             ProcessInfo.processInfo.endActivity(token)
@@ -58,7 +64,8 @@ final class WatchAssistant: ObservableObject {
         self.clock = clock
         self.portfolios = portfolios
         self.defaults = defaults
-        remote = RemoteAgent(defaults: defaults, clock: clock,
+        remote = RemoteAgent(
+            defaults: defaults, clock: clock,
             books: { try await portfolios.research($0) },
             profiles: { try CredentialStore.read(.analysis).map(RemoteProfile.decodeProfiles) ?? [] })
         let plan = defaults.data(forKey: Self.planKey).flatMap {
@@ -173,13 +180,18 @@ final class WatchAssistant: ObservableObject {
         guard running, settings.monitoring, !suspended, let refresher,
             !refresher.privacyHidden, !refresher.isOffline
         else { return }
-        let now=Date()
-        let symbols=WatchCoverage.open(settings.symbols(in:snapshot),clock:clock,at:now)
-        let fresh = symbols.filter { snapshot.freshSymbols.contains($0) && !snapshot.estimated($0) && snapshot.allQuotes[$0]?.isRecent(at:now) == true }
-        if let transition = coverage.observe(symbols,fresh:fresh,at:now),settings.connectionAlerts == true,
-           NotificationService.shared.authorizationStatus == .authorized {
-            NotificationService.shared.send(identifier:"panbar.coverage.\(transition.rawValue)",title:L("watch.monitor"),
-                body:transition == .gap ? L("desk.lost"):L("desk.restored"),sound:settings.sound)
+        let now = Date()
+        let symbols = WatchCoverage.open(settings.symbols(in: snapshot), clock: clock, at: now)
+        let fresh = symbols.filter {
+            snapshot.freshSymbols.contains($0) && !snapshot.estimated($0)
+                && snapshot.allQuotes[$0]?.isRecent(at: now) == true
+        }
+        if let transition = coverage.observe(symbols, fresh: fresh, at: now), settings.connectionAlerts == true,
+            NotificationService.shared.authorizationStatus == .authorized
+        {
+            NotificationService.shared.send(
+                identifier: "panbar.coverage.\(transition.rawValue)", title: L("watch.monitor"),
+                body: transition == .gap ? L("desk.lost") : L("desk.restored"), sound: settings.sound)
         }
         let signals = engine.observe(
             snapshot, settings: settings, reports: scope == snapshot.portfolioID ? reports : [],
@@ -202,7 +214,8 @@ final class WatchAssistant: ObservableObject {
 
     func closeReviews(_ keys: [String]) {
         guard running, !suspended, !awaitingSnapshot, let refresher, !refresher.isOffline,
-              !refresher.privacyHidden, refresher.snapshot.portfolioID == scope else { return }
+            !refresher.privacyHidden, refresher.snapshot.portfolioID == scope
+        else { return }
         let snap = refresher.snapshot
         let active = Set(snap.positions.map(\.holding.symbol) + snap.watchlist.map(\.symbol))
         remote.schedule(scope: scope, keys: keys, active: active)

@@ -11,7 +11,7 @@ struct WatchDesk: View {
     @State private var tab: Int
     @State private var message: String?
     @State private var query = ""
-    @State private var desk=false
+    @State private var desk = false
 
     @MainActor init(assistant: WatchAssistant, tab: Int = 0, initial: WatchSettings? = nil) {
         self.assistant = assistant
@@ -85,7 +85,7 @@ struct WatchDesk: View {
                     }.buttonStyle(.borderedProminent).disabled(!draft.valid || draft == assistant.settings)
                 }.font(.caption).padding(12)
             }
-        }.sheet(isPresented:$desk) {
+        }.sheet(isPresented: $desk) {
             PortfolioDesk(assistant: assistant)
         }.onChange(of: draft) { _ in message = nil }
             .onAppear { assistant.loadReports(for: refresher) }
@@ -130,9 +130,9 @@ struct WatchDesk: View {
         }
         Section {
             HStack {
-                Label(L("desk.title"),systemImage:"chart.xyaxis.line").font(.headline)
+                Label(L("desk.title"), systemImage: "chart.xyaxis.line").font(.headline)
                 Spacer()
-                Button(L("desk.open")) {desk=true}.buttonStyle(.borderedProminent)
+                Button(L("desk.open")) { desk = true }.buttonStyle(.borderedProminent)
             }
             Text(L("desk.note")).font(.caption).foregroundColor(.secondary)
         }
@@ -205,7 +205,7 @@ struct WatchDesk: View {
             Toggle(L("watch.include"), isOn: $draft.includeWatchlist)
             Text(L("watch.monitorHelp")).font(.caption).foregroundColor(.secondary)
         }
-        ContinuousControls(assistant:assistant, draft:$draft)
+        ContinuousControls(assistant: assistant, draft: $draft)
         Section(L("watch.signals")) {
             Toggle(L("watch.signalToggle"), isOn: $draft.signals)
             Toggle(L("watch.riskToggle"), isOn: $draft.risk)

@@ -57,7 +57,7 @@ struct SearchBox: View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(focused ? Color.accentColor : .secondary).accessibilityHidden(true)
-            TextField(title, text: $text)
+            TextField(title, text: $text, prompt:Text(verbatim:title))
                 .textFieldStyle(.plain).labelsHidden().focused($focused)
                 .accessibilityLabel(Text(title))
                 .onSubmit { submit?() }

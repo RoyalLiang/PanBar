@@ -164,7 +164,7 @@ private struct IntradayTapePanel: View {
                         Text(L("prints.time")).frame(width: 80, alignment: .leading)
                         Spacer()
                         Text(L("prints.price"))
-                        Text(sample.source == .sina ? L("live.shares") : L("prints.raw")).frame(
+                        Text(sample.source == .sina ? L("prints.shares") : L("prints.raw")).frame(
                             width: 114, alignment: .trailing)
                     }.foregroundColor(.secondary).font(.caption)
                     ForEach(0..<min(7, sample.rows.count), id: \.self) { idx in

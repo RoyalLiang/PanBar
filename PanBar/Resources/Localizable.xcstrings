@@ -1,6 +1,36 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "desk.cycle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "All periods" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部周期" } }
+      }
+    },
+    "desk.market" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "All markets" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部市场" } }
+      }
+    },
+    "desk.aiWindow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Matches retained remote reports. Reviews after the next opening are excluded from measured outcomes." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅匹配本机保留的远端研报。次日开盘后补做的复核不计入已到期样本。" } }
+      }
+    },
+    "desk.find" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Search by ticker" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索标的代码" } }
+      }
+    },
+    "prints.shares" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shares" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交量（股）" } }
+      }
+    },
     "prints.ready" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Available during trading with a fresh quote." } },
@@ -621,8 +651,8 @@
     },
     "auto.off" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Off by default. Select active research plans and authorize live moves, daily or weekly reviews." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "默认关闭。选择已启用自动复盘的标的，可分别授权盘中异动、日报和周报。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Off by default. Choose active plans for live, daily, weekly or portfolio reviews." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "默认关闭。选择自动复盘标的，分别授权盘中异动、日报、周报或组合研判。" } }
       }
     },
     "auto.scope" : {
