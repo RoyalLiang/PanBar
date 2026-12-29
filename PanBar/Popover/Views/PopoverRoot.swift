@@ -5,7 +5,7 @@ struct PopoverRoot: View {
     @EnvironmentObject var refresher: QuoteRefresher
     @Environment(\.container) private var container
 
-    /// 每 30 秒强制重算市场状态(开市/午休/休市切换);用 timer trigger 让 @State 变化触发重渲染
+    /// 每 3 秒强制重算市场状态(开市/午休/休市切换);用 timer trigger 让 @State 变化触发重渲染
     @State private var statusTick: Date = Date()
     private let statusTimer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
 
@@ -28,6 +28,7 @@ struct PopoverRoot: View {
             Divider()
             footer
         }
+        .panBarControls()
         .onReceive(statusTimer) { statusTick = $0 }
     }
 

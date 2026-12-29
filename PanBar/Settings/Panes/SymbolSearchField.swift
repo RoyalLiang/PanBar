@@ -1,47 +1,39 @@
 import SwiftUI
-import Combine
 
 @MainActor
 final class SymbolSearchViewModel: ObservableObject {
-    @Published var query: String = ""
-    @Published var results: [SymbolSearchResult] = []
-    @Published var loading: Bool = false
+    @Published private(set) var query = ""
+    @Published private(set) var results: [SymbolSearchResult] = []
+    @Published private(set) var loading = false
+    @Published private(set) var failed = false
 
     private var service: SearchProvider?
     private var task: Task<Void, Never>?
 
-    func bind(_ service: SearchProvider?) {
-        self.service = service
-    }
+    func bind(_ service: SearchProvider?) { self.service = service }
 
     func updateQuery(_ q: String) {
-        query = q
         task?.cancel()
-        let trimmed = q.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty {
-            results = []
-            loading = false
-            return
-        }
-        loading = true
+        task = nil
+        query = q
+        results = []
+        failed = false
+        let trimmed = SymbolSearch.normalized(q)
+        loading = !trimmed.isEmpty
+        guard loading else { return }
         task = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 300_000_000)  // 300ms debounce
-            guard let self = self, !Task.isCancelled else { return }
-            guard let service = self.service else { self.loading = false; return }
+            try? await Task.sleep(nanoseconds: 250_000_000)
+            guard !Task.isCancelled, let self else { return }
             do {
+                guard let service = self.service else { throw ProviderError.empty }
                 let hits = try await service.search(trimmed)
-                guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    self.results = hits
-                    self.loading = false
-                }
+                guard !Task.isCancelled, query == q else { return }
+                results = hits
             } catch {
-                guard !Task.isCancelled else { return }
-                await MainActor.run {
-                    self.results = []
-                    self.loading = false
-                }
+                guard !Task.isCancelled, query == q else { return }
+                failed = true
             }
+            loading = false
         }
     }
 }
@@ -49,102 +41,43 @@ final class SymbolSearchViewModel: ObservableObject {
 struct SymbolSearchField: View {
     @ObservedObject var vm: SymbolSearchViewModel
     var onPick: (SymbolSearchResult) -> Void
-
-    @State private var localQuery: String = ""
+    @State private var cursor = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundColor(.secondary)
-                TextField(L("search.placeholder", comment: ""), text: $localQuery)
-                    .textFieldStyle(.plain)
-                    .onChange(of: localQuery) { value in
+            SearchBox(
+                title: L("search.placeholder"),
+                text: Binding(
+                    get: { vm.query },
+                    set: { value in
+                        cursor = 0
                         vm.updateQuery(value)
-                    }
-                if vm.loading {
-                    ProgressView()
-                        .controlSize(.small)
-                } else if !localQuery.isEmpty {
-                    Button {
-                        localQuery = ""
-                        vm.updateQuery("")
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(Color.primary.opacity(0.06))
-            .clipShape(RoundedRectangle(cornerRadius: 6))
-
+                    }), loading: vm.loading,
+                move: { step in
+                    cursor = max(0, min(vm.results.count - 1, cursor + step))
+                },
+                submit: {
+                    if let hit = vm.results[safe: cursor] { pick(hit.symbol) }
+                })
             if !vm.results.isEmpty {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(vm.results) { result in
-                            Button {
-                                onPick(result)
-                                localQuery = ""
-                                vm.updateQuery("")
-                            } label: {
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(result.name)
-                                            .font(.system(size: 12, weight: .medium))
-                                        Text(displayCode(result.symbol))
-                                            .font(.system(size: 10))
-                                            .foregroundColor(.secondary)
-                                    }
-                                    Spacer()
-                                    Text(marketBadge(result.symbol.market))
-                                        .font(.system(size: 9, weight: .semibold))
-                                        .padding(.horizontal, 5)
-                                        .padding(.vertical, 1)
-                                        .background(badgeColor(result.symbol.market).opacity(0.18))
-                                        .foregroundColor(badgeColor(result.symbol.market))
-                                        .clipShape(RoundedRectangle(cornerRadius: 3))
-                                }
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 6)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            Divider().opacity(0.4)
-                        }
-                    }
+                let items = vm.results.map { ChoiceItem(id: $0.symbol, symbol: $0.symbol, name: $0.name) }
+                ChoiceRows(items: items, cursor: $cursor, selected: nil) { pick($0.id) }
+                    .frame(height: min(180, CGFloat(items.count) * 46 + 8))
+            } else if vm.failed {
+                HStack {
+                    Text(L("control.failed")).font(.caption).foregroundColor(.secondary)
+                    Button(L("control.retry")) { vm.updateQuery(vm.query) }.buttonStyle(.link)
                 }
-                .frame(maxHeight: 180)
-                .background(Color.primary.opacity(0.03))
-                .clipShape(RoundedRectangle(cornerRadius: 6))
-            } else if !localQuery.isEmpty && !vm.loading {
-                Text(L("search.noResults", comment: ""))
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary)
-                    .padding(.horizontal, 10)
+            } else if !vm.loading && !SymbolSearch.normalized(vm.query).isEmpty {
+                Text(L("search.noResults")).font(.caption).foregroundColor(.secondary)
             }
-        }
+        }.onDisappear { vm.updateQuery("") }
     }
 
-    private func displayCode(_ s: SymbolID) -> String {
-        s.market == .us ? s.code.uppercased() : s.code
-    }
-
-    private func marketBadge(_ m: Market) -> String {
-        switch m {
-        case .a:  return "A"
-        case .hk: return "HK"
-        case .us: return "US"
-        }
-    }
-
-    private func badgeColor(_ m: Market) -> Color {
-        switch m {
-        case .a:  return .red
-        case .hk: return .purple
-        case .us: return .blue
-        }
+    private func pick(_ id: SymbolID) {
+        guard let hit = vm.results.first(where: { $0.symbol == id }) else { return }
+        cursor = 0
+        vm.updateQuery("")
+        onPick(hit)
     }
 }

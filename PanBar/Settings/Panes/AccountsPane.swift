@@ -9,9 +9,16 @@ struct PortfolioSelector: View {
 
     var body: some View {
         Menu {
-            Button(L("portfolio.all")) { select(nil) }
+            Button { select(nil) } label: {
+                if container.refresher.snapshot.portfolioID == nil { Label(L("portfolio.all"), systemImage: "checkmark") }
+                else { Text(L("portfolio.all")) }
+            }
             ForEach(accounts) { account in
-                Button(account.name) { select(account.id) }
+                Button { select(account.id) } label: {
+                    if container.refresher.snapshot.portfolioID == account.id {
+                        Label(account.name, systemImage: "checkmark")
+                    } else { Text(verbatim: account.name) }
+                }
             }
             Divider()
             Button(L("portfolio.accounts")) { SettingsWindowController.shared.show(pane: .accounts) }
@@ -19,8 +26,10 @@ struct PortfolioSelector: View {
             Image(systemName: "briefcase")
         }
         .menuStyle(.borderlessButton)
-        .frame(width: 36)
-        .help(L("portfolio.account"))
+        .frame(width: 31)
+        .controlSurface()
+        .accessibilityLabel(Text(L("portfolio.account")))
+        .help(container.refresher.snapshot.portfolioName ?? L("portfolio.all"))
         .onAppear {
             do { accounts = try container.portfolios.accounts() }
             catch { NSAlert(error: error).runModal() }
@@ -258,12 +267,9 @@ private struct TradeEditor: View {
             }.onChange(of: kind) { next in
                 if next != .buy && selection == nil { selection = candidates.first?.id }
             }
-            Picker(L("col.symbol"), selection: $selection) {
-                Text(kind == .buy ? L("trade.new") : L("trade.select")).tag(UUID?.none)
-                ForEach(candidates) { h in
-                    Text("\(h.symbol.code) \(h.name) · \(h.quantity)").tag(Optional(h.id))
-                }
-            }
+            SearchableChoice(title: L("col.symbol"), items: candidates.map { holding in
+                ChoiceItem(id: holding.id, symbol: holding.symbol, name: holding.name, detail: "\(holding.quantity)")
+            }, selection: $selection, emptyTitle: kind == .buy ? L("trade.new") : L("trade.select"))
             if selection == nil && kind == .buy {
                 Picker(L("col.market"), selection: $market) {
                     ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }

@@ -1,6 +1,216 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "agent.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Batch plans" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "批量计划" } }
+      }
+    },
+    "agent.shortcut" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Set up automatic reviews and batch plans" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设置自动复盘与批量计划" } }
+      }
+    },
+    "agent.both" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily and weekly" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日线与周线" } }
+      }
+    },
+    "agent.daily" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily only" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅日线" } }
+      }
+    },
+    "agent.weekly" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Weekly only" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅周线" } }
+      }
+    },
+    "agent.timing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Model & alerts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型分析与提醒" } }
+      }
+    },
+    "agent.local" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地复盘" } }
+      }
+    },
+    "agent.mainland" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A-share feeds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "A 股多源" } }
+      }
+    },
+    "agent.pause" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pause plans" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂停计划" } }
+      }
+    },
+    "agent.checked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last checked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次检查" } }
+      }
+    },
+    "agent.check" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check due plans" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查到期计划" } }
+      }
+    },
+    "agent.checkHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check saved plans across portfolios. Close times, retry limits and privacy settings still apply." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查所有组合的已保存计划。遵守收盘时间、重试间隔和隐私设置。" } }
+      }
+    },
+    "agent.errors" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check errors" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查失败" } }
+      }
+    },
+    "agent.important" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Important signals only" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只提醒重点信号" } }
+      }
+    },
+    "agent.importantHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only flag conflicts, unusual blocks, rating shifts or disagreement, large drawdowns or volume spikes." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅提醒信号冲突、大单异常、评级变化或分歧、显著回撤及放量。" } }
+      }
+    },
+    "agent.holdings" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Holdings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅持仓" } }
+      }
+    },
+    "agent.watchlist" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Watchlist" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅自选" } }
+      }
+    },
+    "agent.filtered" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add matches" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "加选匹配项" } }
+      }
+    },
+    "agent.skip" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Skip" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跳过" } }
+      }
+    },
+    "agent.rules" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local rules" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地规则摘要" } }
+      }
+    },
+    "agent.back" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Back" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "返回修改" } }
+      }
+    },
+    "agent.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview changes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预览变更" } }
+      }
+    },
+    "agent.apply" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apply" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "生效" } }
+      }
+    },
+    "agent.offline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Turn off research downloads for selected tickers and use existing evidence." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭所选标的的复盘数据下载，仅使用已有证据。" } }
+      }
+    },
+    "agent.network" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use only where authorized. Listed feeds receive each symbol and replace the matching sample on success. Manual imports are preserved." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅在获得授权时启用。按下方清单向腾讯、新浪、东方财富发送代码，成功后替换对应样本。手动导入的数据保留。" } }
+      }
+    },
+    "agent.pauseHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop scheduled downloads, inference and alerts. Keep evidence, plan settings and past reviews." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止自动下载、模型分析和提醒，保留资料、计划参数与历史复盘。" } }
+      }
+    },
+    "agent.inactive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Skipped because the plan is inactive" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跳过未启用的计划" } }
+      }
+    },
+    "agent.protected" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Downloads disabled for manually imported data" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已为手动导入的数据关闭对应下载" } }
+      }
+    },
+    "agent.unsupported" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only Shanghai and Shenzhen A-shares are supported. This instrument stays unchanged." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅支持沪深 A 股，该标的保持不变" } }
+      }
+    },
+    "agent.replace" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save updates the listed plans. Skipped instruments keep their settings." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存会更新列出的计划。跳过的标的保持原设置。" } }
+      }
+    },
+    "control.clearSelection" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清空选择" } }
+      }
+    },
+    "control.clear" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear text" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清空输入" } }
+      }
+    },
+    "control.filter" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Search ticker, name or pinyin" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索代码、名称或拼音" } }
+      }
+    },
+    "control.retry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Retry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重试" } }
+      }
+    },
+    "control.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Search unavailable. You can enter the ticker manually." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索服务暂不可用，可手动输入。" } }
+      }
+    },
     "live.depth" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Order book" } },
@@ -879,7 +1089,7 @@
     },
     "lab.notify" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Notify on new daily report" } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Notify on new reports" } },
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "报告更新时提醒" } }
       }
     },

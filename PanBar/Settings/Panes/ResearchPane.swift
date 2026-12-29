@@ -7,6 +7,8 @@ struct ResearchPane: View {
     @EnvironmentObject private var refresher: QuoteRefresher
     @State private var selected: SymbolID?
     @State private var board = false
+    @State private var automation = false
+    @State private var revision = 0
     @State private var saved: [SymbolID] = []
     @State private var error: String?
     private var snap: PortfolioSnapshot { refresher.snapshot }
@@ -20,33 +22,39 @@ struct ResearchPane: View {
             HStack {
                 if let container { PortfolioSelector(container: container) }
                 if !symbols.isEmpty {
-                    Picker(
-                        L("lab.symbol"),
-                        selection: Binding(
-                            get: { selected.flatMap { symbols.contains($0) ? $0 : nil } ?? symbols.first },
-                            set: { selected = $0 })
-                    ) {
-                        ForEach(symbols, id: \.self) { item in
-                            Text(verbatim: item.description + " " + (snap.allQuotes[item]?.name ?? "")).tag(
-                                Optional(item))
-                        }
-                    }
+                    SearchableChoice(title: L("lab.symbol"), items: symbols.map { item in
+                        ChoiceItem(id: item, symbol: item, name: snap.instrumentName(item))
+                    }, selection: Binding(
+                        get: { selected.flatMap { symbols.contains($0) ? $0 : nil } ?? symbols.first },
+                        set: { selected = $0 }))
                 }
+                Button(L("agent.title")) { automation = true }.disabled(symbols.isEmpty)
                 Button(L("feed.board")) { board = true }
             }.padding(12)
+                .sheet(isPresented: $automation) {
+                    AutomationSheet(snapshot: snap, symbols: symbols) { applied in
+                        if !applied.isEmpty {
+                            saved = Array(Set(saved).union(applied))
+                            revision += 1
+                        }
+                        automation = false
+                    }
+                }
                 .sheet(isPresented: $board) {
                     ResearchBoard(snapshot: snap) { symbol in
                         board = false
                         if let symbol { selected = symbol }
                     }
                 }
+            ReviewRunStatus()
+                .padding(.horizontal, 12).padding(.bottom, 9)
             Divider()
             if let error { Text(error).foregroundColor(.red) }
             if let symbol = selected.flatMap({ symbols.contains($0) ? $0 : nil }) ?? symbols.first {
                 ResearchDesk(book: ResearchBook(scope: snap.portfolioID, symbol: symbol)) { kept in
                     saved.removeAll { $0 == symbol }
                     if kept { saved.append(symbol) }
-                }.id(symbol)
+                }.id(symbol).id(revision)
             } else {
                 Text(L("lab.add")).foregroundColor(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -249,7 +257,7 @@ struct ResearchDesk: View {
             Toggle(L("lab.auto"), isOn: $automatic)
             ResearchPlanControls(symbol: book.symbol, plan: $plan, online: $online, onDevice: $onDevice)
                 .disabled(!automatic)
-            Toggle(L("lab.notify"), isOn: $notify).disabled(!automatic)
+            ReviewTimingControls(plan: $plan, notify: $notify).disabled(!automatic)
             Text(L("lab.scheduleHelp")).font(.caption).foregroundColor(.secondary)
             Button(L("action.save")) { perform(.save) }.disabled(stale)
         }
@@ -386,11 +394,8 @@ struct ResearchDesk: View {
                     item.online = automatic && online
                     item.onDevice = automatic && onDevice
                     item.notify = automatic && notify
-                    if !item.onDevice || plan.model != current.plan.model || plan.focus != current.plan.focus {
-                        item.ranked = nil
-                        for i in item.cards.indices { item.cards[i].clearRanking() }
-                    }
                     item.plan = plan
+                    item.resetRankingIfNeeded(previous: current)
                     item.plan.trades = automatic && plan.trades
                     item.plan.ratings = automatic && plan.ratings
                 }
@@ -399,6 +404,7 @@ struct ResearchDesk: View {
                 if save {
                     item = try await repo.saveResearch(item)
                     changed(true)
+                    if case .save = action, item.notify { NotificationService.shared.requestAuthorizationIfNeeded() }
                     refresher.reviewScheduleChanged()
                 }
                 guard !Task.isCancelled, isActive else { return }

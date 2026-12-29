@@ -17,6 +17,23 @@ import XCTest
 final class SymbolSearchTests: XCTestCase {
     private let search = SymbolSearch()
 
+    func testLocalTickerNameAndPinyinSearch() {
+        for key in ["sh600519", "600519.SH", " 600519.SS ", "茅台", "gzmt", "maotai"] {
+            XCTAssertTrue(SymbolSearch.matches(key, symbol: mainland, name: "贵州茅台"), key)
+        }
+        XCTAssertFalse(SymbolSearch.matches("xyz", symbol: mainland, name: "贵州茅台"))
+        XCTAssertEqual(SymbolSearch.normalized("sz000001"), "000001")
+        XCTAssertEqual(SymbolSearch.normalized("BRK.B"), "BRK.B")
+    }
+
+    func testSearchQueryCannotAddParameters() throws {
+        let url = try XCTUnwrap(SymbolSearch.request("A&B#=x"))
+        let parts = try XCTUnwrap(URLComponents(url: url, resolvingAgainstBaseURL: false))
+        XCTAssertEqual(parts.queryItems?.count, 4)
+        XCTAssertEqual(parts.queryItems?.first(where: { $0.name == "q" })?.value, "A&B#=x")
+        XCTAssertNil(parts.fragment)
+    }
+
     private struct MarketCase {
         let label: String        // 用例说明(失败时打印)
         let raw: String          // 原始响应(真实抓取)

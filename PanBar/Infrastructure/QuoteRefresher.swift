@@ -59,11 +59,17 @@ final class QuoteRefresher: ObservableObject {
     private var lastChecks: [String: [DayAttribution.Gap]] = [:]
     private var reviewTask: Task<Void, Never>?
     @Published private(set) var reviewRevision = 0
+    @Published private(set) var reviewProgress: String?
+    @Published private(set) var lastReviewCheck: Date?
+    @Published private(set) var reviewErrors = 0
+    private var reviewGeneration = 0
 
     // The market polling loop is allowed to sleep after the close. Keep
     // a separate check for delayed bars, revisions and launch/wake catch-up.
     func reviewScheduleChanged() {
         reviewTask?.cancel()
+        reviewGeneration &+= 1
+        reviewProgress = nil
         guard task != nil, !privacyHidden, !sleeping else { return }
         reviewTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -76,22 +82,29 @@ final class QuoteRefresher: ObservableObject {
     }
 
     private func runReviews() async {
+        let generation = reviewGeneration
         let runner = ResearchRunner(repository: portfolios, clock: clock)
+        reviewProgress = L("loading")
+        defer { if generation == reviewGeneration { reviewProgress = nil } }
+        var errors = 0
         var notify = false
         do {
             let keys = try await portfolios.researchKeys(automaticOnly: true)
-            guard !keys.isEmpty else { return }
-            for key in keys {
+            for (offset, key) in keys.enumerated() {
                 guard !Task.isCancelled, !privacyHidden, !sleeping else { return }
                 do {
-                    let flag = try await runner.run(key, now: Date(), online: !offline)
+                    reviewProgress = "\(offset + 1) / \(keys.count)"
+                    let flag = try await runner.run(key, now: Date(), online: !offline,
+                                                    allowNotification: NotificationService.shared.authorizationStatus == .authorized)
                     notify = notify || flag
                 } catch StoreError.changed { continue }
                 catch is CancellationError { return }
-                catch { storageError = error.localizedDescription }
+                catch { errors += 1; storageError = error.localizedDescription }
             }
             guard !Task.isCancelled, !privacyHidden, !sleeping else { return }
-            reviewRevision &+= 1
+            lastReviewCheck = Date()
+            reviewErrors = errors
+            if !keys.isEmpty { reviewRevision &+= 1 }
             if notify, NotificationService.shared.authorizationStatus == .authorized {
                 NotificationService.shared.send(identifier: "panbar.research", title: "PanBar",
                                                 body: L("lab.ready"), sound: false)

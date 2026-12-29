@@ -25,29 +25,70 @@ extension PortfolioRepository {
     /// downloads or replace newer manually imported observations.
     func saveResearch(_ book: ResearchBook, removing: Bool = false) async throws -> ResearchBook {
         try await dbPool.write { db in
-            try Task.checkCancellation()
-            let existing = try String.fetchOne(
-                db, sql: "SELECT stamp FROM localResearch WHERE id=?", arguments: [book.id])
-            guard existing == book.stamp?.uuidString else { throw StoreError.changed }
-            if removing {
-                try db.execute(sql: "DELETE FROM localResearch WHERE id=?", arguments: [book.id])
-                return ResearchBook(scope: book.scope, symbol: book.symbol)
-            }
-            if let scope = book.scope {
-                guard try Self.accounts(in: db, base: .cny).contains(where: { $0.id == scope }) else {
-                    throw StoreError.changed
-                }
-            }
-            var fresh = book
-            let stamp = UUID()
-            fresh.stamp = stamp
-            try db.execute(
-                sql: """
-                    INSERT INTO localResearch(id, stamp, enabled, payload) VALUES (?,?,?,?)
-                    ON CONFLICT(id) DO UPDATE SET stamp=excluded.stamp, enabled=excluded.enabled, payload=excluded.payload
-                    """, arguments: [fresh.id, stamp.uuidString, fresh.automatic, try JSONEncoder().encode(fresh)])
-            return fresh
+            try Self.writeResearch(book, removing: removing, in: db)
         }
+    }
+
+    func automationPreview(scope: UUID?, symbols: [SymbolID]) async throws -> [ResearchBook] {
+        try await dbPool.read { db in
+            var result = [ResearchBook]()
+            for symbol in symbols {
+                try Task.checkCancellation()
+                let empty = ResearchBook(scope: scope, symbol: symbol)
+                guard
+                    let payload = try Data.fetchOne(
+                        db, sql: "SELECT payload FROM localResearch WHERE id=?", arguments: [empty.id])
+                else {
+                    result.append(empty)
+                    continue
+                }
+                let book = try JSONDecoder().decode(ResearchBook.self, from: payload)
+                guard book.id == empty.id, book.stamp != nil else { throw StoreError.invalidRecord }
+                result.append(book)
+            }
+            return result
+        }
+    }
+
+    /// One transaction across the entire preview. A concurrent import, delete,
+    /// runner update or account change rolls back all preceding writes.
+    func saveAutomation(_ changes: [ResearchBook], scope: UUID?) async throws {
+        try await dbPool.write { db in
+            var seen = Set<SymbolID>()
+            for book in changes {
+                guard book.scope == scope, seen.insert(book.symbol).inserted else { throw StoreError.invalidRecord }
+                _ = try Self.writeResearch(book, removing: false, in: db)
+            }
+            try Task.checkCancellation()
+        }
+    }
+
+    private static func writeResearch(_ book: ResearchBook, removing: Bool, in db: GRDB.Database) throws
+        -> ResearchBook
+    {
+        try Task.checkCancellation()
+        guard book.symbol.isValid else { throw StoreError.invalidRecord }
+        let existing = try String.fetchOne(
+            db, sql: "SELECT stamp FROM localResearch WHERE id=?", arguments: [book.id])
+        guard existing == book.stamp?.uuidString else { throw StoreError.changed }
+        if removing {
+            try db.execute(sql: "DELETE FROM localResearch WHERE id=?", arguments: [book.id])
+            return ResearchBook(scope: book.scope, symbol: book.symbol)
+        }
+        if let scope = book.scope {
+            guard try Self.accounts(in: db, base: .cny).contains(where: { $0.id == scope }) else {
+                throw StoreError.changed
+            }
+        }
+        var fresh = book
+        let stamp = UUID()
+        fresh.stamp = stamp
+        try db.execute(
+            sql: """
+                INSERT INTO localResearch(id, stamp, enabled, payload) VALUES (?,?,?,?)
+                ON CONFLICT(id) DO UPDATE SET stamp=excluded.stamp, enabled=excluded.enabled, payload=excluded.payload
+                """, arguments: [fresh.id, stamp.uuidString, fresh.automatic, try JSONEncoder().encode(fresh)])
+        return fresh
     }
 
     func researchReview(_ input: ResearchBook, calendar: ResearchCalendar, now: Date) async throws -> ResearchBook {
@@ -65,7 +106,7 @@ struct ResearchRunner: Sendable {
 
     func run(
         _ key: String, now: Date, online: Bool, provider: any ResearchFeed = MarketResearchFeed(),
-        ranker: any ReviewRanker = DeviceReviewRanker()
+        ranker: any ReviewRanker = DeviceReviewRanker(), allowNotification: Bool = true
     )
         async throws -> Bool
     {
@@ -81,7 +122,7 @@ struct ResearchRunner: Sendable {
         next = try await repository.researchReview(next, calendar: calendar, now: now)
         next = try await next.rankedCards(now: now, using: ranker)
         try Task.checkCancellation()
-        let alert = next.claimNotification()
+        let alert = allowNotification && next.claimNotification()
         if next != old { _ = try await repository.saveResearch(next) }
         return alert
     }

@@ -12,6 +12,7 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             footer
         }
+        .panBarControls()
         .frame(width: 520, height: 400)
     }
 

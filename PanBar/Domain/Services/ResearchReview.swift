@@ -310,8 +310,8 @@ struct ResearchBook: Codable, Sendable, Equatable, Identifiable {
     }
 
     mutating func claimNotification() -> Bool {
-        guard automatic, notify, let card = latest, card.verified,
-            !card.signals.isEmpty, notified != card.day
+        guard automatic, notify, let card = notificationCandidate,
+            (notified ?? "") < card.day
         else { return false }
         notified = card.day
         return true

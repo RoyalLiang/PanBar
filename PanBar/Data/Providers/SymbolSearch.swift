@@ -52,12 +52,45 @@ final class SymbolSearch: SearchProvider {
         self.http = http
     }
 
+    static func normalized(_ text: String) -> String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let token = trimmed.lowercased()
+        for exchange in ["sh", "sz", "ss"] {
+            let code: String
+            if token.hasPrefix(exchange) { code = String(token.dropFirst(2)) }
+            else if token.hasSuffix("." + exchange) { code = String(token.dropLast(3)) }
+            else { continue }
+            if code.utf8.count == 6 && code.utf8.allSatisfy({ (48...57).contains($0) }) { return code }
+        }
+        return trimmed
+    }
+
+    static func matches(_ query: String, symbol: SymbolID, name: String) -> Bool {
+        let key = normalized(query)
+        if key.isEmpty || symbol.description.localizedCaseInsensitiveContains(key)
+            || name.localizedCaseInsensitiveContains(key) { return true }
+        guard key.utf8.allSatisfy({ $0 < 128 }),
+              let latin = name.applyingTransform(.toLatin, reverse: false)?.applyingTransform(.stripDiacritics, reverse: false)
+        else { return false }
+        let words = latin.split(whereSeparator: \.isWhitespace)
+        let initials = String(words.compactMap(\.first))
+        return initials.localizedCaseInsensitiveContains(key) || words.joined().localizedCaseInsensitiveContains(key)
+    }
+
+    static func request(_ query: String) -> URL? {
+        let key = normalized(query)
+        guard !key.isEmpty, key.count <= 128 else { return nil }
+        var parts = URLComponents(string: "https://smartbox.gtimg.cn/s3/")
+        parts?.queryItems = [URLQueryItem(name: "v", value: "2"), URLQueryItem(name: "q", value: key),
+                            URLQueryItem(name: "t", value: "all"), URLQueryItem(name: "c", value: "1")]
+        return parts?.url
+    }
+
     func search(_ query: String) async throws -> [SymbolSearchResult] {
-        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return [] }
-        guard let encoded = trimmed.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else { return [] }
-        guard let url = URL(string: "https://smartbox.gtimg.cn/s3/?v=2&q=\(encoded)&t=all&c=1") else { return [] }
-        let text = try await http.fetchString(url: url, encoding: GBKDecoder.encoding)
+        guard let url = Self.request(query) else { return [] }
+        let text = try await http.fetchString(url: url, encoding: GBKDecoder.encoding, timeout: 5)
+        try Task.checkCancellation()
+        guard text.contains("v_hint=") else { throw HTTPError.decoding }
         return parse(text)
     }
 

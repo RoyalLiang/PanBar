@@ -46,7 +46,7 @@ struct NotesPane: View {
                     Text(L("notes.due")).tag(1)
                     Text(L("notes.done")).tag(2)
                 }.pickerStyle(.segmented)
-                TextField(L("notes.find"), text: $query)
+                SearchBox(title: L("notes.find"), text: $query)
                 if let errorText { Text(errorText).foregroundColor(.red) }
             }
             Section {

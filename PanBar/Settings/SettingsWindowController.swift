@@ -183,7 +183,7 @@ struct SettingsRootView: View {
                 Label(L("privacy.hidden"), systemImage: "eye.slash")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                paneContent
+                paneContent.panBarControls()
             }
         }
         .onChange(of: refresher.privacyHidden) { if $0 { navigation.noteSeed = nil } }

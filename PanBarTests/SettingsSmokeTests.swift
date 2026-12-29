@@ -26,7 +26,19 @@ final class SettingsSmokeTests: XCTestCase {
         let sample = try XCTUnwrap(book.tape)
         let report = try await deps.portfolios.assetReport(account: account.id, base: account.baseCurrency)
         let latest = try XCTUnwrap(book.latest)
+        let choices = [ChoiceItem(id: book.symbol, symbol: book.symbol, name: "贵州茅台")]
+        var price = quote(book.symbol, at: fixture.now)
+        price.depth = MainlandDepth(fields: ["100", "42"] + Array(repeating: "0", count: 8) +
+            ["101", "28"] + Array(repeating: "0", count: 8), start: 0, unit: .lots)
         let windows = [
+            AnyView(AutomationSheet(snapshot: .empty, symbols: [book.symbol], finish: { _ in })),
+            AnyView(SearchableChoice(title: "Ticker", items: choices, selection: .constant(book.symbol))),
+            AnyView(ChoiceRows(items: choices, cursor: .constant(0), selected: book.symbol, pick: { _ in })),
+            AnyView(SearchBox(title: "Search", text: .constant("600519"), loading: true).environment(\.colorScheme, .dark)),
+            AnyView(QuoteDepthView(quote: price, scheme: .east, now: fixture.now, estimated: false, open: true)),
+            AnyView(QuoteDepthView(quote: price, scheme: .mono, now: fixture.now, estimated: true, open: false)
+                .environment(\.colorScheme, .dark)),
+            AnyView(Form { ReviewTimingControls(plan: .constant(ResearchPlan()), notify: .constant(true)) }),
             AnyView(Form { ResearchSourcesView(book: book, disabled: true, fetch: { _ in }) }),
             AnyView(
                 Form {
@@ -60,7 +72,7 @@ final class SettingsSmokeTests: XCTestCase {
         ]
         for form in windows {
             let view = NSHostingView(
-                rootView: form.environmentObject(deps.refresher)
+                rootView: form.panBarControls().environmentObject(deps.refresher)
                     .environmentObject(nav).environment(\.container, deps).frame(width: 720, height: 640))
             view.frame = NSRect(x: 0, y: 0, width: 720, height: 640)
             view.layoutSubtreeIfNeeded()

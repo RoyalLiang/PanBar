@@ -193,6 +193,71 @@ extension MarketResearchTests {
         XCTAssertNil(repeatBook.status(.prints).issue)
     }
 
+    func testBatchAutomationPreservesManualSourcesAndNeverSwitchesToYahoo() throws {
+        let preset = ReviewAutomation(preset: .mainland, model: .qwen, focus: .risk)
+        let empty = ResearchBook(scope: nil, symbol: f.symbol)
+        let ready = try XCTUnwrap(preset.applying(to: empty))
+        XCTAssertEqual(ready.selectedSources, [.tencent, .sina, .eastmoney])
+        XCTAssertTrue(ready.automatic && ready.onDevice)
+        XCTAssertNil(preset.applying(to: ResearchBook(scope: nil, symbol: apple)))
+        XCTAssertNil(preset.applying(to: ResearchBook(scope: nil, symbol: SymbolID(code:"510300", market:.a))))
+        let imported = try f.sample()
+        let kept = try XCTUnwrap(preset.applying(to: imported))
+        XCTAssertTrue(kept.selectedSources.isEmpty)
+        XCTAssertEqual(kept.rows, imported.rows)
+        XCTAssertEqual(kept.tape, imported.tape)
+        XCTAssertEqual(kept.papers, imported.papers)
+        var partial = empty
+        partial.apply(.bars(f.bars))
+        XCTAssertEqual(preset.applying(to: partial)?.selectedSources, [.sina, .eastmoney])
+        let paused = try XCTUnwrap(ReviewAutomation(preset: .pause).applying(to: ready))
+        XCTAssertFalse(paused.automatic)
+        XCTAssertTrue(paused.selectedSources.isEmpty)
+        XCTAssertEqual(paused.plan, ready.plan)
+        let local = try XCTUnwrap(ReviewAutomation().applying(to: ready))
+        XCTAssertTrue(local.automatic)
+        XCTAssertFalse(local.onDevice)
+        XCTAssertTrue(local.selectedSources.isEmpty)
+    }
+
+    func testWeeklyOnlyDoesNotRunDailyModelOrRepeatNotifications() async throws {
+        let plan = ReviewAutomation(frequency: .weekly, model: .gemma, notify: true)
+        let ranker = FixtureRanker()
+        var book = try XCTUnwrap(plan.applying(to: f.sample()))
+        book = try await book.rankedCards(now: f.now, using: ranker)
+        let calls = await ranker.calls
+        XCTAssertEqual(calls, [LocalModel.gemma.rawValue])
+        XCTAssertTrue(book.latest!.highlights.isEmpty)
+        XCTAssertEqual(book.notificationCandidate?.cadence, .weekly)
+        XCTAssertTrue(book.claimNotification())
+        XCTAssertFalse(book.claimNotification())
+        book.notified = nil
+        book.cards.removeAll { $0.cadence == .weekly && $0.day == f.grid.last }
+        XCTAssertFalse(book.claimNotification())
+        book.plan.frequency = .daily
+        XCTAssertTrue(book.claimNotification())
+        XCTAssertFalse(book.claimNotification())
+    }
+
+    func testPriorityFilterAndLegacySchedule() throws {
+        let old = ResearchPlan(history: .tencent)
+        let restored = try JSONDecoder().decode(ResearchPlan.self, from: JSONEncoder().encode(old))
+        XCTAssertNil(restored.frequency)
+        XCTAssertNil(restored.importantOnly)
+        var plain = ResearchBook(scope: nil, symbol: f.symbol)
+        plain.rows = Array(f.bars.suffix(1))
+        plain.rebuild(calendar: f.grid, sessions: [])
+        plain.automatic = true
+        plain.notify = true
+        plain.plan.importantOnly = true
+        XCTAssertFalse(plain.claimNotification())
+        var mixed = try f.sample()
+        mixed.automatic = true
+        mixed.notify = true
+        mixed.plan.importantOnly = true
+        XCTAssertTrue(mixed.claimNotification())
+    }
+
     func testOldAndTruncatedResponsesPreserveKnownGoodBars() async throws {
         var old = try f.sample()
         old.online = true
@@ -237,6 +302,39 @@ extension MarketResearchTests {
 }
 #if canImport(GRDB)
 final class AutoReviewIntegrationTests: XCTestCase {
+    func testStaleBatchRollsBackAllWritesAndRejectsAnotherScope() async throws {
+        let f = ResearchFixture()
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pool = try DatabasePool(path: dir.appendingPathComponent("plans.sqlite").path)
+        defer { try? pool.close() }
+        try Migrations.register(pool)
+        let repo = PortfolioRepository(dbPool: pool)
+        let scope = Portfolio.defaultID
+        let originals = try await repo.automationPreview(scope: scope, symbols: [apple, f.symbol])
+        let edits = originals.compactMap { ReviewAutomation().applying(to: $0) }
+        _ = try await repo.saveResearch(f.sample())
+        do {
+            try await repo.saveAutomation(edits, scope: scope)
+            XCTFail("an intervening import must win")
+        } catch StoreError.changed {}
+        let missing = try await repo.research(edits[0].id)
+        XCTAssertNil(missing)
+        let fresh = try await repo.automationPreview(scope: scope, symbols: [apple, f.symbol])
+        let updates = fresh.compactMap { ReviewAutomation().applying(to: $0) }
+        do {
+            try await repo.saveAutomation(updates, scope: nil)
+            XCTFail("scope mismatch")
+        } catch StoreError.invalidRecord {}
+        try await repo.saveAutomation(updates, scope: scope)
+        let keys = try await repo.researchKeys(automaticOnly: true)
+        XCTAssertEqual(Set(keys), Set(updates.map(\.id)))
+        let books = try await repo.automationPreview(scope: scope, symbols: [apple, f.symbol])
+        XCTAssertEqual(books.last?.rows, f.bars)
+        XCTAssertTrue(books.allSatisfy { $0.selectedSources.isEmpty })
+    }
+
     func testSavedScheduleAcrossDatabaseReopenAndCompetingImport() async throws {
         let f = ResearchFixture()
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

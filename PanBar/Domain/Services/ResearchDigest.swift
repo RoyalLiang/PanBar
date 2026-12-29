@@ -83,7 +83,7 @@ extension ResearchBook {
     func rankedCards(now: Date, using ranker: any ReviewRanker) async throws -> Self {
         guard onDevice && automatic, let model = LocalModel(rawValue: plan.model) else { return self }
         var updated = self
-        for cadence in [ResearchCard.Cadence.daily, .weekly] {
+        for cadence in [ResearchCard.Cadence.daily, .weekly] where (plan.frequency ?? .both).includes(cadence) {
             try Task.checkCancellation()
             guard let i = cards.firstIndex(where: { $0.cadence == cadence }) else { continue }
             var card = cards[i]

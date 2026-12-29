@@ -35,7 +35,14 @@ struct AnalysisPane: View {
     var body: some View {
         Form {
             options
-            if research == nil { preferences }
+            if research == nil {
+                Section {
+                    Button { navigation.selectedPane = .research } label: {
+                        Label(L("agent.shortcut"), systemImage: "calendar.badge.clock")
+                    }.disabled(job != nil)
+                }
+                preferences
+            }
             if remote {
                 RemoteModelSettings(selection: $profile).disabled(job != nil)
             }

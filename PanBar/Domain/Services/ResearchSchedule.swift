@@ -8,6 +8,8 @@ struct ResearchPlan: Codable, Equatable, Sendable {
     var ratings = false
     var model = LocalModel.system.rawValue
     var focus = AnalysisFocus.highlights
+    var frequency: ReviewFrequency?
+    var importantOnly: Bool?
 }
 
 struct FeedStatus: Codable, Equatable, Sendable {
