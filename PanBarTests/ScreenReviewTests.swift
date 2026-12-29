@@ -155,14 +155,20 @@ final class ScreenReviewTests: XCTestCase {
             now: { [date = f.now] in date }
         ).inspect(grant, symbol: symbol, events: [], monitored: false, offline: true)
         try await capture(
-            AgentPreviewContent(items: [work], live: false, checks: inspection.checks).padding(16),
-            "agent-input", 550, 740)
+            AgentPreviewContent(items: inspection.items, live: false, checks: inspection.checks).padding(16),
+            "agent-input", 550, 1040)
         let response = try work.request.interpret("F1|WHY\nF2|CHECK")
         let report = try work.report(response, at: f.now)
         try await capture(
             Form {
                 Section(L("auto.reports")) { AgentReportRow(report: report, snapshot: snap, expanded: true) }
-            }.formStyle(.grouped), "agent-report", 535, 748, dark: true)
+            }.formStyle(.grouped), "agent-report", 535, 590, dark: true)
+        let weekly = try XCTUnwrap(inspection.items.first { $0.context.cycle == .weekly })
+        let weeklyReport = try weekly.report(nil, at: f.now)
+        try await capture(
+            Form {
+                Section(L("auto.reports")) { AgentReportRow(report: weeklyReport, snapshot: snap, expanded: true) }
+            }.formStyle(.grouped), "agent-weekly", 535, 590)
         let desk = DeskFixture()
         let plans = try desk.pair()
         let rows = plans.map { WatchReport(book: $0, calendar: f.grid) }

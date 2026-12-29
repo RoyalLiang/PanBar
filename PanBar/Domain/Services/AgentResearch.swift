@@ -125,7 +125,7 @@ struct AgentRange: Codable, Equatable, Sendable {
     init?(book: ResearchBook, calendar: ResearchCalendar, card: ResearchCard, cycle: AgentCycle) {
         let series = ResearchSeries(rows: book.rows, calendar: calendar, through: card.day)
         let weekly = cycle == .weekly
-        let n = weekly ? 10 : 20
+        let n = weekly ? CandleCriteria.weeklyPeriods : CandleCriteria.dailyPeriods
         let exclude = cycle == .live ? 0 : 1
         let stats = weekly ? series.weeklyStats : series.dailyStats
         guard stats.count >= n + exclude else { return nil }

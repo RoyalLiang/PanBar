@@ -331,12 +331,12 @@ private struct CriteriaSummary: View {
             Text(L("criteria.title")).fontWeight(.medium)
             let ratio = criteria.volumeRatio.map { String(format: "%.2f×", $0) } ?? "—"
             Text(
-                verbatim: "MA5 / MA\(criteria.periods) − 1   " + ResearchSignal.pct(criteria.meanSpread)
-                    + "   ·   " + L("lab.relative") + " " + ratio
+                verbatim: "MA5 / MA\(criteria.periods) − 1 = " + ResearchSignal.pct(criteria.meanSpread)
+                    + "   ·   " + CandleCriteria.volumeTitle(periods: criteria.periods) + " " + ratio
             )
             .monospacedDigit().foregroundColor(.secondary)
-            line(L("watch.entry"), criteria.entryGaps)
-            line(L("watch.exit"), criteria.exitGaps)
+            line(L("criteria.entry"), criteria.entryGaps)
+            line(L("criteria.exit"), criteria.exitGaps)
         }.font(.caption).fixedSize(horizontal: false, vertical: true)
     }
 

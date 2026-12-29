@@ -27,7 +27,12 @@ struct SignalObservation: Identifiable, Equatable, Sendable {
 
     /// A late rerun has already seen part of the observation window.
     func reviewed(by report: AgentReport) -> Bool {
-        report.remote && report.symbol == symbol && report.day == day && report.setup == setup
+        // Rescaled prices can preserve the setup and percentage while changing
+        // its original break level. Do not credit that review to a revised series.
+        if let range = report.range {
+            guard range.adjusted == adjusted, (entry ? range.high : range.low) == boundary else { return false }
+        }
+        return report.remote && report.symbol == symbol && report.day == day && report.setup == setup
             && report.cycle == (weekly ? .weekly : .daily)
             && report.generated < (nextOpen ?? .distantFuture)
     }
@@ -42,7 +47,7 @@ struct SignalObservation: Identifiable, Equatable, Sendable {
         var result = [Self]()
         for weekly in [false, true] {
             let slots = weekly ? series.weekly : series.daily
-            let period = weekly ? 10 : 20
+            let period = weekly ? CandleCriteria.weeklyPeriods : CandleCriteria.dailyPeriods
             guard slots.count > period else { continue }
             for i in max(period, slots.count - 90)..<slots.count {
                 let day = slots[i].day

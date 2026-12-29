@@ -168,10 +168,14 @@ final class WatchAssistantTests: XCTestCase {
             guard case .setup(let setup) = card.signals[pick] else { return XCTFail("missing setup") }
             XCTAssertEqual(setup.side, .entry)
             XCTAssertEqual(setup.periods, period == .daily ? 20 : 10)
+            let label = period == .daily ? L("lab.relative") : L("criteria.weeklyVolume")
+            XCTAssertTrue(setup.detail.contains(label))
             let request = InsightRequest(research: ResearchEvidence(card, symbol: mainland), chinese: true)
             XCTAssertFalse(request.prompt.contains(mainland.code))
             XCTAssertFalse(request.prompt.contains(card.day))
             XCTAssertFalse(request.prompt.contains("135.00"))
+            XCTAssertTrue(request.prompt.contains(label))
+            if period == .weekly { XCTAssertFalse(request.prompt.contains(L("lab.relative"))) }
         }
         let report = WatchReport(book: book, calendar: grid)
         XCTAssertTrue(report.important && report.complete)

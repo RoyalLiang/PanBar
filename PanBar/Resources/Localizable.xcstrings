@@ -79,6 +79,24 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除已失效的选择" } }
       }
     },
+    "criteria.weeklyVolume" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume vs previous 10-week average" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交量相对前 10 周均量" } }
+      }
+    },
+    "criteria.entry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Entry conditions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买点条件" } }
+      }
+    },
+    "criteria.exit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exit conditions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖点条件" } }
+      }
+    },
     "criteria.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Close conditions · local check" } },

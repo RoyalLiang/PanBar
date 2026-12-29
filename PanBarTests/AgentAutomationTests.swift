@@ -727,3 +727,27 @@ extension AgentAutomationTests {
         XCTAssertEqual(agent.ledger(g.scope).used(at: at), 1)
     }
 }
+
+extension AgentAutomationTests {
+    func testRepricedHistoryCannotReuseAnOldReviewWithTheSameRelativeSignal() throws {
+        var plan = DeskFixture().plan()
+        let g = AgentGrant(scope: plan.scope, symbols: [plan.symbol], options: AgentOptions(), profile: try profile())
+        let job = try XCTUnwrap(AgentWork(grant: g, book: plan, cycle: .daily, now: f.now, clock: clock))
+        let report = try job.report(job.request.interpret("F1|CHECK"), at: f.now)
+        func signal() throws -> SignalObservation {
+            try XCTUnwrap(
+                SignalObservation.history(plan, calendar: f.grid).first { !$0.weekly && $0.day == report.day })
+        }
+        XCTAssertTrue(try signal().reviewed(by: report))
+        plan.yahoo = true
+        XCTAssertFalse(try signal().reviewed(by: report))
+        plan.yahoo = false
+        plan.rows = plan.rows.map {
+            PriceBar(
+                day: $0.day, open: $0.open * 2, high: $0.high * 2, low: $0.low * 2, close: $0.close * 2,
+                volume: $0.volume)
+        }
+        XCTAssertEqual(try signal().setup, report.setup)
+        XCTAssertFalse(try signal().reviewed(by: report))
+    }
+}

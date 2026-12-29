@@ -7,9 +7,15 @@ struct CandleCriteria: Codable, Equatable, Sendable {
     let aboveHigh, belowLow, meanSpread: Double
     let volumeRatio: Double?
     static let minimumVolume = 1.2
+    static let dailyPeriods = 20
+    static let weeklyPeriods = 10
+
+    static func volumeTitle(periods: Int) -> String {
+        periods == weeklyPeriods ? L("criteria.weeklyVolume") : L("lab.relative")
+    }
 
     init?(rows: [PriceBar], weekly: Bool, comparableVolume: Bool) {
-        let count = weekly ? 10 : 20
+        let count = weekly ? CandleCriteria.weeklyPeriods : CandleCriteria.dailyPeriods
         guard rows.count == count + 1, let current = rows.last else { return nil }
         let previous = rows.dropLast()
         guard let high = previous.map(\.high).max(), let low = previous.map(\.low).min() else { return nil }
@@ -59,7 +65,7 @@ struct CandleSetup: Codable, Equatable, Sendable {
     let periods: Int
 
     init?(series: ResearchSeries, weekly: Bool) {
-        let count = weekly ? 10 : 20
+        let count = weekly ? CandleCriteria.weeklyPeriods : CandleCriteria.dailyPeriods
         let slots = weekly ? series.weekly : series.daily
         let metrics = weekly ? series.weeklyStats : series.dailyStats
         guard metrics.count >= count + 1 else { return nil }
@@ -80,7 +86,8 @@ struct CandleSetup: Codable, Equatable, Sendable {
 
     var detail: String {
         let title = side == .entry ? L("watch.entry") : L("watch.exit")
-        let volume = volumeRatio.map { " · " + L("lab.relative") + String(format: " %.2f×", $0) } ?? ""
+        let basis = CandleCriteria.volumeTitle(periods: periods)
+        let volume = volumeRatio.map { " · " + basis + String(format: " %.2f×", $0) } ?? ""
         return "\(title) · \(periods) \(L("watch.bars")) \(ResearchSignal.pct(distance))" + volume
     }
 }
