@@ -22,6 +22,13 @@ final class WatchAssistant: ObservableObject {
     private let defaults: UserDefaults
     private let center = UNUserNotificationCenter.current()
     let remote: RemoteAgent
+    private static let tradesKey = "watch.largeTrades.v1"
+    private var largeTradeLedger: LargeTradeLedger
+    private var rotation = LargeTradeRotation()
+    private var tradeTask: Task<Void, Never>?
+    @Published private(set) var largeTrades = [LargeTradeEvent]()
+    @Published private(set) var tradeIssue: FeedIssue?
+    @Published private(set) var lastTradeCheck: Date?
     private var engine: MarketWatch
     private weak var refresher: QuoteRefresher?
     private var scheduleTask: Task<Void, Never>?
@@ -47,6 +54,10 @@ final class WatchAssistant: ObservableObject {
                     || (settings.includeWatchlist
                         && ref.snapshot.watchlist.contains { open.contains($0.symbol.market) })
             } ?? false)
+        if !active, tradeTask != nil {
+            tradeTask?.cancel()
+            tradeTask = nil
+        }
         if !active, coverage.checked != nil { coverage = WatchCoverage() }
         let keep = active && settings.keepAwake == true
         if keep && activity == nil {
@@ -72,6 +83,10 @@ final class WatchAssistant: ObservableObject {
             try? JSONDecoder().decode(WatchSettings.self, from: $0)
         }
         settings = plan?.valid == true ? (plan ?? WatchSettings()) : WatchSettings()
+        largeTradeLedger =
+            defaults.data(forKey: Self.tradesKey).flatMap {
+                try? JSONDecoder().decode(LargeTradeLedger.self, from: $0)
+            } ?? LargeTradeLedger()
         engine =
             defaults.data(forKey: Self.historyKey).flatMap {
                 try? JSONDecoder().decode(MarketWatch.self, from: $0)
@@ -106,6 +121,13 @@ final class WatchAssistant: ObservableObject {
     func save(_ plan: WatchSettings) throws {
         guard plan.valid else { throw StoreError.invalidRecord }
         defaults.set(try JSONEncoder().encode(plan), forKey: Self.planKey)
+        if plan.blockPolicy != settings.blockPolicy || !plan.monitoring
+            || plan.includeWatchlist != settings.includeWatchlist
+        {
+            largeTrades = []
+            tradeIssue = nil
+            lastTradeCheck = nil
+        }
         settings = plan
         coverage = WatchCoverage()
         updateActivity(open: refresher?.openMarkets ?? [])
@@ -122,6 +144,9 @@ final class WatchAssistant: ObservableObject {
             reportTask?.cancel()
             events = []
             reports = []
+            largeTrades = []
+            tradeIssue = nil
+            lastTradeCheck = nil
         }
         reschedule()
     }
@@ -132,6 +157,9 @@ final class WatchAssistant: ObservableObject {
         reports = []
         reportTask?.cancel()
         scope = nil
+        largeTrades = []
+        tradeIssue = nil
+        lastTradeCheck = nil
         awaitingSnapshot = true
         updateActivity(open: [])
         reportError = false
@@ -193,6 +221,7 @@ final class WatchAssistant: ObservableObject {
                 identifier: "panbar.coverage.\(transition.rawValue)", title: L("watch.monitor"),
                 body: transition == .gap ? L("desk.lost") : L("desk.restored"), sound: settings.sound)
         }
+        scanTrades(snapshot, fresh: fresh, now: now)
         let signals = engine.observe(
             snapshot, settings: settings, reports: scope == snapshot.portfolioID ? reports : [],
             now: Date(), clock: clock)
@@ -212,6 +241,48 @@ final class WatchAssistant: ObservableObject {
             title: L("watch.monitor") + " · \(signals.count)", body: body, sound: settings.sound)
     }
 
+    private func scanTrades(_ snapshot: PortfolioSnapshot, fresh: Set<SymbolID>, now: Date) {
+        let policy = settings.largeTrades
+        guard policy.enabled, !awaitingSnapshot, tradeTask == nil, scope == snapshot.portfolioID else { return }
+        let selected = snapshot.allQuotes.filter { fresh.contains($0.key) && $0.key.mainlandStock }
+        guard let tick = rotation.pick(selected, policy: policy, now: now, clock: clock) else { return }
+        let portfolio = snapshot.portfolioID
+        tradeTask = Task { [weak self] in
+            guard let self else { return }
+            defer { if !Task.isCancelled { self.tradeTask = nil } }
+            let tape: IntradayTape
+            do {
+                tape = try await IntradayTape.fetch(.sina, quote: tick)
+            } catch {
+                guard !Task.isCancelled else { return }
+                rotation.pause(error, now: Date())
+                tradeIssue = error as? FeedIssue ?? .network
+                return
+            }
+            let time = Date()
+            guard !Task.isCancelled, running, settings.monitoring, settings.largeTrades == policy,
+                !suspended, !awaitingSnapshot, portfolio == scope, let refresher,
+                !refresher.privacyHidden, !refresher.isOffline, refresher.snapshot.portfolioID == portfolio,
+                settings.symbols(in: refresher.snapshot).contains(tick.symbol),
+                !refresher.snapshot.estimated(tick.symbol),
+                refresher.snapshot.allQuotes[tick.symbol]?.isRecent(at: time) == true
+            else { return }
+            lastTradeCheck = time
+            tradeIssue = time.timeIntervalSince(tape.latest) > 30 ? .delayed : nil
+            let hits = largeTradeLedger.observe(tape, policy: policy, scope: portfolio, now: time, clock: clock)
+            guard !hits.isEmpty else { return }
+            if let data = try? JSONEncoder().encode(largeTradeLedger) { defaults.set(data, forKey: Self.tradesKey) }
+            largeTrades = Array((hits + largeTrades).prefix(20))
+            guard NotificationService.shared.authorizationStatus == .authorized else { return }
+            for item in hits {
+                NotificationService.shared.send(
+                    identifier: "panbar.block.\(UUID().uuidString)",
+                    title: item.title + " · " + L("block.vendor"),
+                    body: settings.details ? item.detail : L("block.generic"), sound: settings.sound)
+            }
+        }
+    }
+
     func closeReviews(_ keys: [String]) {
         guard running, !suspended, !awaitingSnapshot, let refresher, !refresher.isOffline,
             !refresher.privacyHidden, refresher.snapshot.portfolioID == scope
@@ -222,6 +293,8 @@ final class WatchAssistant: ObservableObject {
     }
 
     func stopInspections() {
+        tradeTask?.cancel()
+        tradeTask = nil
         remote.cancel()
         inspectionTask?.cancel()
         inspectionTask = nil

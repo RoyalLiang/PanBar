@@ -66,7 +66,9 @@ struct WatchDesk: View {
             if tab == 1 || tab == 2 || draft != assistant.settings {
                 Divider()
                 HStack {
-                    if !draft.valid {
+                    if !draft.largeTrades.valid {
+                        Text(L("block.invalid")).foregroundColor(.orange)
+                    } else if !draft.valid {
                         Text(L("watch.invalid")).foregroundColor(.orange)
                     } else if let message {
                         Text(verbatim: message)
@@ -134,6 +136,10 @@ struct WatchDesk: View {
                 Button(L("desk.open")) { desk = true }.buttonStyle(.borderedProminent)
             }
             Text(L("desk.note")).font(.caption).foregroundColor(.secondary)
+        }
+        if assistant.settings.monitoring && assistant.settings.largeTrades.enabled && !refresher.privacyHidden {
+            LargeTradeBrief(
+                events: assistant.largeTrades, last: assistant.lastTradeCheck, issue: assistant.tradeIssue)
         }
         AgentReports(assistant: assistant) { tab = 3 }
         Section(L("watch.report")) {
@@ -204,6 +210,7 @@ struct WatchDesk: View {
             Toggle(L("watch.include"), isOn: $draft.includeWatchlist)
             Text(L("watch.monitorHelp")).font(.caption).foregroundColor(.secondary)
         }
+        LargeTradeControls(draft: $draft)
         ContinuousControls(assistant: assistant, draft: $draft)
         Section(L("watch.signals")) {
             Toggle(L("watch.signalToggle"), isOn: $draft.signals)
@@ -279,5 +286,57 @@ private struct TimeSlots: View {
                 let fields = Calendar.current.dateComponents([.hour, .minute], from: date)
                 times.minutes[index] = (fields.hour ?? 0) * 60 + (fields.minute ?? 0)
             })
+    }
+}
+
+struct LargeTradeControls: View {
+    @Binding var draft: WatchSettings
+    var body: some View {
+        Section(L("block.title")) {
+            Toggle(L("block.buy"), isOn: $draft.largeTrades.buys)
+            Toggle(L("block.sell"), isOn: $draft.largeTrades.sells)
+            Text(L("block.help")).foregroundColor(.secondary).font(.caption).fixedSize(
+                horizontal: false, vertical: true)
+            if draft.largeTrades.enabled {
+                LabeledContent(L("block.threshold")) {
+                    TextField(
+                        L("block.threshold"), value: $draft.largeTrades.minimum, format: .number.grouping(.never)
+                    )
+                    .labelsHidden().multilineTextAlignment(.trailing).frame(width: 84)
+                    Stepper("", value: $draft.largeTrades.minimum, in: 1...10000).labelsHidden()
+                }
+                Picker(L("block.cooldown"), selection: $draft.largeTrades.cooldown) {
+                    ForEach(LargeTradePolicy.intervals, id: \.self) { minutes in
+                        Text(String(minutes) + " " + L("block.minutes")).tag(minutes)
+                    }
+                }
+                Text(L("block.window")).foregroundColor(.secondary).font(.caption).fixedSize(
+                    horizontal: false, vertical: true)
+            }
+        }.disabled(!draft.monitoring)
+    }
+}
+
+struct LargeTradeBrief: View {
+    let events: [LargeTradeEvent]
+    let last: Date?
+    let issue: FeedIssue?
+    var body: some View {
+        Section(L("block.vendor")) {
+            if let last {
+                LabeledContent(L("block.checked"), value: last.formatted(date: .abbreviated, time: .standard))
+            }
+            if let issue { Text(verbatim: issue.localizedDescription).font(.caption).foregroundColor(.orange) }
+            if events.isEmpty { Text(L("block.empty")).foregroundColor(.secondary) }
+            ForEach(events.prefix(8)) { event in
+                HStack {
+                    Label(
+                        event.title,
+                        systemImage: event.side == .buy ? "arrow.down.left.circle" : "arrow.up.right.circle")
+                    Spacer()
+                    Text(verbatim: event.detail).font(.callout).monospacedDigit()
+                }
+            }
+        }
     }
 }

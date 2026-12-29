@@ -33,6 +33,7 @@ struct WatchSettings: Codable, Equatable, Sendable {
     var monitoring = false
     var keepAwake: Bool?
     var connectionAlerts: Bool?
+    var blockPolicy: LargeTradePolicy?
     var reviewMoves = false
     var signals = true
     var risk = true
@@ -41,7 +42,7 @@ struct WatchSettings: Codable, Equatable, Sendable {
     var includeWatchlist = true
     var valid: Bool {
         profit.valid && focus.valid && (1...20).contains(move) && (1...20).contains(drawdown)
-            && (!monitoring || signals || risk)
+            && largeTrades.valid && (!monitoring || signals || risk || largeTrades.enabled)
     }
     var enabled: Bool { profit.enabled || focus.enabled || monitoring }
     func symbols(in snap: PortfolioSnapshot) -> Set<SymbolID> {

@@ -15,9 +15,21 @@ struct RelayMessage: Codable, Sendable {
 
 struct RelayState: Codable, Sendable {
     var engine = MarketWatch()
+    var largeTrades: LargeTradeLedger?
     var queue = [RelayMessage]()
     var coverage = WatchCoverage()
-    enum CodingKeys: String, CodingKey { case engine, queue }
+    enum CodingKeys: String, CodingKey { case engine, queue, largeTrades }
+
+    mutating func collect(_ sample: IntradayTape, plan: RelayPlan, at now: Date, clock: MarketClock) {
+        guard let policy = plan.blockPolicy, policy.enabled, plan.symbols.contains(sample.symbol) else { return }
+        var ledger = largeTrades ?? LargeTradeLedger()
+        let hits = ledger.observe(sample, policy: policy, scope: nil, now: now, clock: clock)
+        largeTrades = ledger
+        queue.append(
+            contentsOf: hits.map {
+                RelayMessage(id: $0.id, time: $0.stamp, type: $0.kind, symbol: $0.symbol, ratio: nil, missing: nil)
+            })
+    }
 
     mutating func observe(plan: RelayPlan, ticks: [SymbolID: Quote], at now: Date, clock: MarketClock) {
         let active = WatchCoverage.open(Set(plan.symbols), clock: clock, at: now)
@@ -97,6 +109,7 @@ public enum PanBarMonitor {
         let router = ProviderOrchestrator(
             providers: [.tencent: TencentProvider(), .eastmoney: EastMoneyProvider(), .sina: SinaProvider()],
             preferences: plan.preferences, clock: clock)
+        var rotation = LargeTradeRotation()
         var failures = 0
         var retry = Date.distantPast
         let encoder = JSONEncoder()
@@ -113,6 +126,21 @@ public enum PanBarMonitor {
             let quotes = active.isEmpty ? [:] : ((try? await router.fetch(Array(active))) ?? [:])
             try Task.checkCancellation()
             state.observe(plan: plan, ticks: quotes, at: Date(), clock: clock)
+            var tapeFailed = false
+            if let policy = plan.blockPolicy,
+                let quote = rotation.pick(quotes, policy: policy, now: Date(), clock: clock)
+            {
+                do {
+                    let sample = try await IntradayTape.fetch(.sina, quote: quote)
+                    try Task.checkCancellation()
+                    state.collect(sample, plan: plan, at: Date(), clock: clock)
+                } catch {
+                    try Task.checkCancellation()
+                    tapeFailed = true
+                    rotation.pause(error, now: Date())
+                    print("Trade samples unavailable. Quote monitoring remains active.")
+                }
+            }
             try save()
             if !state.queue.isEmpty, Date() >= retry {
                 do {
@@ -127,7 +155,7 @@ public enum PanBarMonitor {
                 try save()
             }
             if arguments[0] == "--once" {
-                guard state.queue.isEmpty, active.isEmpty || state.coverage.missing.isEmpty else {
+                guard !tapeFailed, state.queue.isEmpty, active.isEmpty || state.coverage.missing.isEmpty else {
                     throw Failure.delivery
                 }
                 print("Checked \(active.count) open-market instruments")

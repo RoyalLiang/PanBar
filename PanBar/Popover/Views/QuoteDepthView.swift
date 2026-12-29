@@ -164,8 +164,9 @@ private struct IntradayTapePanel: View {
                         Text(L("prints.time")).frame(width: 80, alignment: .leading)
                         Spacer()
                         Text(L("prints.price"))
+                        if sample.source == .sina { Text(L("block.side")).frame(width: 46) }
                         Text(sample.source == .sina ? L("prints.shares") : L("prints.raw")).frame(
-                            width: 114, alignment: .trailing)
+                            width: 88, alignment: .trailing)
                     }.foregroundColor(.secondary).font(.caption)
                     ForEach(0..<min(7, sample.rows.count), id: \.self) { idx in
                         let row = sample.rows[idx]
@@ -173,7 +174,11 @@ private struct IntradayTapePanel: View {
                             Text(verbatim: row.time).frame(width: 80, alignment: .leading)
                             Spacer()
                             Text(verbatim: quote.currency.format(row.price))
-                            Text(verbatim: row.quantity.formatted()).frame(width: 114, alignment: .trailing)
+                            if sample.source == .sina {
+                                Text(row.label == .buy ? L("block.up") : (row.label == .sell ? L("block.down") : "—"))
+                                    .frame(width: 46)
+                            }
+                            Text(verbatim: row.quantity.formatted()).frame(width: 88, alignment: .trailing)
                         }.accessibilityElement(children: .combine)
                     }
                 }

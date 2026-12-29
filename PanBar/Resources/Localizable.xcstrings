@@ -1,6 +1,102 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "block.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter 1 to 10,000 for the threshold" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大单门槛需在 1 至 10000 万元之间" } }
+      }
+    },
+    "block.buy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Large buy" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大单买入" } }
+      }
+    },
+    "block.sell" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Large sell" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大单卖出" } }
+      }
+    },
+    "block.vendor" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sina trade label" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新浪分笔标记" } }
+      }
+    },
+    "block.generic" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A print crossed the threshold. Check the Brief tab." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "出现达到门槛的分笔，请打开今日简报核对。" } }
+      }
+    },
+    "block.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mainland large trades" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "沪深大单通知" } }
+      }
+    },
+    "block.side" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Label" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标记" } }
+      }
+    },
+    "block.up" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Buy" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买盘" } }
+      }
+    },
+    "block.down" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sell" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖盘" } }
+      }
+    },
+    "block.help" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Poll Sina for monitored mainland stocks. Only labeled buys and sells qualify. Samples may combine, lag or miss trades. The aggressor is unverified." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开启后轮询范围内沪深股票的新浪分笔。仅按来源买卖标记提醒，中性和未知方向跳过。样本可能合并、延迟或遗漏，不能确认主动方。" } }
+      }
+    },
+    "block.threshold" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Minimum (CNY 10,000)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "单笔门槛（万元）" } }
+      }
+    },
+    "block.cooldown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cooldown per ticker and side" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同标的同方向冷却" } }
+      }
+    },
+    "block.minutes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "min" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分钟" } }
+      }
+    },
+    "block.checked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last check" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近检查" } }
+      }
+    },
+    "block.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No qualifying trades" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无达到门槛的分笔" } }
+      }
+    },
+    "block.window" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only prints within 30 seconds qualify. Each scan keeps the latest per side. Notification privacy settings apply." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只通知最近 30 秒内的成交，每轮每个方向取最新一笔。通知详情沿用定时通知的隐私设置。" } }
+      }
+    },
     "desk.cycle" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "All periods" } },
@@ -45,8 +141,8 @@
     },
     "prints.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sends the ticker to the chosen provider. Shanghai time. Prints can be aggregated or delayed. No inferred trade direction." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "点击后发送代码至所选来源。时间按上海时区，可能聚合或延迟，不推断主动买卖。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sends the ticker to the chosen provider. Shanghai time. Sina labels may reflect delayed or combined prints. The aggressor is unverified." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "点击后发送代码至所选来源。上海时间。方向为新浪标记，可能聚合或延迟，未经交易所核实。" } }
       }
     },
     "prints.source" : {
@@ -184,7 +280,7 @@
     "desk.exportHelp" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Exports saved scope, feeds and thresholds. Plain text includes symbols, no positions, costs or keys. Deployment is separate." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出当前已保存的监控范围、行情源和阈值。明文包含代码，不含持仓数量、成本或密钥。需要自行部署，导出不会启动服务。" } }
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出已保存的标的、来源和阈值，含已启用的新浪大单通知。明文包含代码，不含持仓数量、成本或密钥。需要自行部署，导出不会启动服务。" } }
       }
     },
     "desk.guide" : {
@@ -1107,8 +1203,8 @@
     },
     "watch.monitorHelp" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan fresh same-day quotes during market hours. Alert once per symbol, signal and trading day." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟踪当前组合。交易时段按当日新鲜报价扫描，同一标的每类信号每天提示一次。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan fresh same-day quotes during market hours. Price alerts fire once per symbol and type per trading day. Large prints have separate cooldowns." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟踪当前组合。交易时段按当日新鲜报价扫描，涨跌、回撤与突破每类每天每只提示一次。大单独立冷却。" } }
       }
     },
     "watch.signals" : {

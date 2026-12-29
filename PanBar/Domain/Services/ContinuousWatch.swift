@@ -52,6 +52,7 @@ struct RelayPlan: Codable, Sendable {
     let rises: Bool
     let risks: Bool
     let interval: Int
+    let blockPolicy: LargeTradePolicy?
 
     init(
         symbols: Set<SymbolID>, settings: WatchSettings, preferences: [Market: ProviderPreference], interval: Int = 15
@@ -70,6 +71,7 @@ struct RelayPlan: Codable, Sendable {
         rises = settings.signals
         risks = settings.risk
         self.interval = interval
+        self.blockPolicy = settings.largeTrades.enabled ? settings.largeTrades : nil
     }
     private static func supported(_ id: ProviderID, market: Market) -> Bool {
         id == .tencent || id == .eastmoney || (id == .sina && market == .a)
@@ -100,6 +102,7 @@ struct RelayPlan: Codable, Sendable {
         value.risk = risks
         value.move = move
         value.drawdown = drawdown
+        value.blockPolicy = blockPolicy
         return value
     }
     var preferences: [Market: ProviderPreference] {

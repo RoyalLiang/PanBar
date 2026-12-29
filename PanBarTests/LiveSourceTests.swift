@@ -110,7 +110,16 @@ final class LiveSourceTests: XCTestCase {
                     XCTAssertEqual(sample.symbol, tick.symbol)
                     XCTAssertFalse(sample.rows.isEmpty)
                     let labeled = sample.rows.filter { $0.label != .unknown }.count
-                    results.append("\(id.rawValue) \(sample.rows.count), vendor labels \(labeled)")
+                    var book = LargeTradeLedger()
+                    let policy = LargeTradePolicy(buys: true, sells: true, minimum: 1)
+                    let received = Date()
+                    let alerts = book.observe(sample, policy: policy, scope: nil, now: received, clock: clock)
+                    XCTAssertTrue(alerts.allSatisfy { $0.side != .unknown && $0.amount >= 10000 })
+                    XCTAssertTrue(
+                        book.observe(sample, policy: policy, scope: nil, now: received, clock: clock).isEmpty)
+                    results.append(
+                        "\(id.rawValue) \(sample.rows.count), vendor labels \(labeled), dry alerts \(alerts.map(\.kind).joined(separator:","))"
+                    )
                     success += 1
                 } catch {
                     let issue = (error as? FeedIssue)?.rawValue ?? "network \((error as NSError).code)"

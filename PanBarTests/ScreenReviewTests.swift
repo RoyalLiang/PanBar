@@ -104,12 +104,13 @@ final class ScreenReviewTests: XCTestCase {
         options.focus.enabled = true
         options.monitoring = true
         options.reviewMoves = true
+        options.blockPolicy = LargeTradePolicy(buys: true, sells: true)
         for section in 1...3 {
             try await capture(
                 WatchDesk(
                     assistant: deps.refresher.watchAssistant, tab: section, initial: section == 3 ? nil : options
                 )
-                .panBarControls(), "watch-\(section)", 540, section == 3 ? 1050 : (section == 2 ? 978 : 640),
+                .panBarControls(), "watch-\(section)", 540, section == 3 ? 1050 : (section == 2 ? 1260 : 640),
                 dark: section == 2)
         }
         try await capture(
@@ -176,9 +177,22 @@ final class ScreenReviewTests: XCTestCase {
         try await capture(
             QuoteDepthView(quote: price, scheme: .east, now: Date(), estimated: false, open: true),
             "depth", 340, 450, dark: true)
+        let trades = [
+            LargeTradeEvent(symbol: symbol, side: .buy, stamp: f.now, time: "10:23:19", amount: 1_464_000),
+            LargeTradeEvent(symbol: other, side: .sell, stamp: f.now, time: "10:22:50", amount: 1_125_000),
+        ]
+        try await capture(
+            Form {
+                LargeTradeControls(draft: .constant(options))
+                LargeTradeBrief(events: trades, last: f.now, issue: nil)
+            }.formStyle(.grouped).panBarControls(), "watch-block", 540, 546)
         let prints = IntradayTape(
             source: .sina, symbol: price.symbol,
-            rows: (0..<8).map { IntradayTape.Row(time: "10:23:1\(9-$0)", price: 120, quantity: ($0 + 1) * 1600) },
+            rows: (0..<8).map {
+                IntradayTape.Row(
+                    time: "10:23:1\(9-$0)", price: 120, quantity: ($0 + 1) * 1600,
+                    label: $0 % 3 == 0 ? .buy : ($0 % 3 == 1 ? .sell : .unknown))
+            },
             latest: Date())
         try await capture(
             QuoteDepthView(
