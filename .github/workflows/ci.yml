@@ -7,6 +7,10 @@ on:
     branches: [main]
   workflow_dispatch:
     inputs:
+      screen_review:
+        description: Render synthetic settings and popover screens for private release review
+        type: boolean
+        default: false
       market_smoke:
         description: Check public research sources using fixed sample tickers (no credentials)
         type: boolean
@@ -49,6 +53,12 @@ jobs:
         run: sudo xcode-select -s /Applications/Xcode.app && xcodebuild -version
       - name: Generate project
         run: scripts/generate-project-ci.sh
+      - name: Enable isolated screen review
+        if: inputs.screen_review
+        run: |
+          mkdir -p build/screen-review
+          touch build/screen-review/enabled
+          defaults write app.panbar.PanBar.debug AppleLanguages -array zh-Hans
       - name: Build & Test
         run: |
           scripts/xcode-ci.sh \
@@ -59,3 +69,32 @@ jobs:
             -destination 'platform=macOS' \
             CODE_SIGNING_ALLOWED=NO \
             test
+      - uses: actions/upload-artifact@v4
+        if: inputs.screen_review
+        with:
+          name: screen-review
+          path: build/screen-review/*.png
+          if-no-files-found: error
+          retention-days: 3
+
+  review:
+    needs: build
+    if: inputs.screen_review && github.event_name == 'workflow_dispatch' && github.repository == 'RoyalLiang/PanBar'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screen-review
+          path: screens
+      - name: Stage synthetic screenshots in an unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          zip -j review.zip screens/*.png
+          gh release create "ui-review-$GITHUB_RUN_ID" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
+            --title "Internal screen review $GITHUB_RUN_ID" --notes "Synthetic fixtures for macOS layout checks." review.zip

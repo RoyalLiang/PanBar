@@ -87,7 +87,7 @@ struct ResearchDesk: View {
     @State private var grid: ResearchCalendar?
     @State private var job: Task<Void, Never>?
     @State private var errorText: String?
-    @State private var section = 0
+    @State var section = 0
     @State private var fileKind: ResearchFile = .bars
     @State private var url = ""
     @State private var pending: ResearchImport?

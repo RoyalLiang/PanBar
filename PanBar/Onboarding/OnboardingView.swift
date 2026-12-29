@@ -4,7 +4,7 @@ struct OnboardingView: View {
     let container: DependencyContainer
     let onComplete: () -> Void
 
-    @State private var step: Int = 0
+    @State var step: Int = 0
 
     var body: some View {
         VStack(spacing: 0) {
