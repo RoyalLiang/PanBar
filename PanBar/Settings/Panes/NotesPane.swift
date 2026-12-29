@@ -31,7 +31,6 @@ struct NotesPane: View {
         Form {
             Section(L("notes.title")) {
                 HStack {
-                    Text(refresher.snapshot.portfolioName ?? L("portfolio.all"))
                     if let container { PortfolioSelector(container: container) }
                     Spacer()
                     Button(L("notes.new")) {

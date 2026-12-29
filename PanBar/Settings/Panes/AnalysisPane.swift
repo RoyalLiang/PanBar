@@ -101,7 +101,6 @@ struct AnalysisPane: View {
                 Text(L("lab.modelHint")).font(.caption)
             } else {
                 LabeledContent(L("performance.scope")) {
-                    Text(refresher.snapshot.portfolioName ?? L("portfolio.all"))
                     if let container { PortfolioSelector(container: container) }
                 }
                 Picker(L("ai.topic"), selection: $navigation.analysisTopic) {

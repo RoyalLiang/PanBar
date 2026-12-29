@@ -23,7 +23,6 @@ struct WatchDesk: View {
         VStack(spacing: 0) {
             HStack {
                 if let container { PortfolioSelector(container: container) }
-                Text(refresher.snapshot.portfolioName ?? L("portfolio.all")).font(.headline).lineLimit(1)
                 Spacer()
                 Button {
                     navigation.openPlans = true

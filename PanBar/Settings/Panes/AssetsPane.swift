@@ -14,7 +14,6 @@ struct AssetsPane: View {
         Form {
             Section(L("assets.title")) {
                 HStack {
-                    Text(snap.portfolioName ?? L("portfolio.all")).bold()
                     if let container { PortfolioSelector(container: container) }
                     Spacer()
                     Text(snap.baseCurrency.rawValue)

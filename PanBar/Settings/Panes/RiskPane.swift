@@ -19,7 +19,6 @@ struct RiskPane: View {
         Form {
             Section(L("risk.title")) {
                 LabeledContent(L("performance.scope")) {
-                    Text(refresher.snapshot.portfolioName ?? L("portfolio.all"))
                     if let container { PortfolioSelector(container: container) }
                 }
                 Text(L("risk.scope")).font(.caption).foregroundColor(.secondary)

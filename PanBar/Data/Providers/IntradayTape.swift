@@ -11,6 +11,7 @@ struct IntradayTape: Sendable {
         let time: String
         let price: Decimal
         let quantity: Int
+        var label: TradePrint.Side = .unknown
     }
     let source: ProviderID
     let symbol: SymbolID
@@ -72,10 +73,10 @@ struct IntradayTape: Sendable {
         let rows: [Row]
         switch source {
         case .sina:
-            guard let ticker = SymbolEncoder.tencent(symbol),
-                case .prints(let sample) = try MarketResearchFeed.sina(json, ticker: ticker, day: day).value
-            else { throw FeedIssue.identity }
-            rows = sample.trades.map { Row(time: $0.time, price: $0.price, quantity: $0.shares) }
+            guard let ticker = SymbolEncoder.tencent(symbol) else { throw FeedIssue.identity }
+            rows = try MarketResearchFeed.sinaRows(json, ticker: ticker, day: day).map { pair in
+                Row(time: pair.print.time, price: pair.print.price, quantity: pair.print.shares, label: pair.label)
+            }
         case .eastmoney:
             guard let top = json as? [String: Any], let payload = top["data"] as? [String: Any],
                 let code = payload["code"] as? String, let market = payload["market"] as? Int,

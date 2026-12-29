@@ -109,7 +109,8 @@ final class LiveSourceTests: XCTestCase {
                     let sample = try IntradayTape.decode(raw, source: id, quote: tick, now: Date())
                     XCTAssertEqual(sample.symbol, tick.symbol)
                     XCTAssertFalse(sample.rows.isEmpty)
-                    results.append("\(id.rawValue) \(sample.rows.count)")
+                    let labeled = sample.rows.filter { $0.label != .unknown }.count
+                    results.append("\(id.rawValue) \(sample.rows.count), vendor labels \(labeled)")
                     success += 1
                 } catch {
                     let issue = (error as? FeedIssue)?.rawValue ?? "network \((error as NSError).code)"

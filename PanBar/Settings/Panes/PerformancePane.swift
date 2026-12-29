@@ -29,7 +29,6 @@ struct PerformancePane: View {
             Section(L("performance.title")) {
                 if loaded == key, let issue { Text(issue).foregroundColor(.red) }
                 LabeledContent(L("performance.scope")) {
-                    Text(snapshot.portfolioName ?? L("portfolio.all"))
                     if let container { PortfolioSelector(container: container) }
                 }
                 PeriodControls(selection: $navigation.reviewSelection)

@@ -45,9 +45,11 @@ struct PopoverRoot: View {
             }
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
-                    Text(refresher.privacyHidden ? "PanBar" : (refresher.snapshot.portfolioName ?? "PanBar"))
-                        .lineLimit(1)
-                        .font(.system(size: 14, weight: .semibold))
+                    if !refresher.privacyHidden, let container {
+                        PortfolioSelector(container:container).font(.system(size: 14,weight:.semibold))
+                    } else {
+                        Text("PanBar").font(.headline)
+                    }
                     if let updated = refresher.lastUpdated, isLive(updated), !refresher.snapshot.isPartial {
                         Text("Live")
                             .font(.system(size: 9, weight: .semibold))
@@ -61,9 +63,6 @@ struct PopoverRoot: View {
                 marketStatusRow
             }
             Spacer()
-            if !refresher.privacyHidden, let container {
-                PortfolioSelector(container: container)
-            }
             Button(action: openSettings) {
                 Image(systemName: "gearshape")
             }

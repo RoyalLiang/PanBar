@@ -21,7 +21,7 @@ struct ResearchPane: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                if let container { PortfolioSelector(container: container) }
+                if let container { PortfolioSelector(container: container,compact:true) }
                 if !symbols.isEmpty {
                     SearchableChoice(title: L("lab.symbol"), items: symbols.map { item in
                         ChoiceItem(id: item, symbol: item, name: snap.instrumentName(item))

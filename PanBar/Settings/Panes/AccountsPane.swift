@@ -5,31 +5,40 @@ import Charts
 /// Watchlists and alerts remain independent of the selected account.
 struct PortfolioSelector: View {
     let container: DependencyContainer
+    @EnvironmentObject private var refresher: QuoteRefresher
+    var compact = false
     @State private var accounts: [Portfolio] = []
+
+    private var name: String {
+        refresher.privacyHidden ? L("privacy.hidden") : (refresher.snapshot.portfolioName ?? L("portfolio.all"))
+    }
 
     var body: some View {
         Menu {
-            Button { select(nil) } label: {
-                if container.refresher.snapshot.portfolioID == nil { Label(L("portfolio.all"), systemImage: "checkmark") }
-                else { Text(L("portfolio.all")) }
-            }
-            ForEach(accounts) { account in
-                Button { select(account.id) } label: {
-                    if container.refresher.snapshot.portfolioID == account.id {
-                        Label(account.name, systemImage: "checkmark")
-                    } else { Text(verbatim: account.name) }
+            if !refresher.privacyHidden {
+                Button { select(nil) } label: {
+                    Text(verbatim:(refresher.snapshot.portfolioID == nil ? "✓  " : "") + L("portfolio.all"))
                 }
+                ForEach(accounts) { account in
+                    Button { select(account.id) } label: {
+                        Text(verbatim:(refresher.snapshot.portfolioID == account.id ? "✓  " : "") + account.name)
+                    }
+                }
+                Divider()
+                Button(L("portfolio.accounts")) { SettingsWindowController.shared.show(pane: .accounts) }
             }
-            Divider()
-            Button(L("portfolio.accounts")) { SettingsWindowController.shared.show(pane: .accounts) }
         } label: {
-            Image(systemName: "briefcase")
+            Text(verbatim:name).lineLimit(1).truncationMode(.middle)
         }
+        .labelStyle(.titleOnly)
         .menuStyle(.borderlessButton)
-        .frame(width: 31)
+        .menuIndicator(.visible)
+        .frame(minWidth:66,idealWidth:compact ? 88:116,maxWidth:compact ? 112:176,alignment:.leading)
         .controlSurface()
+        .disabled(refresher.privacyHidden)
         .accessibilityLabel(Text(L("portfolio.account")))
-        .help(container.refresher.snapshot.portfolioName ?? L("portfolio.all"))
+        .accessibilityValue(Text(verbatim:name))
+        .help(name)
         .onAppear {
             do { accounts = try container.portfolios.accounts() }
             catch { NSAlert(error: error).runModal() }
@@ -61,10 +70,8 @@ struct AccountsPane: View {
         Form {
             Section(L("portfolio.accounts")) {
                 HStack {
-                    Text(refresher.snapshot.portfolioName ?? L("portfolio.all"))
-                        .font(.headline)
-                    Spacer()
                     if let container { PortfolioSelector(container: container).id(accounts.map { $0.id.uuidString + $0.name }) }
+                    Spacer()
                     Button(L("portfolio.add")) {
                         editing = Portfolio(name: "", baseCurrency: refresher.snapshot.baseCurrency)
                     }

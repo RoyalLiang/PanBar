@@ -225,9 +225,18 @@ struct MarketResearchFeed: ResearchFeed {
     }
 
     static func sina(_ json: Any, ticker: String, day: String) throws -> FeedBatch {
+        let trades = try sinaRows(json, ticker: ticker, day: day).map(\.print)
+        return FeedBatch(.prints(TradeSample(day: day, trades: trades.sorted { $0.seconds < $1.seconds })))
+    }
+
+    // The bill feed labels buy/sell/neutral with U/D/E. Keep that vendor
+    // classification separate from verified aggressor data in research.
+    static func sinaRows(_ json: Any, ticker: String, day: String) throws -> [(
+        print: TradePrint, label: TradePrint.Side
+    )] {
         guard let rows = json as? [Object], rows.count <= 60 else { throw FeedIssue.format }
         guard !rows.isEmpty else { throw FeedIssue.noRows }
-        var trades = [TradePrint]()
+        var trades = [(print: TradePrint, label: TradePrint.Side)]()
         var ids = Set<String>()
         for row in rows {
             guard (row["symbol"] as? String)?.lowercased() == ticker else { throw FeedIssue.identity }
@@ -247,11 +256,15 @@ struct MarketResearchFeed: ResearchFeed {
                 let key = String(describing: id)
                 guard !key.isEmpty, ids.insert(key).inserted else { throw FeedIssue.partial }
             }
-            // These are vendor trade details, potentially aggregated. U/D is
-            // not verified aggressor attribution. Do not infer a buy or sell.
-            trades.append(TradePrint(seconds: seconds, price: price, shares: count, side: .unknown))
+            let label: TradePrint.Side
+            switch row["kind"] as? String {
+            case "U": label = .buy
+            case "D": label = .sell
+            default: label = .unknown
+            }
+            trades.append((TradePrint(seconds: seconds, price: price, shares: count, side: .unknown), label))
         }
-        return FeedBatch(.prints(TradeSample(day: day, trades: trades.sorted { $0.seconds < $1.seconds })))
+        return trades
     }
 
     private static func reports(_ json: Any, code: String, day: String) throws -> FeedBatch {
