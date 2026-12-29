@@ -125,7 +125,9 @@ struct BasketReportRow: View {
                     Text(verbatim: selection.signal.detail).fontWeight(.medium)
                     Text(verbatim: selection.note).foregroundColor(.secondary).font(.callout)
                 }
-            }.padding(.vertical, 6).textSelection(.enabled)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 6).textSelection(.enabled)
         } label: {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: item.market.displayName + " · " + L("desk.groupAI") + " · " + item.day).font(.headline)
@@ -228,11 +230,13 @@ struct SignalStudyView: View {
                         Text(L("desk.buy")).tag(1)
                         Text(L("desk.sell")).tag(2)
                     }.pickerStyle(.segmented).labelsHidden()
+                    Spacer(minLength: 12)
+                    Text(L("desk.period")).foregroundColor(.secondary)
                     Picker(L("desk.period"), selection: $horizon) {
                         ForEach(SignalObservation.horizons, id: \.self) { n in
                             Text("\(n) " + L("desk.periods")).tag(n)
                         }
-                    }.fixedSize()
+                    }.labelsHidden().fixedSize()
                 }
                 HStack {
                     Picker(L("desk.cycle"), selection: $cycle) {
@@ -240,6 +244,7 @@ struct SignalStudyView: View {
                         Text(L("watch.day")).tag(1)
                         Text(L("watch.week")).tag(2)
                     }.pickerStyle(.segmented).labelsHidden()
+                    Spacer(minLength: 12)
                     Picker(L("desk.market"), selection: $market) {
                         Text(L("desk.market")).tag(nil as Market?)
                         ForEach(Market.allCases, id: \.self) { tag in

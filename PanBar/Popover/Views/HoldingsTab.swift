@@ -93,7 +93,6 @@ struct HoldingsTab: View {
                     }
                 }
             }
-            .frame(maxHeight: 290)
 
             if !rows.isEmpty {
                 quickAddButton

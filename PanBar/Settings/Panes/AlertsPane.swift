@@ -30,52 +30,12 @@ struct AlertsPane: View {
                 .buttonStyle(.link)
             permissionBanner
 
-            Table(alerts, selection: $selection) {
-                TableColumn(L("col.symbol", comment: "")) { (a: Alert) in
-                    Text(a.symbol.market == .us ? a.symbol.code.uppercased() : a.symbol.code)
-                        .contentShape(Rectangle())
-                        .onTapGesture(count: 2) { editing = a }
-                }.width(min: 60, ideal: 78, max: 108)
-                TableColumn(L("col.condition", comment: "")) { (a: Alert) in
-                    Text(conditionText(a)).lineLimit(1).help(conditionText(a))
-                        .contentShape(Rectangle())
-                        .onTapGesture(count: 2) { editing = a }
-                }.width(min: 84, ideal: 138)
-                TableColumn(L("alerts.col.todayCount", comment: "")) { (a: Alert) in
-                    let cap = a.maxTriggersPerDay.map { "/\($0)" } ?? ""
-                    let count = a.lastTriggerDay == a.dayKey() ? a.triggerCountToday : 0
-                    Text("\(count)\(cap)")
-                        .monospacedDigit()
-                        .foregroundColor(.secondary)
-                        .contentShape(Rectangle())
-                        .onTapGesture(count: 2) { editing = a }
-                }.width(min: 60, ideal: 78, max: 92)
-                TableColumn(L("col.active", comment: "")) { (a: Alert) in
-                    Toggle("", isOn: Binding(
-                        get: { a.isActive },
-                        set: { newValue in
-                            do {
-                                try container?.alertsRepo.setActive(newValue, id: a.id)
-                                container?.alertEngine.reset(id: a.id)
-                                container?.refresher.portfolioDidChange()
-                            } catch { NSAlert(error: error).runModal() }
-                        }
-                    ))
-                    .labelsHidden().controlSize(.small)
-                }.width(50)
-                TableColumn("") { (a: Alert) in
-                    HStack(spacing: 4) {
-                        Button { editing = a } label: { Image(systemName: "pencil") }
-                            .buttonStyle(.borderless).accessibilityLabel(L("action.edit"))
-                        Button(role: .destructive) {
-                            do {
-                                try container?.alertsRepo.delete(id: a.id)
-                                container?.refresher.portfolioDidChange()
-                            } catch { NSAlert(error: error).runModal() }
-                        } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless).accessibilityLabel(L("action.delete"))
-                    }
-                }.width(54)
+            GeometryReader { bounds in
+                if bounds.size.width < 460 {
+                    compactList
+                } else {
+                    alertTable
+                }
             }
             .overlay {
                 if alerts.isEmpty {
@@ -113,6 +73,94 @@ struct AlertsPane: View {
                 editing = nil
                 reload()
             } onCancel: { editing = nil }
+        }
+    }
+
+    private var alertTable: some View {
+        Table(alerts, selection: $selection) {
+            TableColumn(L("col.symbol", comment: "")) { (a: Alert) in
+                Text(a.symbol.market == .us ? a.symbol.code.uppercased() : a.symbol.code)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { editing = a }
+            }.width(min: 60, ideal: 78, max: 108)
+            TableColumn(L("col.condition", comment: "")) { (a: Alert) in
+                Text(conditionText(a)).lineLimit(1).help(conditionText(a))
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { editing = a }
+            }.width(min: 84, ideal: 138)
+            TableColumn(L("alerts.col.todayCount", comment: "")) { (a: Alert) in
+                Text(todayCount(a))
+                    .monospacedDigit()
+                    .foregroundColor(.secondary)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { editing = a }
+            }.width(min: 60, ideal: 78, max: 92)
+            TableColumn(L("col.active", comment: "")) { (a: Alert) in
+                activeSwitch(a)
+            }.width(50)
+            TableColumn("") { (a: Alert) in
+                actions(a)
+            }.width(54)
+        }
+    }
+
+    /// Keep the trigger count, toggle and row actions reachable without
+    /// scrolling the table sideways when the settings sidebar is expanded.
+    private var compactList: some View {
+        List(alerts, selection: $selection) { item in
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text(verbatim: item.symbol.code.uppercased()).fontWeight(.medium)
+                        Text(L("alerts.col.todayCount") + " " + todayCount(item))
+                            .font(.caption).foregroundColor(.secondary)
+                    }.monospacedDigit()
+                    Text(conditionText(item)).font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { editing = item }
+                activeSwitch(item).fixedSize()
+                actions(item).fixedSize()
+            }
+            .padding(.vertical, 5)
+            .tag(item.id)
+        }
+        .listStyle(.inset)
+    }
+
+    private func todayCount(_ alert: Alert) -> String {
+        let cap = alert.maxTriggersPerDay.map { "/\($0)" } ?? ""
+        let count = alert.lastTriggerDay == alert.dayKey() ? alert.triggerCountToday : 0
+        return "\(count)\(cap)"
+    }
+
+    private func activeSwitch(_ a: Alert) -> some View {
+        Toggle(L("col.active"), isOn: Binding(
+            get: { a.isActive },
+            set: { newValue in
+                do {
+                    try container?.alertsRepo.setActive(newValue, id: a.id)
+                    container?.alertEngine.reset(id: a.id)
+                    container?.refresher.portfolioDidChange()
+                } catch { NSAlert(error: error).runModal() }
+            }
+        ))
+        .labelsHidden().controlSize(.small)
+    }
+
+    private func actions(_ a: Alert) -> some View {
+        HStack(spacing: 8) {
+            Button { editing = a } label: { Image(systemName: "pencil") }
+                .buttonStyle(.borderless).accessibilityLabel(L("action.edit"))
+            Button(role: .destructive) {
+                do {
+                    try container?.alertsRepo.delete(id: a.id)
+                    container?.refresher.portfolioDidChange()
+                } catch { NSAlert(error: error).runModal() }
+            } label: { Image(systemName: "trash") }
+                .buttonStyle(.borderless).accessibilityLabel(L("action.delete"))
         }
     }
 
@@ -265,7 +313,7 @@ struct AlertEditorSheet: View {
     @State private var crossingOnly = false
     @State private var tradingHoursOnly: Bool = false
     @State private var weekdaysOnly: Bool = false
-    @State private var showAdvanced: Bool = false
+    @State var showAdvanced = false
 
     @State private var error: String?
     @StateObject private var searchVM = SymbolSearchViewModel()
@@ -317,6 +365,7 @@ struct AlertEditorSheet: View {
                 TextField(L("col.symbol", comment: ""), text: $code).textFieldStyle(.roundedBorder)
                 TextField(L("col.name", comment: ""), text: $name).textFieldStyle(.roundedBorder)
             }
+            .padding(6)
         }
     }
 
@@ -328,6 +377,7 @@ struct AlertEditorSheet: View {
                 }
                 TextField(thresholdLabel(condition), text: $thresholdText).textFieldStyle(.roundedBorder)
             }
+            .padding(6)
         }
     }
 
@@ -352,27 +402,20 @@ struct AlertEditorSheet: View {
                     }
                     TextField(thresholdLabel(secondaryCondition), text: $secondaryThresholdText).textFieldStyle(.roundedBorder)
                 }
+                .padding(6)
             } else {
                 Text(L("alerts.secondary.disabled", comment: ""))
                     .font(.caption)
                     .foregroundColor(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(6)
             }
         }
     }
 
     private var advancedDisclosure: some View {
-        GroupBox(label:
-            Button(action: { withAnimation { showAdvanced.toggle() } }) {
-                HStack {
-                    Image(systemName: showAdvanced ? "chevron.down" : "chevron.right")
-                    Text(L("alerts.advanced", comment: "")).font(.system(size: 12, weight: .semibold))
-                    Spacer()
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        ) {
-            if showAdvanced {
+        DisclosureGroup(isExpanded: $showAdvanced) {
+            GroupBox {
                 VStack(alignment: .leading, spacing: 10) {
                     SettingsControlRow(L("alerts.cooldown")) {
                         TextField(L("alerts.cooldown"), text: $cooldownText)
@@ -392,7 +435,10 @@ struct AlertEditorSheet: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
+                .padding(6)
             }
+        } label: {
+            Text(L("alerts.advanced")).font(.system(size: 12, weight: .semibold))
         }
     }
 

@@ -24,7 +24,7 @@ struct ReviewRunStatus: View {
                     Text(verbatim: "\(L("agent.errors")) \(refresher.reviewErrors)").foregroundColor(.orange)
                 }
             }
-            Spacer()
+            if refresher.reviewProgress != nil || refresher.lastReviewCheck != nil { Spacer() }
             Button(L("agent.check")) { refresher.reviewScheduleChanged() }
                 .disabled(refresher.reviewProgress != nil)
                 .help(L("agent.checkHelp"))

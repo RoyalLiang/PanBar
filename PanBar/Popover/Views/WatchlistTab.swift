@@ -35,7 +35,6 @@ struct WatchlistTab: View {
                     }
                 }
             }
-            .frame(maxHeight: 290)
 
             if !vm.watchlist.isEmpty {
                 Button(action: openAddSheet) {

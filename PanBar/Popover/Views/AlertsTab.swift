@@ -20,7 +20,6 @@ struct AlertsTab: View {
                 }
             }
         }
-        .frame(maxHeight: 320)
         .onAppear { observe() }
         .onDisappear { observationTask?.cancel() }
     }

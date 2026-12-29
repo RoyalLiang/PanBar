@@ -12,7 +12,7 @@ struct ReviewTab: View {
             Picker("", selection: $section) {
                 Text(L("activity.profit")).tag(0)
                 Text(L("activity.title")).tag(1)
-            }.labelsHidden().pickerStyle(.segmented).padding(.horizontal, 12).padding(.top, 8)
+            }.labelsHidden().pickerStyle(.segmented).padding(.horizontal, 14).padding(.top, 8)
             if section == 1 {
                 ActivityFeed(scope: snapshot.portfolioID).id(snapshot.portfolioID)
             } else {
@@ -30,7 +30,7 @@ struct ReviewTab: View {
                     Text(day.total.map { snapshot.baseCurrency.format($0) } ?? "—")
                         .font(.headline).monospacedDigit()
                 }
-                HStack {
+                AdaptiveActions {
                     Button(L("lab.title")) { SettingsWindowController.shared.show(pane: .research) }
                     Button(L("performance.title")) { SettingsWindowController.shared.show(pane: .performance) }
                     Button { SettingsWindowController.shared.show(pane: .analysis) } label: {

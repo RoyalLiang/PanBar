@@ -67,7 +67,6 @@ struct IndicesTab: View {
                 }
             }
         }
-        .frame(maxHeight: 320)
         .accessibilityIdentifier("indices.list")
         .onAppear {
             if Date().timeIntervalSince(refresher.indexLastUpdated ?? .distantPast) > 15 {

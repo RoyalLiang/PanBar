@@ -1,6 +1,7 @@
 import SwiftUI
 
-private struct PortfolioColumnWidths {
+struct PortfolioColumnWidths {
+    let compact: Bool
     let horizontalPadding: CGFloat = 10
     let spacing: CGFloat = 8
     let drag: CGFloat = 18
@@ -15,20 +16,22 @@ private struct PortfolioColumnWidths {
     init(totalWidth: CGFloat, holdings: [Holding], nameHeader: String) {
         let quantityBase: CGFloat = 48
         let costBase: CGFloat = 76
-        let measuredName = ([nameHeader] + holdings.map(\.name))
-            .map(Self.measuredNameWidth)
-            .max() ?? Self.measuredNameWidth(nameHeader)
-        let nameCap = max(88, min(180, totalWidth * 0.32))
-        name = min(max(88, measuredName), nameCap)
-
-        let fixedWidth = horizontalPadding * 2
-            + spacing * 6
-            + drag
-            + symbol
-            + name
-            + market
-            + actions
         let flexibleBase = quantityBase + costBase
+        let shared = horizontalPadding * 2 + spacing * 4 + drag + actions
+        let separate = symbol + market + spacing * 2
+        let minimumName: CGFloat = 88
+        // Preserve room for actions and numbers before allocating space to names.
+        compact = totalWidth < shared + separate + minimumName + flexibleBase
+        let controls = shared + (compact ? 0 : separate)
+        let available = max(minimumName, totalWidth - controls - flexibleBase)
+        if compact {
+            name = available
+        } else {
+            let measured = ([nameHeader] + holdings.map(\.name))
+                .map(Self.measuredNameWidth).max() ?? minimumName
+            name = min(available, max(minimumName, min(180, totalWidth * 0.32, measured)))
+        }
+        let fixedWidth = controls + name
         let extraWidth = max(0, totalWidth - fixedWidth - flexibleBase)
 
         quantity = quantityBase + extraWidth / 2
@@ -152,11 +155,16 @@ struct PortfolioPane: View {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: columns.spacing) {
                         Text("").frame(width: columns.drag)
-                        Text(L("col.symbol", comment: "")).frame(width: columns.symbol, alignment: .leading)
-                        Text(nameHeader).frame(width: columns.name, alignment: .leading)
-                        Text(L("col.market", comment: "")).frame(width: columns.market, alignment: .leading)
-                        Text(L("col.qty", comment: "")).frame(width: columns.quantity, alignment: .center)
-                        Text(L("col.cost", comment: "")).frame(width: columns.cost, alignment: .center)
+                        if columns.compact {
+                            Text(L("col.symbol") + " · " + nameHeader)
+                                .lineLimit(1).frame(width: columns.name, alignment: .leading)
+                        } else {
+                            Text(L("col.symbol", comment: "")).frame(width: columns.symbol, alignment: .leading)
+                            Text(nameHeader).frame(width: columns.name, alignment: .leading)
+                            Text(L("col.market", comment: "")).frame(width: columns.market, alignment: .leading)
+                        }
+                        Text(L("col.qty", comment: "")).frame(width: columns.quantity, alignment: .trailing)
+                        Text(L("col.cost", comment: "")).frame(width: columns.cost, alignment: .trailing)
                         Text("").frame(width: columns.actions)
                     }
                     .font(.system(size: 11, weight: .semibold))
@@ -188,6 +196,7 @@ struct PortfolioPane: View {
 
     @ViewBuilder
     private func holdingRow(_ h: Holding, index: Int, isAlternate: Bool, columns: PortfolioColumnWidths) -> some View {
+        let code = h.symbol.market == .us ? h.symbol.code.uppercased() : h.symbol.code
         let isSelected = selectedID == h.id
         let isDropTarget = dropTargetID == h.id
 
@@ -197,32 +206,41 @@ struct PortfolioPane: View {
                 .foregroundColor(.secondary.opacity(0.55))
                 .frame(width: columns.drag)
                 .help(L("action.dragToReorder", comment: ""))
-            Text(h.symbol.market == .us ? h.symbol.code.uppercased() : h.symbol.code)
-                .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.85)
-                .frame(width: columns.symbol, alignment: .leading)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(h.name).help(h.name).lineLimit(1).truncationMode(.tail)
+            if !columns.compact {
+                Text(verbatim: code).monospacedDigit().lineLimit(1)
+                    .minimumScaleFactor(0.85).help(code)
+                    .frame(width: columns.symbol, alignment: .leading)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                if columns.compact {
+                    Text(verbatim: code + " · " + h.symbol.market.displayName)
+                        .font(.caption).monospacedDigit().foregroundColor(.secondary)
+                        .lineLimit(1).help(code)
+                }
+                Text(verbatim: h.name).help(h.name).lineLimit(1)
                 if accountNames.count > 1, let account = accountNames[h.account] {
-                    Text(account).help(account).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+                    Text(verbatim: account).help(account).font(.caption2)
+                        .foregroundColor(.secondary).lineLimit(1).truncationMode(.middle)
                 }
             }
             .frame(width: columns.name, alignment: .leading)
-            Text(h.symbol.market.displayName)
-                .lineLimit(1)
-                .frame(width: columns.market, alignment: .leading)
-                .foregroundColor(.secondary)
-            Text(quantityText(h.quantity))
+            if !columns.compact {
+                Text(h.symbol.market.displayName)
+                    .lineLimit(1)
+                    .frame(width: columns.market, alignment: .leading)
+                    .foregroundColor(.secondary)
+            }
+            Text(quantityText(h.quantity)).help(quantityText(h.quantity))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(width: columns.quantity, alignment: .center)
+                .frame(width: columns.quantity, alignment: .trailing)
             Text(h.currency.format(h.costPrice, fractionDigits: 3))
+                .help(h.currency.format(h.costPrice, fractionDigits: 3))
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .frame(width: columns.cost, alignment: .center)
+                .frame(width: columns.cost, alignment: .trailing)
             HStack(spacing: 4) {
                 Button { editing = h } label: {
                     Image(systemName: "pencil")

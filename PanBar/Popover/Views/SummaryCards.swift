@@ -60,24 +60,28 @@ struct SummaryCards: View {
     }
 
     private func card(label: String, value: String, sub: String, tone: Tone, featured: Bool, independent: Bool = false) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
+        let amount = independent ? value : (snapshot.hasCompleteValuation ? (snapshot.hasEstimate ? "≈" : "") + value : "—")
+        let detail = independent || snapshot.hasCompleteValuation ? sub : L("data.incomplete")
+        return VStack(alignment: .leading, spacing: 3) {
             Text(label)
+                .lineLimit(1).minimumScaleFactor(0.85)
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundColor(.secondary)
                 .textCase(.uppercase)
                 .tracking(0.5)
-            Text(independent ? value : (snapshot.hasCompleteValuation ? (snapshot.hasEstimate ? "≈" : "") + value : "—"))
+            Text(amount)
                 .font(.system(size: 14, weight: .bold))
                 .monospacedDigit()
                 .foregroundColor(featured ? .primary : toneColor(tone))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Text(independent || snapshot.hasCompleteValuation ? sub : L("data.incomplete"))
+            Text(detail)
                 .font(.system(size: 9))
                 .foregroundColor(.secondary)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .help([label, amount, detail].joined(separator: " · "))
         .padding(.horizontal, 9)
         .padding(.vertical, 8)
         .background(

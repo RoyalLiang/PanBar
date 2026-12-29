@@ -114,13 +114,25 @@ struct DecisionEditor: View {
     let saved: () -> Void
     @State private var after = 5
     @State private var problem: String?
+    private enum Field { case plan, result }
+    @FocusState private var focused: Field?
+
+    private func editor(_ text: Binding<String>, _ field: Field, height: CGFloat) -> some View {
+        TextEditor(text: text)
+            .focused($focused, equals: field)
+            .accessibilityLabel(Text(field == .plan ? L("notes.plan") : L("notes.result")))
+            .scrollContentBackground(.hidden)
+            .padding(.vertical, 6)
+            .frame(height: height)
+            .controlSurface(active: focused == field)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("notes.title") + " · " + note.created.formatted()).font(.headline)
             if let evidence = note.evidence { Text(verbatim: evidence).font(.caption).foregroundColor(.secondary) }
             Text(L("notes.plan"))
-            TextEditor(text: $note.text).frame(height: 80)
+            editor($note.text, .plan, height: 80)
             HStack {
                 Picker(L("performance.market"), selection: $note.market) {
                     ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
@@ -134,7 +146,7 @@ struct DecisionEditor: View {
             LabeledContent(L("notes.date"), value: note.followUp.formatted())
             if note.provisional { Text(L("history.unknown")).font(.caption).foregroundColor(.orange) }
             Text(L("notes.result"))
-            TextEditor(text: $note.outcome).frame(height: 70)
+            editor($note.outcome, .result, height: 70)
             Toggle(L("notes.mark"), isOn: Binding(get: { note.completed != nil }, set: { note.completed = $0 ? Date() : nil }))
             if let problem { Text(problem).foregroundColor(.red).font(.caption) }
             Text(L("notes.require")).font(.caption).foregroundColor(.secondary)

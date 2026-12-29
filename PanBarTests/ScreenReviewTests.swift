@@ -7,6 +7,26 @@ import XCTest
 /// Opt-in on an ephemeral runner only. Render the hosted view (not the desktop)
 /// and never read the real app's database or a user's portfolio.
 final class ScreenReviewTests: XCTestCase {
+    @MainActor func testHoldingColumnsReserveActionsAtEverySupportedPaneWidth() async {
+        let holding = Holding(
+            symbol: SymbolID(code: "600519", market: .a),
+            name: String(repeating: "Long portfolio holding ", count: 4), quantity: 200, costPrice: 101)
+        for width in [340, 359, 437, 438, 479, 780] {
+            let columns = PortfolioColumnWidths(totalWidth: CGFloat(width), holdings: [holding], nameHeader: "名称")
+            XCTAssertEqual(columns.contentWidth, CGFloat(width), accuracy: 0.01)
+            XCTAssertGreaterThanOrEqual(columns.name, 88)
+            XCTAssertGreaterThanOrEqual(columns.actions, 44)
+            XCTAssertGreaterThanOrEqual(columns.quantity, 48)
+            XCTAssertGreaterThanOrEqual(columns.cost, 76)
+            let shared = columns.horizontalPadding * 2 + columns.drag + columns.name + columns.actions
+            let data = columns.quantity + columns.cost
+            let extra = columns.compact ? 0 : columns.symbol + columns.market + columns.spacing * 2
+            XCTAssertEqual(shared + data + extra + columns.spacing * 4, CGFloat(width), accuracy: 0.01)
+            if width <= 359 { XCTAssertTrue(columns.compact) }
+            if width >= 479 { XCTAssertFalse(columns.compact) }
+        }
+    }
+
     @MainActor func testRenderScreens() async throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let output = root.appendingPathComponent("build/screen-review")
@@ -230,7 +250,7 @@ final class ScreenReviewTests: XCTestCase {
             try await Task.sleep(nanoseconds: 50_000_000)
         }
         XCTAssertEqual(deps.refresher.snapshot.portfolioName, longName)
-        try await capture(PopoverRoot(), "panel-long", 400, 520)
+        try await capture(PopoverRoot(), "panel-long", 360, 520)
         for pane in SettingsRootView.Pane.allCases {
             nav.selectedPane = pane
             try await capture(SettingsRootView(), "narrow-" + pane.rawValue, 600, 480, dark: true)
@@ -242,6 +262,9 @@ final class ScreenReviewTests: XCTestCase {
             WatchEditorSheet(initial: nil, onSaved: {}, onCancel: {}), "edit-watch", 460, 270, dark: true)
         try await capture(
             AlertEditorSheet(initial: nil, onSaved: {}, onCancel: {}), "edit-alert", 520, 580)
+        try await capture(
+            AlertEditorSheet(initial: nil, onSaved: {}, onCancel: {}, showAdvanced: true),
+            "edit-advanced", 520, 580, dark: true)
         try await capture(AlertHistoryView(), "edit-history", 520, 360, dark: true)
         try await capture(AccountEditor(account: account, save: { _ in }), "edit-account", 400, 220)
         let portfolios = try deps.portfolios.accounts()

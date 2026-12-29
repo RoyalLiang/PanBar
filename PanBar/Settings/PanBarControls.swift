@@ -87,9 +87,7 @@ extension View {
             self.pickerStyle(.menu)
         }
     }
-}
 
-extension View {
     /// Use native keyboard behaviour, accent colour and accessibility sizing.
     /// Individual segmented pickers and multi-select checkboxes retain their style.
     func panBarControls() -> some View {
@@ -272,8 +270,9 @@ struct SearchableChoice<Key: Hashable>: View {
                     Text(emptyTitle ?? title).lineLimit(1).foregroundColor(.secondary)
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down").fixedSize().accessibilityHidden(true).font(.caption.weight(.semibold)).foregroundColor(
-                    .secondary)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.weight(.semibold)).foregroundColor(.secondary)
+                    .fixedSize().accessibilityHidden(true)
             }.controlSurface(active: open)
         }
         .buttonStyle(.plain).accessibilityLabel(Text(title))

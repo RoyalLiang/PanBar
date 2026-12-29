@@ -26,9 +26,11 @@ struct DebugPane: View {
             }
 
             Section(header: Text("数据").font(.headline)) {
-                Button("生成示例数据(9 只持仓 · 覆盖各市场+ETF/LOF + 3 只自选 + 2 条预警)") {
+                Button("生成示例数据") {
                     seedSampleData(container: container)
                 }
+                Text("9 只持仓，含 ETF 和 LOF，另有 3 只自选和 2 条预警。")
+                    .font(.caption).foregroundColor(.secondary)
                 Button("清空持仓") { clear(container: container, kinds: [.holdings]) }
                 Button("清空自选") { clear(container: container, kinds: [.watchlist]) }
                 Button("清空预警") { clear(container: container, kinds: [.alerts]) }

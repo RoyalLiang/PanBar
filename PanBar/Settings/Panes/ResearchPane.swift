@@ -27,14 +27,18 @@ struct ResearchPane: View {
                     Button(L("agent.title")) { automation = true }.disabled(symbols.isEmpty)
                     Button(L("feed.board")) { board = true }
                 }
-                if !symbols.isEmpty {
-                    SearchableChoice(title: L("lab.symbol"), items: symbols.map { item in
-                        ChoiceItem(id: item, symbol: item, name: snap.instrumentName(item))
-                    }, selection: Binding(
-                        get: { selected.flatMap { symbols.contains($0) ? $0 : nil } ?? symbols.first },
-                        set: { selected = $0 }))
+                let hasStatus = refresher.reviewProgress != nil || refresher.lastReviewCheck != nil
+                HStack(spacing: 10) {
+                    if !symbols.isEmpty {
+                        SearchableChoice(title: L("lab.symbol"), items: symbols.map { item in
+                            ChoiceItem(id: item, symbol: item, name: snap.instrumentName(item))
+                        }, selection: Binding(
+                            get: { selected.flatMap { symbols.contains($0) ? $0 : nil } ?? symbols.first },
+                            set: { selected = $0 }))
+                    }
+                    if !hasStatus { ReviewRunStatus().fixedSize() }
                 }
-                ReviewRunStatus()
+                if hasStatus { ReviewRunStatus() }
             }
             .padding(.horizontal, PaneMetrics.inset)
             .padding(.vertical, 12)
