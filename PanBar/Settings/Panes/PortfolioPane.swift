@@ -55,10 +55,7 @@ struct PortfolioPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L("settings.portfolio", comment: ""))
-                    .font(.title3)
-                Spacer()
+            PaneToolbar(L("settings.portfolio", comment: "")) {
                 Button { SettingsWindowController.shared.show(pane: .accounts) } label: {
                     Image(systemName: "folder.badge.gearshape")
                 }.help(L("portfolio.accounts"))
@@ -75,15 +72,17 @@ struct PortfolioPane: View {
             }
 
             holdingsList
-
-            if holdings.isEmpty {
-                Text(L("holdings.empty", comment: ""))
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 20)
+            .overlay {
+                if holdings.isEmpty {
+                    Text(L("holdings.empty", comment: ""))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                        .allowsHitTesting(false)
+                }
             }
         }
-        .padding(20)
+        .padding(PaneMetrics.inset)
         .onAppear {
             reload()
             switch SettingsWindowController.pendingAction {
@@ -204,9 +203,9 @@ struct PortfolioPane: View {
                 .minimumScaleFactor(0.85)
                 .frame(width: columns.symbol, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
-                Text(h.name).lineLimit(1).truncationMode(.tail)
+                Text(h.name).help(h.name).lineLimit(1).truncationMode(.tail)
                 if accountNames.count > 1, let account = accountNames[h.account] {
-                    Text(account).font(.caption2).foregroundColor(.secondary).lineLimit(1)
+                    Text(account).help(account).font(.caption2).foregroundColor(.secondary).lineLimit(1)
                 }
             }
             .frame(width: columns.name, alignment: .leading)

@@ -20,8 +20,13 @@ struct ResearchPane: View {
     }
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                if let container { PortfolioSelector(container: container,compact:true) }
+            VStack(spacing: 10) {
+                HStack(spacing: 8) {
+                    if let container { PortfolioSelector(container: container) }
+                    Spacer(minLength: 4)
+                    Button(L("agent.title")) { automation = true }.disabled(symbols.isEmpty)
+                    Button(L("feed.board")) { board = true }
+                }
                 if !symbols.isEmpty {
                     SearchableChoice(title: L("lab.symbol"), items: symbols.map { item in
                         ChoiceItem(id: item, symbol: item, name: snap.instrumentName(item))
@@ -29,26 +34,25 @@ struct ResearchPane: View {
                         get: { selected.flatMap { symbols.contains($0) ? $0 : nil } ?? symbols.first },
                         set: { selected = $0 }))
                 }
-                Button(L("agent.title")) { automation = true }.disabled(symbols.isEmpty)
-                Button(L("feed.board")) { board = true }
-            }.padding(12)
-                .sheet(isPresented: $automation) {
-                    AutomationSheet(snapshot: snap, symbols: symbols) { applied in
-                        if !applied.isEmpty {
-                            saved = Array(Set(saved).union(applied))
-                            revision += 1
-                        }
-                        automation = false
+                ReviewRunStatus()
+            }
+            .padding(.horizontal, PaneMetrics.inset)
+            .padding(.vertical, 12)
+            .sheet(isPresented: $automation) {
+                AutomationSheet(snapshot: snap, symbols: symbols) { applied in
+                    if !applied.isEmpty {
+                        saved = Array(Set(saved).union(applied))
+                        revision += 1
                     }
+                    automation = false
                 }
-                .sheet(isPresented: $board) {
-                    ResearchBoard(snapshot: snap) { symbol in
-                        board = false
-                        if let symbol { selected = symbol }
-                    }
+            }
+            .sheet(isPresented: $board) {
+                ResearchBoard(snapshot: snap) { symbol in
+                    board = false
+                    if let symbol { selected = symbol }
                 }
-            ReviewRunStatus()
-                .padding(.horizontal, 12).padding(.bottom, 9)
+            }
             Divider()
             if let error { Text(error).foregroundColor(.red) }
             if let symbol = selected.flatMap({ symbols.contains($0) ? $0 : nil }) ?? symbols.first {
@@ -123,12 +127,12 @@ struct ResearchDesk: View {
     var body: some View {
         Form {
             Section {
-                Picker("", selection: $section) {
+                Picker(L("lab.title"), selection: $section) {
                     Text(L("lab.brief")).tag(0)
                     Text(L("lab.chart")).tag(1)
                     Text(L("lab.sources")).tag(2)
                     Text(L("lab.plan")).tag(3)
-                }.labelsHidden().pickerStyle(.segmented)
+                }.labelsHidden().adaptiveSegments()
                 if job != nil { ProgressView().controlSize(.small) }
                 if let errorText { Text(errorText).foregroundColor(.red) }
                 if ResearchFile.allCases.contains(where: { book.status($0).issue != nil }) {

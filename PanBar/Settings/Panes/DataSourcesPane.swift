@@ -21,7 +21,7 @@ private struct DataSourcesPaneContent: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 Text(L("settings.dataSources", comment: ""))
-                    .font(.title3)
+                    .font(.headline)
                     .padding(.bottom, 4)
 
                 ForEach(Market.allCases, id: \.self) { market in
@@ -33,7 +33,7 @@ private struct DataSourcesPaneContent: View {
 
                 FinnhubKeySection(prefs: prefs)
             }
-            .padding(20)
+            .padding(PaneMetrics.inset)
         }
         .task {
             guard let provider else { return }
@@ -57,40 +57,28 @@ private struct MarketProvidersSection: View {
             VStack(spacing: 0) {
                 ForEach(currentOrder, id: \.self) { pid in
                     HStack {
-                        Image(systemName: "line.3.horizontal")
-                            .foregroundColor(.secondary)
-                        Toggle("", isOn: enabledBinding(pid))
-                            .labelsHidden()
-                        Text(pid.displayName)
-                            .font(.system(size: 13))
-                            .foregroundColor(enabledFor(pid) ? .primary : .secondary)
-                        if let result = health[pid], enabledFor(pid) {
-                            Text(String(format: L("provider.result"), result.received, result.requested, result.elapsedMS))
-                                .font(.caption).monospacedDigit().foregroundColor(.secondary)
-                                .help(result.oldestTimestamp.map { L("live.oldest") + " " + $0.formatted(date: .abbreviated, time: .standard) } ?? "—")
-                            if result.rejected > 0 {
-                                Text(verbatim: "\(L("guard.rejected")) \(result.rejected)")
-                                    .font(.caption).foregroundColor(.orange).help(L("guard.help"))
-                            }
-                            if result.delayed > 0 {
-                                Text(verbatim: "\(L("live.delay")) \(result.delayed)")
-                                    .font(.caption).foregroundColor(.orange)
-                            }
-                            if let retry = result.retryAfter, retry > Date() {
-                                Text(L("provider.cooldown")).font(.caption).foregroundColor(.orange)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(pid.displayName)
+                                .foregroundColor(enabledFor(pid) ? .primary : .secondary)
+                            if let result = health[pid], enabledFor(pid) {
+                                status(result)
                             }
                         }
-                        Spacer()
+                        Spacer(minLength: 8)
+                        Toggle(pid.displayName, isOn: enabledBinding(pid))
+                            .labelsHidden().fixedSize()
                         Button { moveUp(pid) } label: {
                             Image(systemName: "arrow.up")
                         }
                         .buttonStyle(.borderless)
-                        .disabled(isFirst(pid))
+                        .disabled(isFirst(pid)).help(L("widget.up"))
+                        .accessibilityLabel(Text(pid.displayName + " " + L("widget.up")))
                         Button { moveDown(pid) } label: {
                             Image(systemName: "arrow.down")
                         }
                         .buttonStyle(.borderless)
-                        .disabled(isLast(pid))
+                        .disabled(isLast(pid)).help(L("widget.down"))
+                        .accessibilityLabel(Text(pid.displayName + " " + L("widget.down")))
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
@@ -100,6 +88,24 @@ private struct MarketProvidersSection: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
+    }
+
+    private func status(_ result: ProviderHealth) -> some View {
+        var warnings = [String]()
+        if result.rejected > 0 { warnings.append(L("guard.rejected") + " " + String(result.rejected)) }
+        if result.delayed > 0 { warnings.append(L("live.delay") + " " + String(result.delayed)) }
+        if let retry = result.retryAfter, retry > Date() { warnings.append(L("provider.cooldown")) }
+        return VStack(alignment: .leading, spacing: 2) {
+            Text(String(format: L("provider.result"), result.received, result.requested, result.elapsedMS))
+                .monospacedDigit().foregroundColor(.secondary)
+                .help(result.oldestTimestamp.map {
+                    L("live.oldest") + " " + $0.formatted(date: .abbreviated, time: .standard)
+                } ?? "—")
+            if !warnings.isEmpty {
+                Text(verbatim: warnings.joined(separator: " · ")).foregroundColor(.orange).help(L("guard.help"))
+            }
+        }
+        .font(.caption).fixedSize(horizontal: false, vertical: true)
     }
 
     private var currentOrder: [ProviderID] {

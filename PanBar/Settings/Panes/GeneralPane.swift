@@ -49,7 +49,7 @@ private struct GeneralPaneContent: View {
 
     var body: some View {
         Form {
-            Section(header: Text(L("settings.general", comment: "")).font(.title3)) {
+            Section(header: Text(L("settings.general", comment: "")).font(.headline)) {
                 Toggle(isOn: $launchAtLogin) {
                     Text(L("settings.launchAtLogin", comment: ""))
                 }
@@ -119,18 +119,10 @@ private struct GeneralPaneContent: View {
                 .onChange(of: proxyMode) { _ in applyProxy() }
 
                 if proxyMode == .manual {
-                    HStack {
-                        Text(L("settings.proxyHost", comment: ""))
-                        TextField("127.0.0.1", text: $proxyHost)
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit { applyProxy() }
-                    }
-                    HStack {
-                        Text(L("settings.proxyPort", comment: ""))
-                        TextField("7890", text: $proxyPortText)
-                            .textFieldStyle(.roundedBorder)
-                            .onSubmit { applyProxy() }
-                    }
+                    TextField(L("settings.proxyHost"), text: $proxyHost, prompt: Text("127.0.0.1"))
+                        .onSubmit { applyProxy() }
+                    TextField(L("settings.proxyPort"), text: $proxyPortText, prompt: Text("7890"))
+                        .onSubmit { applyProxy() }
                     Button(L("settings.proxyApply", comment: ""), action: applyProxy)
                         .controlSize(.small)
                 }
@@ -187,7 +179,6 @@ private struct GeneralPaneContent: View {
             }
         }
         .formStyle(.grouped)
-        .padding(20)
         .onAppear(perform: reloadSettings)
     }
 

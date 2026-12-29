@@ -58,7 +58,7 @@ private struct MarketsPaneContent: View {
 
     var body: some View {
         Form {
-            Section(header: Text(L("market.refreshSection", comment: "")).font(.title3)) {
+            Section(header: Text(L("market.refreshSection", comment: "")).font(.headline)) {
                 Picker(L("market.quoteInterval", comment: ""), selection: $quoteRefreshChoice) {
                     ForEach(QuoteRefreshChoice.allCases) { c in
                         Text(c.displayName).tag(c)
@@ -92,7 +92,6 @@ private struct MarketsPaneContent: View {
             }
         }
         .formStyle(.grouped)
-        .padding(20)
         .onAppear {
             quoteRefreshChoice = QuoteRefreshChoice.nearest(to: container.settingsRepo.quoteRefreshInterval)
             pauseWhenClosed = container.settingsRepo.pauseRefreshWhenClosed
@@ -130,20 +129,15 @@ private struct MarketRow: View {
             Text(hoursDescription)
                 .font(.system(size: 11))
                 .foregroundColor(.secondary)
-            HStack {
-                Picker(L("market.override.label", comment: ""), selection: $override) {
-                    ForEach(OverrideChoice.allCases) { c in
-                        Text(c.displayName).tag(c)
-                    }
+            Picker(L("market.override.label", comment: ""), selection: $override) {
+                ForEach(OverrideChoice.allCases) { c in
+                    Text(c.displayName).tag(c)
                 }
-                .frame(maxWidth: 280)
-                .onChange(of: override) { v in
-                    persistOverride(v)
-                    container.refresher.watchAssistant.calendarChanged()
-                    // 改完让 refresher 重算 pace,休市/开盘状态立即生效
-                    container.refresher.refreshNow()
-                }
-                Spacer()
+            }
+            .onChange(of: override) { v in
+                persistOverride(v)
+                container.refresher.watchAssistant.calendarChanged()
+                container.refresher.refreshNow()
             }
         }
         .padding(.vertical, 4)

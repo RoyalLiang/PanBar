@@ -67,7 +67,7 @@ private struct FXPaneContent: View {
 
     var body: some View {
         Form {
-            Section(header: Text(L("settings.fx", comment: "")).font(.title3)) {
+            Section(header: Text(L("settings.fx", comment: "")).font(.headline)) {
                 if rows.isEmpty {
                     Text(L("fx.empty", comment: ""))
                         .foregroundColor(.secondary)
@@ -135,7 +135,6 @@ private struct FXPaneContent: View {
             }
         }
         .formStyle(.grouped)
-        .padding(20)
         .onAppear {
             refreshChoice = FXRefreshChoice.nearest(to: container.settingsRepo.fxRefreshInterval)
             Task { await reloadSnapshot() }

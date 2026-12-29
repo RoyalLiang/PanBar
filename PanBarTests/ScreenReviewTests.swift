@@ -213,6 +213,30 @@ final class ScreenReviewTests: XCTestCase {
         XCTAssertNil(deps.refresher.snapshot.portfolioID)
         vm.currentTab = .holdings
         try await capture(PopoverRoot(), "panel-merged", 400, 520, dark: true)
+
+        // Reproduce the merged-scope control in a dark grouped form.
+        for pane in [SettingsRootView.Pane.performance, .risk, .analysis] {
+            nav.selectedPane = pane
+            try await capture(SettingsRootView(), "merged-" + pane.rawValue, dark: true)
+        }
+        // A narrow detail column with a long account name must leave room
+        // for the actions and symbol selector next to it.
+        let longName = "沪深成长与全球科技长期投资组合 · Research account 086"
+        let account = Portfolio(name: longName, baseCurrency: .cny)
+        try deps.portfolios.save(account)
+        try deps.portfolios.select(account.id)
+        deps.refresher.portfolioDidChange()
+        for _ in 0..<80 where deps.refresher.snapshot.portfolioID != account.id {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertEqual(deps.refresher.snapshot.portfolioName, longName)
+        try await capture(PopoverRoot(), "panel-long", 400, 520)
+        for pane in SettingsRootView.Pane.allCases {
+            nav.selectedPane = pane
+            try await capture(SettingsRootView(), "narrow-" + pane.rawValue, 600, 480, dark: true)
+        }
+        nav.selectedPane = .analysis
+        try await capture(SettingsRootView(), "wide-analysis", 1240, 720)
     }
 }
 #endif

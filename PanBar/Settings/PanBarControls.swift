@@ -1,5 +1,81 @@
 import SwiftUI
 
+/// Match the horizontal margin of a grouped macOS form in custom panes.
+enum PaneMetrics {
+    static let inset: CGFloat = 20
+    static let maxWidth: CGFloat = 820
+}
+
+struct SettingsControlRow<Controls: View>: View {
+    let title: String
+    let controls: Controls
+
+    init(_ title: String, @ViewBuilder controls: () -> Controls) {
+        self.title = title
+        self.controls = controls()
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            Text(verbatim: title).fixedSize(horizontal: false, vertical: true).layoutPriority(1)
+            Spacer(minLength: 12)
+            HStack(alignment: .center, spacing: 6) { controls }
+        }
+        .frame(maxWidth: .infinity, minHeight: 24)
+    }
+}
+
+/// Allow translated buttons to use a second row instead of clipping their titles.
+struct AdaptiveActions<Actions: View>: View {
+    @ViewBuilder let actions: Actions
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { actions }.fixedSize()
+            VStack(alignment: .leading, spacing: 8) { actions }
+        }
+    }
+}
+
+struct PaneToolbar<Actions: View>: View {
+    let title: String
+    let actions: Actions
+
+    init(_ title: String, @ViewBuilder actions: () -> Actions) {
+        self.title = title
+        self.actions = actions()
+    }
+
+    private var heading: some View {
+        Text(verbatim: title).font(.headline).accessibilityAddTraits(.isHeader)
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                heading.fixedSize()
+                Spacer(minLength: 8)
+                HStack(spacing: 8) { actions }.fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                heading
+                HStack(spacing: 8) { actions }.labelStyle(.titleOnly)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+extension View {
+    /// Use the same choices and binding when a segmented control can't fit.
+    func adaptiveSegments() -> some View {
+        ViewThatFits(in: .horizontal) {
+            self.pickerStyle(.segmented)
+            self.pickerStyle(.menu)
+        }
+    }
+}
+
 extension View {
     /// Use native keyboard behaviour, accent colour and accessibility sizing.
     /// Individual segmented pickers and multi-select checkboxes retain their style.
@@ -69,7 +145,7 @@ struct SearchBox: View {
                     if text.isEmpty { close?() } else { text = "" }
                 }
             if loading {
-                ProgressView().controlSize(.small).accessibilityLabel(Text(L("loading")))
+                ProgressView().controlSize(.small).fixedSize().accessibilityLabel(Text(L("loading")))
             }
             if !text.isEmpty {
                 Button {
@@ -121,10 +197,10 @@ struct ChoiceRows<Key: Hashable>: View {
                                         verbatim: item.symbol.code
                                             + (item.detail.isEmpty ? "" : "  ·  " + item.detail)
                                     )
-                                    .monospacedDigit().font(.caption).foregroundColor(.secondary)
+                                    .monospacedDigit().font(.caption).foregroundColor(.secondary).lineLimit(1)
                                 }
                                 Spacer(minLength: 4)
-                                Text(item.symbol.market.displayName).font(.caption.weight(.medium))
+                                Text(item.symbol.market.displayName).fixedSize().font(.caption.weight(.medium))
                                     .padding(.horizontal, 6).padding(.vertical, 2)
                                     .background(Capsule().fill(Color.primary.opacity(0.07)))
                                 if selected == item.id {
@@ -174,21 +250,22 @@ struct SearchableChoice<Key: Hashable>: View {
         } label: {
             HStack(spacing: 6) {
                 if let current {
-                    Text(current.symbol.market.displayName).font(.caption).foregroundColor(.secondary)
-                    Text(verbatim: current.title).lineLimit(1)
+                    Text(current.symbol.market.displayName).fixedSize().font(.caption).foregroundColor(.secondary)
+                    Text(verbatim: current.title).lineLimit(1).layoutPriority(1)
                     if !current.detail.isEmpty {
                         Text(verbatim: current.detail).foregroundColor(.secondary).lineLimit(1)
                     }
                 } else {
-                    Text(emptyTitle ?? title).foregroundColor(.secondary)
+                    Text(emptyTitle ?? title).lineLimit(1).foregroundColor(.secondary)
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.up.chevron.down").font(.caption.weight(.semibold)).foregroundColor(
+                Image(systemName: "chevron.up.chevron.down").fixedSize().accessibilityHidden(true).font(.caption.weight(.semibold)).foregroundColor(
                     .secondary)
             }.controlSurface(active: open)
         }
         .buttonStyle(.plain).accessibilityLabel(Text(title))
         .accessibilityValue(Text(current?.title ?? emptyTitle ?? title))
+        .help(current.map { $0.title + "  " + $0.detail } ?? emptyTitle ?? title)
         .popover(isPresented: $open) {
             let hits = items.filter { $0.matches(text) }
             VStack(alignment: .leading, spacing: 8) {

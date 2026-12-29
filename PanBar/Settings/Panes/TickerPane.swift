@@ -22,7 +22,7 @@ private struct TickerPaneContent: View {
 
     var body: some View {
         Form {
-            Section(header: Text(L("settings.ticker", comment: "")).font(.title3)) {
+            Section(header: Text(L("settings.ticker", comment: "")).font(.headline)) {
                 Menu(L("ticker.presets")) {
                     Button(L("ticker.focus")) { prefs.apply(.focus) }
                     Button(L("ticker.overview")) { prefs.apply(.overview) }
@@ -195,7 +195,6 @@ private struct TickerPaneContent: View {
             }
         }
         .formStyle(.grouped)
-        .padding(20)
         .onAppear(perform: reload)
     }
 

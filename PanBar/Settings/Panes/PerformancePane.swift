@@ -28,11 +28,9 @@ struct PerformancePane: View {
         Form {
             Section(L("performance.title")) {
                 if loaded == key, let issue { Text(issue).foregroundColor(.red) }
-                LabeledContent(L("performance.scope")) {
-                    if let container { PortfolioSelector(container: container) }
-                }
+                if let container { PortfolioScopeRow(container: container) }
                 PeriodControls(selection: $navigation.reviewSelection)
-                HStack {
+                AdaptiveActions {
                     Button { showHistory = true } label: {
                         Label(L("history.title"), systemImage: "calendar.badge.clock")
                     }

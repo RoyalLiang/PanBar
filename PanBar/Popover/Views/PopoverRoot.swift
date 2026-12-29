@@ -46,7 +46,9 @@ struct PopoverRoot: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     if !refresher.privacyHidden, let container {
-                        PortfolioSelector(container:container).font(.system(size: 14,weight:.semibold))
+                        PortfolioSelector(container: container)
+                            .menuStyle(.borderlessButton)
+                            .font(.system(size: 14, weight: .semibold))
                     } else {
                         Text("PanBar").font(.headline)
                     }
@@ -152,20 +154,21 @@ struct PopoverRoot: View {
                     Text(tab.title)
                         .font(.system(size: 11, weight: vm.currentTab == tab ? .semibold : .regular))
                         .foregroundColor(vm.currentTab == tab ? .primary : .secondary)
-                        .padding(.horizontal, 7)
                         .lineLimit(1)
                         .minimumScaleFactor(0.76)
                         .padding(.vertical, 5)
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
                         .background(
                             RoundedRectangle(cornerRadius: 6)
                                 .fill(vm.currentTab == tab ? Color.primary.opacity(0.08) : .clear)
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(vm.currentTab == tab ? .isSelected : [])
             }
-            Spacer()
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.bottom, 8)
     }
 

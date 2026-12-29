@@ -19,7 +19,7 @@ struct DebugPane: View {
     @ViewBuilder
     private func content(container: DependencyContainer) -> some View {
         Form {
-            Section(header: Text("Debug 工具").font(.title3)) {
+            Section(header: Text("Debug 工具").font(.headline)) {
                 Text("仅 dev 构建可见,用于快速重置 / 造数据。Release 包没有这页。")
                     .font(.caption)
                     .foregroundColor(.secondary)
@@ -54,7 +54,6 @@ struct DebugPane: View {
             }
         }
         .formStyle(.grouped)
-        .padding(20)
     }
 
     // MARK: - Actions

@@ -18,9 +18,7 @@ struct RiskPane: View {
     var body: some View {
         Form {
             Section(L("risk.title")) {
-                LabeledContent(L("performance.scope")) {
-                    if let container { PortfolioSelector(container: container) }
-                }
+                if let container { PortfolioScopeRow(container: container) }
                 Text(L("risk.scope")).font(.caption).foregroundColor(.secondary)
                 if let issue { Text(issue).foregroundColor(.red) }
             }
@@ -84,10 +82,10 @@ struct RiskPane: View {
         Group {
             Picker(L("performance.market"), selection: $draft.market) {
                 ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
-            }.pickerStyle(.segmented)
+            }.adaptiveSegments()
             Picker(L("performance.days"), selection: $draft.length) {
                 ForEach([5, 20, 60, 90], id: \.self) { n in Text(String(n)).tag(n) }
-            }.pickerStyle(.segmented)
+            }.adaptiveSegments()
             Button(L("risk.inspect")) {
                 let market = draft.market
                 let index = IndexCatalog.all.first { $0.market == market }?.id ?? ""

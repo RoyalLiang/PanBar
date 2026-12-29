@@ -10,17 +10,17 @@ struct PeriodControls: View {
             selection = ReviewSelection(market: market, benchmark: first?.id ?? "", length: selection.length, interval: selection.interval)
         })) {
             ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
-        }.pickerStyle(.segmented)
+        }.adaptiveSegments()
         Picker(L("performance.benchmark"), selection: $selection.benchmark) {
             ForEach(indices) { Text($0.displayName).tag($0.id) }
         }
         Picker(L("report.type"), selection: $selection.interval) {
             ForEach(ReviewInterval.allCases) { Text($0.label).tag($0) }
-        }.pickerStyle(.segmented)
+        }.adaptiveSegments()
         if selection.interval == .samples {
             Picker(L("performance.days"), selection: $selection.length) {
                 ForEach(ReviewSelection.lengths, id: \.self) { Text(String($0)).tag($0) }
-            }.pickerStyle(.segmented)
+            }.adaptiveSegments()
         }
     }
 }

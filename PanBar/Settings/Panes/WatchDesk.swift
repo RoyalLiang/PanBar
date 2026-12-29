@@ -36,13 +36,13 @@ struct WatchDesk: View {
                     Image(systemName: "bell.badge")
                 }
                 .help(L("alerts.testNotification")).accessibilityLabel(Text(L("alerts.testNotification")))
-            }.padding(.horizontal, 14).padding(.top, 12)
+            }.padding(.horizontal, PaneMetrics.inset).padding(.top, 16)
             Picker(L("watch.title"), selection: $tab) {
                 Text(L("watch.brief")).tag(0)
                 Text(L("watch.schedule")).tag(1)
                 Text(L("watch.monitor")).tag(2)
                 Text(L("auto.title")).tag(3)
-            }.pickerStyle(.segmented).labelsHidden().padding(14)
+            }.adaptiveSegments().labelsHidden().padding(.horizontal, PaneMetrics.inset).padding(.vertical, 12)
             Divider()
             Form {
                 if notifications.authorizationStatus == .denied {
@@ -84,7 +84,7 @@ struct WatchDesk: View {
                             message = L("review.saved")
                         } catch { message = error.localizedDescription }
                     }.buttonStyle(.borderedProminent).disabled(!draft.valid || draft == assistant.settings)
-                }.font(.caption).padding(12)
+                }.font(.caption).padding(.horizontal, PaneMetrics.inset).padding(.vertical, 12)
             }
         }.sheet(isPresented: $desk) {
             PortfolioDesk(assistant: assistant)
@@ -298,12 +298,12 @@ struct LargeTradeControls: View {
             Text(L("block.help")).foregroundColor(.secondary).font(.caption).fixedSize(
                 horizontal: false, vertical: true)
             if draft.largeTrades.enabled {
-                LabeledContent(L("block.threshold")) {
+                SettingsControlRow(L("block.threshold")) {
                     TextField(
                         L("block.threshold"), value: $draft.largeTrades.minimum, format: .number.grouping(.never)
                     )
                     .labelsHidden().multilineTextAlignment(.trailing).frame(width: 84)
-                    Stepper("", value: $draft.largeTrades.minimum, in: 1...10000).labelsHidden()
+                    Stepper(L("block.threshold"), value: $draft.largeTrades.minimum, in: 1...10000).labelsHidden()
                 }
                 Picker(L("block.cooldown"), selection: $draft.largeTrades.cooldown) {
                     ForEach(LargeTradePolicy.intervals, id: \.self) { minutes in

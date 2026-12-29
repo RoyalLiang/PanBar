@@ -6,7 +6,6 @@ import Charts
 struct PortfolioSelector: View {
     let container: DependencyContainer
     @EnvironmentObject private var refresher: QuoteRefresher
-    var compact = false
     @State private var accounts: [Portfolio] = []
 
     private var name: String {
@@ -16,28 +15,27 @@ struct PortfolioSelector: View {
     var body: some View {
         Menu {
             if !refresher.privacyHidden {
-                Button { select(nil) } label: {
-                    Text(verbatim:(refresher.snapshot.portfolioID == nil ? "✓  " : "") + L("portfolio.all"))
-                }
-                ForEach(accounts) { account in
-                    Button { select(account.id) } label: {
-                        Text(verbatim:(refresher.snapshot.portfolioID == account.id ? "✓  " : "") + account.name)
+                Picker(L("portfolio.account"), selection: Binding(
+                    get: { refresher.snapshot.portfolioID }, set: select
+                )) {
+                    Text(L("portfolio.all")).tag(UUID?.none)
+                    ForEach(accounts) { account in
+                        Text(verbatim: account.name).tag(Optional(account.id))
                     }
                 }
+                .pickerStyle(.inline).labelsHidden()
                 Divider()
                 Button(L("portfolio.accounts")) { SettingsWindowController.shared.show(pane: .accounts) }
             }
         } label: {
-            Text(verbatim:name).lineLimit(1).truncationMode(.middle)
+            Text(verbatim: name).lineLimit(1).truncationMode(.middle)
         }
         .labelStyle(.titleOnly)
-        .menuStyle(.borderlessButton)
         .menuIndicator(.visible)
-        .frame(minWidth:66,idealWidth:compact ? 88:116,maxWidth:compact ? 112:176,alignment:.leading)
-        .controlSurface()
+        .fixedSize(horizontal: false, vertical: true)
         .disabled(refresher.privacyHidden)
         .accessibilityLabel(Text(L("portfolio.account")))
-        .accessibilityValue(Text(verbatim:name))
+        .accessibilityValue(Text(verbatim: name))
         .help(name)
         .onAppear {
             do { accounts = try container.portfolios.accounts() }
@@ -50,6 +48,18 @@ struct PortfolioSelector: View {
             try container.portfolios.select(id)
             container.refresher.portfolioDidChange()
         } catch { NSAlert(error: error).runModal() }
+    }
+}
+
+/// Grouped forms align LabeledContent on the first text baseline. A menu has
+/// its own insets, so center the label and control within the same row.
+struct PortfolioScopeRow: View {
+    let container: DependencyContainer
+
+    var body: some View {
+        SettingsControlRow(L("performance.scope")) {
+            PortfolioSelector(container: container)
+        }
     }
 }
 
@@ -78,7 +88,7 @@ struct AccountsPane: View {
                 }
                 ForEach(accounts) { account in
                     HStack {
-                        Text(account.name).lineLimit(1)
+                        Text(verbatim: account.name).lineLimit(1).truncationMode(.middle).help(account.name)
                         Spacer()
                         if !account.included { Text(L("portfolio.excluded")).foregroundColor(.secondary) }
                         Text(account.baseCurrency.rawValue)
@@ -135,7 +145,7 @@ struct AccountsPane: View {
         return Section(L("portfolio.trend") + " · " + snap.baseCurrency.rawValue) {
             Picker(L("portfolio.period"), selection: $days) {
                 ForEach([7, 30, 90, 365], id: \.self) { n in Text(String(format: L("portfolio.days"), n)).tag(n) }
-            }.pickerStyle(.segmented)
+            }.adaptiveSegments()
             if !values.isEmpty {
                 Chart(values) { point in
                     LineMark(x: .value("Day", point.day), y: .value("Value", NSDecimalNumber(decimal: point.value).doubleValue))

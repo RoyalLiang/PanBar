@@ -11,10 +11,7 @@ struct WatchlistPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L("settings.watchlist", comment: ""))
-                    .font(.title3)
-                Spacer()
+            PaneToolbar(L("settings.watchlist", comment: "")) {
                 Button(action: importCSV) {
                     Label(L("action.importCSV", comment: ""), systemImage: "square.and.arrow.down")
                 }
@@ -27,14 +24,17 @@ struct WatchlistPane: View {
                 }
             }
             watchlistList
-            if items.isEmpty {
-                Text(L("watchlist.empty", comment: ""))
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 20)
+            .overlay {
+                if items.isEmpty {
+                    Text(L("watchlist.empty", comment: ""))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                        .allowsHitTesting(false)
+                }
             }
         }
-        .padding(20)
+        .padding(PaneMetrics.inset)
         .onAppear {
             reload()
             if SettingsWindowController.pendingAction == .addWatch {
@@ -86,7 +86,7 @@ struct WatchlistPane: View {
             HStack(spacing: 8) {
                 Text("").frame(width: 18)
                 Text(L("col.symbol", comment: "")).frame(width: 80, alignment: .leading)
-                Text(L("col.name", comment: "")).frame(minWidth: 100, maxWidth: .infinity, alignment: .leading)
+                Text(L("col.name", comment: "")).frame(minWidth: 52, maxWidth: .infinity, alignment: .leading)
                 Text(L("col.market", comment: "")).frame(width: 56, alignment: .leading)
                 Spacer().frame(width: 56)
             }
@@ -123,11 +123,12 @@ struct WatchlistPane: View {
                 .frame(width: 18)
                 .help(L("action.dragToReorder", comment: ""))
             Text(w.symbol.market == .us ? w.symbol.code.uppercased() : w.symbol.code)
+                .monospacedDigit().lineLimit(1).help(w.symbol.code)
                 .frame(width: 80, alignment: .leading)
-            Text(w.name)
+            Text(w.name).help(w.name)
                 .lineLimit(1)
                 .truncationMode(.tail)
-                .frame(minWidth: 100, maxWidth: .infinity, alignment: .leading)
+                .frame(minWidth: 52, maxWidth: .infinity, alignment: .leading)
             Text(w.symbol.market.displayName)
                 .frame(width: 56, alignment: .leading)
                 .foregroundColor(.secondary)

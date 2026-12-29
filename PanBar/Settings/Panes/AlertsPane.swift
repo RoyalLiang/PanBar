@@ -11,10 +11,7 @@ struct AlertsPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(L("settings.alerts", comment: ""))
-                    .font(.title3)
-                Spacer()
+            PaneToolbar(L("settings.alerts", comment: "")) {
                 Button { showHistory = true } label: {
                     Label(L("alerts.history"), systemImage: "clock")
                 }
@@ -80,15 +77,17 @@ struct AlertsPane: View {
                     }
                 }.width(54)
             }
-
-            if alerts.isEmpty {
-                Text(L("alerts.empty", comment: ""))
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 20)
+            .overlay {
+                if alerts.isEmpty {
+                    Text(L("alerts.empty", comment: ""))
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding()
+                        .allowsHitTesting(false)
+                }
             }
         }
-        .padding(20)
+        .padding(PaneMetrics.inset)
         .onAppear {
             reload()
             if SettingsWindowController.pendingAction == .addAlert {

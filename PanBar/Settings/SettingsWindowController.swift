@@ -94,7 +94,7 @@ final class SettingsWindowController {
         w.title = L("settings.title", comment: "")
         w.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         w.setContentSize(NSSize(width: 720, height: 640))
-        w.minSize = NSSize(width: 600, height: 480)
+        w.contentMinSize = NSSize(width: 600, height: 480)
         w.center()
         w.isReleasedWhenClosed = false
         w.makeKeyAndOrderFront(nil)
@@ -159,7 +159,7 @@ struct SettingsRootView: View {
             case .risk:        return "shield.lefthalf.filled"
             case .performance: return "chart.line.uptrend.xyaxis"
             case .assets:      return "chart.pie"
-            case .accounts:    return "chart.xyaxis.line"
+            case .accounts:    return "folder"
             case .portfolio:   return "briefcase"
             case .watchlist:   return "star"
             case .alerts:      return "bell"
@@ -183,18 +183,20 @@ struct SettingsRootView: View {
                 List(Pane.allCases, selection: $navigation.selectedPane) { pane in
                     HStack(spacing: 8) {
                         Image(systemName: pane.icon)
+                            .foregroundStyle(navigation.selectedPane == pane ? Color.accentColor : Color.secondary)
                             .frame(width: 19).accessibilityHidden(true)
                         Text(pane.title).lineLimit(1)
                     }
                     .font(.body)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
+                    .listRowSeparator(.hidden)
                     .tag(pane)
                     .id(pane)
                     .help(pane.title)
                 }
                 .listStyle(.inset)
-                .environment(\.defaultMinListRowHeight, 27)
+                .environment(\.defaultMinListRowHeight, 30)
                 .scrollContentBackground(.hidden)
                 .background(Color(nsColor: .windowBackgroundColor))
                 .onAppear { reader.scrollTo(navigation.selectedPane) }
@@ -205,9 +207,12 @@ struct SettingsRootView: View {
                 if refresher.privacyHidden && privatePanes.contains(navigation.selectedPane) {
                     Label(L("privacy.hidden"), systemImage: "eye.slash")
                 } else {
-                    paneContent.panBarControls()
+                    paneContent
+                        .panBarControls()
+                        .frame(maxWidth: PaneMetrics.maxWidth, maxHeight: .infinity)
                 }
-            }.frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .frame(minWidth: 380, maxWidth: .infinity, maxHeight: .infinity)
         }
         .onChange(of: refresher.privacyHidden) { if $0 { navigation.noteSeed = nil } }
     }

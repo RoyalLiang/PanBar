@@ -100,9 +100,7 @@ struct AnalysisPane: View {
                 Text(verbatim: research.symbol.description + " · " + research.day).bold()
                 Text(L("lab.modelHint")).font(.caption)
             } else {
-                LabeledContent(L("performance.scope")) {
-                    if let container { PortfolioSelector(container: container) }
-                }
+                if let container { PortfolioScopeRow(container: container) }
                 Picker(L("ai.topic"), selection: $navigation.analysisTopic) {
                     ForEach(InsightTopic.allCases.filter { $0 != .research }) { Text($0.title).tag($0) }
                 }
@@ -124,7 +122,7 @@ struct AnalysisPane: View {
             Picker(L("ai.destination"), selection: $remote) {
                 Text(L("ai.local")).tag(false)
                 Text(L("remote.title")).tag(true)
-            }.pickerStyle(.segmented)
+            }.adaptiveSegments()
             if !remote {
                 Picker(L("ai.model"), selection: $model) {
                     ForEach(LocalModel.allCases) { Text($0.title).tag($0) }
@@ -145,7 +143,7 @@ struct AnalysisPane: View {
             Picker(L("review.source"), selection: $source) {
                 Text(L("assets.live")).tag(AllocationSource.live)
                 Text(L("assets.statement")).tag(AllocationSource.statement)
-            }.pickerStyle(.segmented)
+            }.adaptiveSegments()
             DisclosureGroup(L("assets.class")) {
                 ForEach(AssetClass.allCases) { kind in
                     Toggle(
@@ -167,7 +165,7 @@ struct AnalysisPane: View {
 
     private var preferences: some View {
         Section(L("review.preset")) {
-            HStack {
+            AdaptiveActions {
                 Button(L("review.save")) {
                     do {
                         try prefs.save(
@@ -213,7 +211,7 @@ struct AnalysisPane: View {
             if source.partialPeriod { Text(L("report.partial")).font(.caption).foregroundColor(.orange) }
             Picker(L("ai.focus"), selection: $focus) {
                 ForEach(AnalysisFocus.allCases) { Text($0.title).tag($0) }
-            }.pickerStyle(.segmented)
+            }.adaptiveSegments()
             HStack {
                 Text(String(format: L("ai.selected"), input.facts.count, source.facts.count))
                 Spacer()
