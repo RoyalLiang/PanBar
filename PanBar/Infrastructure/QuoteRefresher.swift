@@ -91,6 +91,7 @@ final class QuoteRefresher: ObservableObject {
         defer { if generation == reviewGeneration { reviewProgress = nil } }
         var errors = 0
         var notify = false
+        var reviewed = [String]()
         do {
             let keys = try await portfolios.researchKeys(automaticOnly: true)
             for (offset, key) in keys.enumerated() {
@@ -100,12 +101,14 @@ final class QuoteRefresher: ObservableObject {
                     let flag = try await runner.run(key, now: Date(), online: !offline,
                                                     allowNotification: NotificationService.shared.authorizationStatus == .authorized)
                     notify = notify || flag
+                    reviewed.append(key)
                 } catch StoreError.changed { continue }
                 catch is CancellationError { return }
                 catch { errors += 1; storageError = error.localizedDescription }
             }
             guard !Task.isCancelled, !privacyHidden, !sleeping else { return }
             watchAssistant.loadReports()
+            watchAssistant.closeReviews(reviewed)
             lastReviewCheck = Date()
             reviewErrors = errors
             if !keys.isEmpty { reviewRevision &+= 1 }
@@ -200,6 +203,7 @@ final class QuoteRefresher: ObservableObject {
     }
 
     func resetAfterRestore() {
+        watchAssistant.remote.reset()
         reviewScheduleChanged()
         reviewRevision &+= 1
         quotes = [:]

@@ -104,7 +104,7 @@ final class ScreenReviewTests: XCTestCase {
         options.focus.enabled = true
         options.monitoring = true
         options.reviewMoves = true
-        for section in 1...2 {
+        for section in 1...3 {
             try await capture(
                 WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: options)
                     .panBarControls(), "watch-\(section)", 540, 640, dark: section == 2)
@@ -115,6 +115,15 @@ final class ScreenReviewTests: XCTestCase {
             WatchDesk(assistant: deps.refresher.watchAssistant, tab: 1, initial: options)
                 .panBarControls(), "watch-full", 510, 720, dark: true)
         let snap = deps.refresher.snapshot
+        // Synthetic ranking only. No keys or network calls in this fixture.
+        let profile = try RemoteProfile(api: .responses, address: "https://example.invalid", model: "demo", key: "unused")
+        let grant = AgentGrant(scope: sample.scope, symbols: [symbol], options: AgentOptions(), profile: profile)
+        let work = try XCTUnwrap(AgentWork(grant: grant, book: sample, cycle: .daily, now: f.now, clock: MarketClock()))
+        let response = try work.request.interpret("F1|WHY\nF2|CHECK")
+        let report = try work.report(response, at: f.now)
+        try await capture(Form {
+            Section(L("auto.reports")) { AgentReportRow(report: report, snapshot: snap, expanded: true) }
+        }.formStyle(.grouped), "agent-report", 535, 604, dark: true)
         let choices = [symbol, other].map { ChoiceItem(id: $0, symbol: $0, name: snap.instrumentName($0)) }
         try await capture(
             VStack {

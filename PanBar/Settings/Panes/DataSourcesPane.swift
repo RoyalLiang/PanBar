@@ -68,6 +68,10 @@ private struct MarketProvidersSection: View {
                             Text(String(format: L("provider.result"), result.received, result.requested, result.elapsedMS))
                                 .font(.caption).monospacedDigit().foregroundColor(.secondary)
                                 .help(result.oldestTimestamp.map { L("live.oldest") + " " + $0.formatted(date: .abbreviated, time: .standard) } ?? "—")
+                            if result.rejected > 0 {
+                                Text(verbatim: "\(L("guard.rejected")) \(result.rejected)")
+                                    .font(.caption).foregroundColor(.orange).help(L("guard.help"))
+                            }
                             if result.delayed > 0 {
                                 Text(verbatim: "\(L("live.delay")) \(result.delayed)")
                                     .font(.caption).foregroundColor(.orange)

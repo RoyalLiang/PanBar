@@ -21,6 +21,7 @@ final class WatchAssistant: ObservableObject {
     private let portfolios: PortfolioRepository
     private let defaults: UserDefaults
     private let center = UNUserNotificationCenter.current()
+    let remote: RemoteAgent
     private var engine: MarketWatch
     private weak var refresher: QuoteRefresher?
     private var scheduleTask: Task<Void, Never>?
@@ -36,6 +37,9 @@ final class WatchAssistant: ObservableObject {
         self.clock = clock
         self.portfolios = portfolios
         self.defaults = defaults
+        remote = RemoteAgent(defaults: defaults, clock: clock,
+            books: { try await portfolios.research($0) },
+            profiles: { try CredentialStore.read(.analysis).map(RemoteProfile.decodeProfiles) ?? [] })
         let plan = defaults.data(forKey: Self.planKey).flatMap {
             try? JSONDecoder().decode(WatchSettings.self, from: $0)
         }
@@ -44,6 +48,7 @@ final class WatchAssistant: ObservableObject {
             defaults.data(forKey: Self.historyKey).flatMap {
                 try? JSONDecoder().decode(MarketWatch.self, from: $0)
             } ?? MarketWatch()
+        remote.onChange = { [weak self] in self?.objectWillChange.send() }
     }
 
     func start(_ refresher: QuoteRefresher) {
@@ -150,6 +155,9 @@ final class WatchAssistant: ObservableObject {
         if let blob = try? JSONEncoder().encode(engine) { defaults.set(blob, forKey: Self.historyKey) }
         events = Array((signals + events).prefix(40))
         if settings.reviewMoves { enqueue(signals, snapshot: snapshot) }
+        if !awaitingSnapshot && snapshot.portfolioID == scope {
+            remote.schedule(scope: scope, keys: [], active: settings.symbols(in: snapshot), events: signals)
+        }
         guard NotificationService.shared.authorizationStatus == .authorized else { return }
         let top = signals.prefix(3).map(\.title).joined(separator: "  ·  ")
         let body = settings.details ? top : L("watch.generic")
@@ -158,7 +166,16 @@ final class WatchAssistant: ObservableObject {
             title: L("watch.monitor") + " · \(signals.count)", body: body, sound: settings.sound)
     }
 
+    func closeReviews(_ keys: [String]) {
+        guard running, !suspended, !awaitingSnapshot, let refresher, !refresher.isOffline,
+              !refresher.privacyHidden, refresher.snapshot.portfolioID == scope else { return }
+        let snap = refresher.snapshot
+        let active = Set(snap.positions.map(\.holding.symbol) + snap.watchlist.map(\.symbol))
+        remote.schedule(scope: scope, keys: keys, active: active)
+    }
+
     func stopInspections() {
+        remote.cancel()
         inspectionTask?.cancel()
         inspectionTask = nil
         inspections = []

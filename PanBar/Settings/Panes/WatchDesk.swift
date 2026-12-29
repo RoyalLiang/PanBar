@@ -41,6 +41,7 @@ struct WatchDesk: View {
                 Text(L("watch.brief")).tag(0)
                 Text(L("watch.schedule")).tag(1)
                 Text(L("watch.monitor")).tag(2)
+                Text(L("auto.title")).tag(3)
             }.pickerStyle(.segmented).labelsHidden().padding(14)
             Divider()
             Form {
@@ -57,10 +58,12 @@ struct WatchDesk: View {
                 switch tab {
                 case 1: schedule
                 case 2: monitor
+                case 3:
+                    RemoteAgentPane(assistant: assistant).id(refresher.snapshot.portfolioID)
                 default: dashboard
                 }
             }.formStyle(.grouped)
-            if tab != 0 || draft != assistant.settings {
+            if tab == 1 || tab == 2 || draft != assistant.settings {
                 Divider()
                 HStack {
                     if !draft.valid {
@@ -122,6 +125,7 @@ struct WatchDesk: View {
                 }
             }
         }
+        AgentReports(assistant: assistant) { tab = 3 }
         Section(L("watch.report")) {
             ReviewRunStatus()
             if assistant.reports.isEmpty {

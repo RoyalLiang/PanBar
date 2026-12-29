@@ -19,7 +19,13 @@ struct Quote: Equatable, Codable, Sendable {
     static let unknownTime = Date(timeIntervalSince1970: 0)
 
     var isValid: Bool {
-        symbol.isValid && price > 0 && prevClose > 0 && currency == symbol.market.defaultCurrency
+        guard symbol.isValid, price > 0, prevClose > 0, currency == symbol.market.defaultCurrency else { return false }
+        guard symbol.market == .a else { return true }
+        // Missing fields are allowed. An impossible daily range is not a usable tick.
+        if let high, high < price { return false }
+        if let low, low <= 0 || low > price { return false }
+        if let open, open > 0, open > (high ?? open) || open < (low ?? open) { return false }
+        return (volume ?? 0) >= 0
     }
 
     func isRecent(at now: Date) -> Bool {

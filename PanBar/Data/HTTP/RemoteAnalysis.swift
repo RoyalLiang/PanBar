@@ -77,6 +77,10 @@ struct RemoteProfile: Codable, Identifiable, Sendable, Equatable {
     let endpoint: URL
     let model: String
     fileprivate let key: String
+    // A saved edit, including a key change, invalidates prior background grants.
+    // Legacy Keychain entries have no revision until their first edit.
+    private let revision: UUID?
+    var authorizationID: UUID { revision ?? id }
 
     init(api: RemoteAPI, address: String, model: String, key: String, editing old: Self? = nil) throws {
         let destination = try api.endpoint(address)
@@ -88,6 +92,7 @@ struct RemoteProfile: Codable, Identifiable, Sendable, Equatable {
         guard !secret.isEmpty, secret.utf8.count <= 4096,
               secret.utf8.allSatisfy({ (33...126).contains($0) }) else { throw RemoteFailure.key }
         id = old?.id ?? UUID()
+        revision = UUID()
         self.api = api
         self.endpoint = destination
         self.model = name

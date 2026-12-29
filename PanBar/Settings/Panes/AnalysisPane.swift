@@ -40,6 +40,12 @@ struct AnalysisPane: View {
                     Button { navigation.selectedPane = .research } label: {
                         Label(L("agent.shortcut"), systemImage: "calendar.badge.clock")
                     }.disabled(job != nil)
+                    Button {
+                        navigation.assistantTab = 3
+                        navigation.selectedPane = .assistant
+                    } label: {
+                        Label(L("auto.title"), systemImage: "sparkles")
+                    }.disabled(job != nil)
                 }
                 preferences
             }

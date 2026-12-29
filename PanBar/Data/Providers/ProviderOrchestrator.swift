@@ -62,6 +62,8 @@ struct ProviderHealth: Sendable {
     var elapsedMS: Int
     var retryAfter: Date?
     var delayed = 0
+    var rejected = 0
+    var staleRounds = 0
     var failures = 0
     var oldestTimestamp: Date?
 }
@@ -77,6 +79,7 @@ actor ProviderOrchestrator: QuoteProvider {
     private let clock: MarketClock
     private let now: @Sendable () -> Date
     private var generation = 0
+    private var mainland = MainlandQuoteGate()
 
 
     init(providers: [ProviderID: QuoteProvider], preferences: [Market: ProviderPreference],
@@ -91,6 +94,7 @@ actor ProviderOrchestrator: QuoteProvider {
         self.preferences = prefs
         generation &+= 1
         health.removeAll()
+        mainland = MainlandQuoteGate()
     }
 
     func currentPreferences() -> [Market: ProviderPreference] {
@@ -100,11 +104,12 @@ actor ProviderOrchestrator: QuoteProvider {
     func fetch(_ symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
         let grouped = Dictionary(grouping: Set(symbols.filter(\.isValid)), by: \.market)
         let liveA = grouped[.a] != nil && clock.status(.a, at: now()) == .open
+        if let batch = grouped[.a] { mainland.retain(Set(batch), now: now()) }
         let version = generation
         var combined: [SymbolID: Quote] = [:]
         await withTaskGroup(of: [SymbolID: Quote].self) { group in
             for (market, batch) in grouped {
-                group.addTask { await self.fetchForMarket(market, symbols: batch, liveA: liveA) }
+                group.addTask { await self.fetchForMarket(market, symbols: batch, liveA: liveA && market == .a) }
             }
             for await batch in group { combined.merge(batch) { first, _ in first } }
         }
@@ -189,13 +194,24 @@ actor ProviderOrchestrator: QuoteProvider {
             let response = await Self.request(provider, batch: batch, budget: budget)
             guard version == generation, !Task.isCancelled else { return [:] }
             let receivedAt = now()
-            var received = 0, delayed = 0
+            var received = 0, delayed = 0, rejected = 0
             var oldest: Date?
             for symbol in batch {
-                guard var quote = response.quotes[symbol], quote.symbol == symbol, quote.isValid,
-                      quote.timestamp.timeIntervalSince(receivedAt) <= (market == .a ? 5 : 60) else { continue }
+                guard var quote = response.quotes[symbol] else { continue }
+                guard quote.symbol == symbol, quote.isValid,
+                      quote.timestamp.timeIntervalSince(receivedAt) <= (market == .a ? 5 : 60) else {
+                    rejected += 1
+                    continue
+                }
                 quote.source = pid
                 let timely = quote.isTimely(at: receivedAt, sessionClose: close)
+                if liveA && timely {
+                    guard clock.status(.a, at: quote.timestamp) == .open,
+                          mainland.approve(quote, source: pid, now: receivedAt) else {
+                        rejected += 1
+                        continue
+                    }
+                }
                 if timely { received += 1 } else { delayed += 1 }
                 if quote.timestamp > Quote.unknownTime { oldest = min(oldest ?? quote.timestamp, quote.timestamp) }
                 if let prior = found[symbol] {
@@ -211,11 +227,18 @@ actor ProviderOrchestrator: QuoteProvider {
             let failed = response.limited || (response.failed && response.quotes.isEmpty)
             let failures = failed ? min(5, (previous?.failures ?? 0) + 1) : 0
             let backoff = response.limited ? 120 : min(240, 15 << failures)
+            let stale = liveA && !failed && received == 0 && rejected == 0 ? min(6, (previous?.staleRounds ?? 0) + 1) : 0
+            let staleDelay = min(30, 1 << stale)
+            let hasAlternative = enabled.contains { other in
+                guard other != pid, let h = health[market]?[other] else { return false }
+                return h.received > 0 && h.retryAfter == nil
+            }
+            let retry = failed ? backoff : (stale >= 3 && hasAlternative ? staleDelay : 0)
             let millis = (ProcessInfo.processInfo.systemUptime - started) * 1000
             health[market, default: [:]][pid] = ProviderHealth(
                 requested: batch.count, received: received, elapsedMS: Int(millis),
-                retryAfter: failed ? receivedAt.addingTimeInterval(Double(backoff)) : nil,
-                delayed: delayed, failures: failures, oldestTimestamp: oldest
+                retryAfter: retry > 0 ? receivedAt.addingTimeInterval(Double(retry)) : nil,
+                delayed: delayed, rejected: rejected, staleRounds: stale, failures: failures, oldestTimestamp: oldest
             )
         }
         return found

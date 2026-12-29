@@ -3,6 +3,8 @@ import SwiftUI
 /// Mounted only when the user explicitly selects remote analysis.
 struct RemoteModelSettings: View {
     @Binding var selection: RemoteProfile?
+    var preferredID: UUID? = nil
+    @EnvironmentObject private var refresher: QuoteRefresher
     @State private var profiles: [RemoteProfile] = []
     @State private var editing: ProfileDraft?
     @State private var confirmDelete = false
@@ -80,7 +82,7 @@ struct RemoteModelSettings: View {
         do {
             let saved = try CredentialStore.read(.analysis)
             profiles = try saved.map(RemoteProfile.decodeProfiles) ?? []
-            selection = profiles.first { $0.id == selection?.id } ?? profiles.first
+            selection = profiles.first { $0.id == (selection?.id ?? preferredID) } ?? profiles.first
             loaded = true
             problem = nil
         } catch {
@@ -95,6 +97,7 @@ struct RemoteModelSettings: View {
         let document = next.isEmpty ? "" : String(decoding: try JSONEncoder().encode(next), as: UTF8.self)
         do { try CredentialStore.save(document, for: .analysis) }
         catch { throw RemoteFailure.keychain }
+        refresher.watchAssistant.remote.validateProfiles(next)
         profiles = next
         selection = profile
         problem = nil

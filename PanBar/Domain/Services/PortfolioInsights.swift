@@ -80,6 +80,13 @@ struct InsightRequest: Sendable {
     let chinese: Bool
 
     private var researchSignals: [String: ResearchSignal] = [:]
+    private var agentContext: AgentContext?
+
+    func forAgent(_ context: AgentContext) -> Self {
+        var copy = self
+        copy.agentContext = context
+        return copy
+    }
 
     init(research: ResearchEvidence, chinese: Bool, at now: Date = Date()) {
         topic = .research
@@ -316,7 +323,7 @@ struct InsightRequest: Sendable {
             case .risk: priority = chinese ? "优先展示风险与证据限制。" : "Prefer risk and evidence limits."
             case .verify: priority = chinese ? "只选择 CHECK 动作。" : "Select CHECK actions only."
             }
-            return task + " " + priority
+            return [task, priority, agentContext?.instructions(chinese: chinese)].compactMap { $0 }.joined(separator: " ")
         }
         let coverage =
             chinese

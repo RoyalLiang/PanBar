@@ -1,6 +1,258 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "auto.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote agent" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端 Agent" } }
+      }
+    },
+    "auto.trend" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trend and setups" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "趋势与买卖点" } }
+      }
+    },
+    "auto.defense" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drawdown risk" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "回撤防守" } }
+      }
+    },
+    "auto.flow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume and ratings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "量价与评级" } }
+      }
+    },
+    "auto.intraday" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Intraday move • Review after close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盘中异动，等待收盘确认" } }
+      }
+    },
+    "auto.gap" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insufficient consecutive bars for a range" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连续行情不足，暂停区间判断" } }
+      }
+    },
+    "auto.neutral" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No confirmed setup this period" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本期未确认买卖点" } }
+      }
+    },
+    "auto.invalidateEntry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A close back inside the prior range can invalidate the breakout. Verify volume and adjustments." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "若收盘回到突破前的区间，放量突破可能失效。核对成交量及复权口径。" } }
+      }
+    },
+    "auto.invalidateExit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A close above the prior low warrants another check of the breakdown. Review gaps and liquidity." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "若收盘重新站上区间低点，需复核跌破信号。留意交易缺口和流动性。" } }
+      }
+    },
+    "auto.stress" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Holding shock and portfolio impact" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "若该标的下跌，证券组合影响" } }
+      }
+    },
+    "auto.stop" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Disable and clear reports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停用并清除研报" } }
+      }
+    },
+    "auto.off" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Off by default. Select active research plans and authorize live moves, daily or weekly reviews." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "默认关闭。选择已启用自动复盘的标的，可分别授权盘中异动、日报和周报。" } }
+      }
+    },
+    "auto.scope" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Active for this portfolio only. Paused on portfolio change, offline, in privacy mode or asleep. Editing a profile requires new consent." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅在当前组合生效。切换组合、离线、隐藏或休眠时暂停。修改服务配置后需重新授权。" } }
+      }
+    },
+    "auto.jobs" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tasks and preferences" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动任务与偏好" } }
+      }
+    },
+    "auto.moves" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Intraday checks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盘中异动复核" } }
+      }
+    },
+    "auto.monitorHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enable and save Live monitor to receive intraday events." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先到「自动盯盘」开启监控并保存。" } }
+      }
+    },
+    "auto.daily" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily close report" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘日报" } }
+      }
+    },
+    "auto.weekly" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Weekly close report" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘周报" } }
+      }
+    },
+    "auto.style" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Report style" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "研报侧重" } }
+      }
+    },
+    "auto.tolerance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drawdown watch level" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "回撤关注线" } }
+      }
+    },
+    "auto.cap" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily requests per portfolio" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每组合每日请求上限" } }
+      }
+    },
+    "auto.targets" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorized symbols" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "授权标的" } }
+      }
+    },
+    "auto.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enable a plan for a holding or watchlist item in Batch plans first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先在「批量计划」启用持仓或自选的自动复盘。" } }
+      }
+    },
+    "auto.removed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Some selections are paused or no longer present. Clear and reselect." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分勾选项已暂停或移出组合，请清空重选。" } }
+      }
+    },
+    "auto.privacy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allow automatic requests with moves, price and volume ratios, trade and rating statistics, style and drawdown threshold. Fees may apply. Symbols, dates, accounts, prices and amounts stay local. Sent requests cannot be recalled." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "允许后台自动发送所选标的的涨跌、量价、样本与评级统计、分析侧重和回撤阈值，可能产生费用。代码、日期、账户、价格和金额留在本机。已发送的请求无法撤回。" } }
+      }
+    },
+    "auto.review" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review authorization" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对远端授权" } }
+      }
+    },
+    "auto.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allow automatic use of this remote model?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "允许自动调用此远端模型？" } }
+      }
+    },
+    "auto.allow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorize" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认授权" } }
+      }
+    },
+    "auto.paused" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paused • Check profile" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已暂停，请检查模型配置" } }
+      }
+    },
+    "auto.used" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Used today" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "今日已用" } }
+      }
+    },
+    "auto.retry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Earliest retry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最早重试" } }
+      }
+    },
+    "auto.reports" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Personalized reports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "个性化研报" } }
+      }
+    },
+    "auto.wait" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for a plan check. Reviews require a verified latest close and a matching research frequency." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待计划检查。只分析已核实的最新收盘记录，周期与研究计划一致。" } }
+      }
+    },
+    "auto.less" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show less" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收起历史" } }
+      }
+    },
+    "auto.more" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "View up to 40 recent reports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看最近 40 份研报" } }
+      }
+    },
+    "auto.levels" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prior range" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "前期区间" } }
+      }
+    },
+    "auto.breach" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drawdown reached" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "回撤达到关注线" } }
+      }
+    },
+    "auto.basis" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close used" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘依据" } }
+      }
+    },
+    "auto.ranked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Evidence selected by remote model" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端模型选取证据" } }
+      }
+    },
+    "auto.fallback" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote unavailable • Local rules" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端不可用，本机规则摘要" } }
+      }
+    },
+    "guard.rejected" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Held" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "待核" } }
+      }
+    },
+    "guard.help" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A regressing timestamp, inconsistent range or unconfirmed price jump was withheld. Check another feed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "报价时间倒退、超出当日高低点或短时跳变尚未核实。请检查其他来源。" } }
+      }
+    },
     "watch.live" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Intraday signal" } },
