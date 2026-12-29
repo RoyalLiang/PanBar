@@ -204,6 +204,15 @@ final class ScreenReviewTests: XCTestCase {
                     .panBarControls(),
                 "research-\(section)", 542, 630)
         }
+        XCTAssertNotNil(deps.refresher.snapshot.portfolioID)
+        try deps.portfolios.select(nil)
+        deps.refresher.portfolioDidChange()
+        for _ in 0..<80 where deps.refresher.snapshot.portfolioID != nil {
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
+        XCTAssertNil(deps.refresher.snapshot.portfolioID)
+        vm.currentTab = .holdings
+        try await capture(PopoverRoot(), "panel-merged", 400, 520, dark: true)
     }
 }
 #endif

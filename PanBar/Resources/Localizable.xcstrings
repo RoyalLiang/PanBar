@@ -279,7 +279,7 @@
     },
     "desk.exportHelp" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exports saved scope, feeds and thresholds. Plain text includes symbols, no positions, costs or keys. Deployment is separate." } },
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exports saved scope, feeds, thresholds and enabled Sina trade alerts. Plain text includes symbols, no positions, costs or keys. Deployment is separate." } },
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出已保存的标的、来源和阈值，含已启用的新浪大单通知。明文包含代码，不含持仓数量、成本或密钥。需要自行部署，导出不会启动服务。" } }
       }
     },

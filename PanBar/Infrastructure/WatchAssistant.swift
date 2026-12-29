@@ -243,6 +243,14 @@ final class WatchAssistant: ObservableObject {
 
     private func scanTrades(_ snapshot: PortfolioSnapshot, fresh: Set<SymbolID>, now: Date) {
         let policy = settings.largeTrades
+        if let lastTradeCheck,
+            MarketClock.dateString(lastTradeCheck, tz: Market.a.timeZone)
+                != MarketClock.dateString(now, tz: Market.a.timeZone)
+        {
+            largeTrades = []
+            self.lastTradeCheck = nil
+            tradeIssue = nil
+        }
         guard policy.enabled, !awaitingSnapshot, tradeTask == nil, scope == snapshot.portfolioID else { return }
         let selected = snapshot.allQuotes.filter { fresh.contains($0.key) && $0.key.mainlandStock }
         guard let tick = rotation.pick(selected, policy: policy, now: now, clock: clock) else { return }

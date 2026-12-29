@@ -31,6 +31,19 @@ struct RelayState: Codable, Sendable {
             })
     }
 
+    mutating func expire(plan: RelayPlan, at now: Date, clock: MarketClock) {
+        let active = WatchCoverage.open(Set(plan.symbols), clock: clock, at: now)
+        queue.removeAll { event in
+            if event.symbol.map({ !active.contains($0) }) ?? active.isEmpty { return true }
+            let age = now.timeIntervalSince(event.time)
+            switch event.type {
+            case "largeBuy": return plan.blockPolicy?.buys != true || age > 30
+            case "largeSell": return plan.blockPolicy?.sells != true || age > 30
+            default: return age > 300
+            }
+        }
+    }
+
     mutating func observe(plan: RelayPlan, ticks: [SymbolID: Quote], at now: Date, clock: MarketClock) {
         let active = WatchCoverage.open(Set(plan.symbols), clock: clock, at: now)
         let valid = ticks.filter {
@@ -43,9 +56,7 @@ struct RelayState: Codable, Sendable {
         let snap = PortfolioService.assemble(
             input, updates: valid, cached: [:], converter: CurrencyConverter(fromCache: [:]), now: now, clock: clock)
         let events = engine.observe(snap, settings: plan.settings, reports: [], now: now, clock: clock)
-        queue.removeAll {
-            now.timeIntervalSince($0.time) > 300 || ($0.symbol.map { !active.contains($0) } ?? active.isEmpty)
-        }
+        expire(plan: plan, at: now, clock: clock)
         if let signal = coverage.observe(active, fresh: Set(valid.keys), at: now) {
             queue.append(
                 RelayMessage(
@@ -141,6 +152,7 @@ public enum PanBarMonitor {
                     print("Trade samples unavailable. Quote monitoring remains active.")
                 }
             }
+            state.expire(plan: plan, at: Date(), clock: clock)
             try save()
             if !state.queue.isEmpty, Date() >= retry {
                 do {

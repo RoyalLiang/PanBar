@@ -314,6 +314,9 @@ struct LargeTradeControls: View {
                     horizontal: false, vertical: true)
             }
         }.disabled(!draft.monitoring)
+            .onChange(of: draft.largeTrades.enabled) { enabled in
+                if !enabled && !draft.largeTrades.valid { draft.blockPolicy = nil }
+            }
     }
 }
 

@@ -22,6 +22,8 @@
 5. In the mainland order book, request intraday trade samples from Sina or Eastmoney. The vendors report quantities differently. PanBar keeps these samples separate from closing research.
 6. Enable gap and recovery notices in the monitor settings. To receive threshold alerts when the Mac is off, run the [standalone monitor](docs/MONITOR.md) on your own host with an HTTPS webhook.
 
+7. Enable large buy and sell notifications independently in **Live monitor**. Set the minimum in CNY 10,000 units and the cooldown per ticker and side. Sina labels can lag or miss trades. The portfolio dropdown now shows the active account or combined view directly.
+
 ## Live markets and automation in 2.7
 
 - In **Settings → Market assistant → Notifications** enable Today’s P&L and Trade watch separately, set one to three local times each, and choose a shared repeat rule. Allow macOS notifications. Details are hidden by default. The app renews a seven-day queue while running.
