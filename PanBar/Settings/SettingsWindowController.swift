@@ -7,6 +7,9 @@ import SwiftUI
 @MainActor
 final class SettingsNavigation: ObservableObject {
     @Published var selectedPane: SettingsRootView.Pane = .general
+    @Published var researchTarget: SymbolID?
+    @Published var openPlans = false
+    @Published var assistantTab = 0
     @Published var noteSeed: DecisionNote?
     @Published var reviewSelection = ReviewSelection()
     @Published var analysisTopic: InsightTopic = .profit
@@ -113,7 +116,7 @@ extension EnvironmentValues {
 
 struct SettingsRootView: View {
     enum Pane: String, CaseIterable, Identifiable {
-        case general, ticker, portfolio, accounts, assets, performance, risk, notes, research, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
+        case general, ticker, assistant, portfolio, accounts, assets, performance, risk, notes, research, analysis, watchlist, alerts, dataSources, fx, markets, sync, about
         #if DEBUG
         case debug
         #endif
@@ -121,6 +124,7 @@ struct SettingsRootView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
+            case .assistant:   return L("watch.title")
             case .general:     return L("settings.general", comment: "")
             case .ticker:      return L("settings.ticker", comment: "")
             case .research:    return L("lab.title")
@@ -145,6 +149,7 @@ struct SettingsRootView: View {
         }
         var icon: String {
             switch self {
+            case .assistant:   return "waveform.path.ecg"
             case .general:     return "gear"
             case .ticker:      return "text.line.first.and.arrowtriangle.forward"
             case .research:    return "chart.xyaxis.line"
@@ -179,7 +184,7 @@ struct SettingsRootView: View {
             }
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
         } detail: {
-            if refresher.privacyHidden && [Pane.accounts, .assets, .research, .analysis, .notes, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
+            if refresher.privacyHidden && [Pane.assistant, .accounts, .assets, .research, .analysis, .notes, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {
                 Label(L("privacy.hidden"), systemImage: "eye.slash")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -192,6 +197,8 @@ struct SettingsRootView: View {
     @ViewBuilder
     private var paneContent: some View {
         switch navigation.selectedPane {
+        case .assistant:   WatchDesk(assistant: refresher.watchAssistant, tab: navigation.assistantTab)
+                .onAppear { navigation.assistantTab = 0 }
         case .general:     GeneralPane()
         case .ticker:      TickerPane()
         case .portfolio:   PortfolioPane()

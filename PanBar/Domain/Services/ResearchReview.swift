@@ -17,6 +17,7 @@ enum ResearchQuestion: String, CaseIterable, Codable, Sendable, Identifiable {
 /// Only typed statistics cross the model boundary. Issuer, analyst, price,
 /// timestamp, analyst text, account, and the original file never enter it.
 enum ResearchSignal: Codable, Equatable, Sendable {
+    case setup(CandleSetup)
     case horizons(Double, Double)
     case windowRisk(Double, Double)
     case concentration(Int, Double, Double)
@@ -56,6 +57,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     var detail: String {
         let pct = Self.pct
         switch self {
+        case .setup(let trigger): return trigger.detail
         case .horizons(let short, let long):
             return L("feed.returns") + " " + pct(short) + " / " + pct(long)
         case .windowRisk(let loss, let sigma):
@@ -95,6 +97,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     }
     var explanation: String {
         switch self {
+        case .setup(let trigger): return trigger.side == .entry ? L("watch.entryWhy") : L("watch.exitWhy")
         case .windowRisk: return L("feed.riskHelp")
         case .horizons: return L("feed.horizonHelp")
         case .divergence: return L("feed.divergeHelp")
@@ -162,6 +165,7 @@ struct ResearchCard: Codable, Sendable, Equatable, Identifiable {
             let span = weekly ? longer : daily
             let last = weekly ? series.weekly.last?.bar : series.daily.last?.bar
             if complete, let last {
+                if let setup = CandleSetup(series: series, weekly: weekly) { facts.append(.setup(setup)) }
                 if let metrics = RollingReview(series) {
                     facts.append(.horizons(metrics.five, metrics.twenty))
                     facts.append(.windowRisk(metrics.drawdown, metrics.volatility))

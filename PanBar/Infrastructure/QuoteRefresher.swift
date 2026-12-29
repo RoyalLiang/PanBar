@@ -57,6 +57,7 @@ final class QuoteRefresher: ObservableObject {
     private var riskHistoryRevision = -1
     private var riskDay: String?
     private var lastChecks: [String: [DayAttribution.Gap]] = [:]
+    lazy var watchAssistant = WatchAssistant(clock: clock, portfolios: portfolios)
     private var reviewTask: Task<Void, Never>?
     @Published private(set) var reviewRevision = 0
     @Published private(set) var reviewProgress: String?
@@ -71,6 +72,7 @@ final class QuoteRefresher: ObservableObject {
         reviewGeneration &+= 1
         reviewProgress = nil
         guard task != nil, !privacyHidden, !sleeping else { return }
+        watchAssistant.loadReports()
         reviewTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
@@ -102,6 +104,7 @@ final class QuoteRefresher: ObservableObject {
                 catch { errors += 1; storageError = error.localizedDescription }
             }
             guard !Task.isCancelled, !privacyHidden, !sleeping else { return }
+            watchAssistant.loadReports()
             lastReviewCheck = Date()
             reviewErrors = errors
             if !keys.isEmpty { reviewRevision &+= 1 }
@@ -180,11 +183,13 @@ final class QuoteRefresher: ObservableObject {
 
     func setPrivacy(_ value: Bool) {
         privacyHidden = value
+        if task != nil { watchAssistant.environmentChanged(sleeping: sleeping) }
         reviewScheduleChanged()
     }
 
     func setOffline(_ value: Bool) {
         offline = value
+        if task != nil { watchAssistant.environmentChanged(sleeping: sleeping) }
         reviewScheduleChanged()
         recomputePace()
         if value {
@@ -217,6 +222,7 @@ final class QuoteRefresher: ObservableObject {
     /// Show changes from local storage immediately, even during a slow request.
     /// An obsolete response must not reselect a previous account or fire its alerts.
     func portfolioDidChange() {
+        if task != nil { watchAssistant.portfolioChanged() }
         riskBook = nil
         riskEvaluation = nil
         riskHistoryRevision = -1
@@ -227,6 +233,7 @@ final class QuoteRefresher: ObservableObject {
                 let preview = try await service.localSnapshot(cached: quotes, openMarkets: openMarkets)
                 guard version == revision else { return }
                 publish(preview)
+                if task != nil { watchAssistant.loadReports() }
                 await tick()
             } catch {
                 if version == revision { storageError = error.localizedDescription }
@@ -255,6 +262,7 @@ final class QuoteRefresher: ObservableObject {
 
     func start() {
         guard task == nil else { return }
+        watchAssistant.start(self)
         task = Task { [weak self] in
             await self?.runLoop()
         }
@@ -265,6 +273,7 @@ final class QuoteRefresher: ObservableObject {
     }
 
     func stop() {
+        watchAssistant.stop()
         reviewTask?.cancel()
         task?.cancel()
         task = nil
@@ -298,6 +307,7 @@ final class QuoteRefresher: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.sleeping = true
+                self?.watchAssistant.environmentChanged(sleeping: true)
                 self?.reviewScheduleChanged()
                 self?.recomputePace()
             }
@@ -308,6 +318,7 @@ final class QuoteRefresher: ObservableObject {
         ) { [weak self] _ in
             Task { @MainActor in
                 self?.sleeping = false
+                self?.watchAssistant.environmentChanged(sleeping: false)
                 self?.reviewScheduleChanged()
                 self?.refreshNow()
                 self?.recomputePace()
@@ -463,6 +474,7 @@ final class QuoteRefresher: ObservableObject {
             guard !Task.isCancelled, !refreshPending, version == revision else { return }
             publish(snap)
             if network {
+                watchAssistant.observe(snap)
                 let downloaded = snap.downloadedQuotes
                 let fired = try alertEngine?.evaluate(quotes: downloaded, snapshot: snap) ?? []
                 ruleStatuses = alertEngine?.statuses ?? [:]

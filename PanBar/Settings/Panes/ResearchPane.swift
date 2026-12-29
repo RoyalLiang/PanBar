@@ -6,6 +6,7 @@ struct ResearchPane: View {
     @Environment(\.container) private var container
     @EnvironmentObject private var refresher: QuoteRefresher
     @State private var selected: SymbolID?
+    @EnvironmentObject private var nav: SettingsNavigation
     @State private var board = false
     @State private var automation = false
     @State private var revision = 0
@@ -59,6 +60,7 @@ struct ResearchPane: View {
                 Text(L("lab.add")).foregroundColor(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }.task {
+            if let target = nav.researchTarget { selected = target; nav.researchTarget = nil }
             guard let repo = container?.portfolios else { return }
             let prefix = (snap.portfolioID?.uuidString ?? "all") + "."
             do {
@@ -68,6 +70,7 @@ struct ResearchPane: View {
                     guard parts.count == 2, let market = Market(rawValue: String(parts[0])) else { return nil }
                     return SymbolID(code: String(parts[1]), market: market)
                 }
+                if nav.openPlans { nav.openPlans = false; automation = !symbols.isEmpty }
             } catch { self.error = error.localizedDescription }
         }
     }

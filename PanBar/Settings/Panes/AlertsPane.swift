@@ -26,6 +26,11 @@ struct AlertsPane: View {
                 }
             }
 
+            Button {
+                SettingsWindowController.shared.navigation.assistantTab = 1
+                SettingsWindowController.shared.show(pane: .assistant)
+            } label: { Label(L("watch.configureTimes"), systemImage: "clock.badge") }
+                .buttonStyle(.link)
             permissionBanner
 
             Table(alerts, selection: $selection) {

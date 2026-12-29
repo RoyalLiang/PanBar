@@ -70,15 +70,23 @@ final class ScreenReviewTests: XCTestCase {
         for step in 0...2 {
             try await capture(OnboardingView(container: deps, onComplete: {}, step: step), "intro-\(step)", 520, 400)
         }
+        var options = WatchSettings()
+        options.profit.enabled = true
+        options.focus.enabled = true
+        options.monitoring = true
+        for section in 1...2 {
+            try await capture(WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: options)
+                .panBarControls(), "watch-\(section)", 540, 640, dark: section == 2)
+        }
         let snap = deps.refresher.snapshot
         try await capture(AutomationSheet(snapshot: snap, symbols: [symbol, other], finish: { _ in }),
                           "plans", 536, 576, dark: true)
         try await capture(ResearchBoard(snapshot: snap, select: { _ in }), "board", 510, 480)
         var price = quote(symbol)
         price.source = .tencent
-        price.depth = MainlandDepth(fields: (1...10).flatMap {
-            [String($0 <= 5 ? 120 - $0 : 115 + $0), String(20 + ($0 * 71) % 137)]
-        }, start: 0, unit: .lots)
+        let bookFields = ["119","80","118","147","117","42","116","105","115","55",
+                          "121","90","122","45","123","72","124","120","125","67"]
+        price.depth = MainlandDepth(fields: bookFields, start: 0, unit: .lots)
         try await capture(QuoteDepthView(quote: price, scheme: .east, now: Date(), estimated: false, open: true),
                           "depth", 340, 392, dark: true)
         for section in 1...3 {

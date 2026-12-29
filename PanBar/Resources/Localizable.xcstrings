@@ -1,6 +1,306 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "watch.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Market assistant" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盯盘助手" } }
+      }
+    },
+    "watch.profit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Today's P&L" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本日盈亏" } }
+      }
+    },
+    "watch.focus" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trade watch" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易关注" } }
+      }
+    },
+    "watch.every" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Every day" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每天" } }
+      }
+    },
+    "watch.weekdays" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Monday to Friday" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "周一至周五" } }
+      }
+    },
+    "watch.mainland" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mainland trading days" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "A 股交易日" } }
+      }
+    },
+    "watch.generic" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open PanBar to review your market brief." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开 PanBar 查看盯盘简报。" } }
+      }
+    },
+    "watch.incomplete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Today’s prices or FX rates are incomplete. Check P&L in PanBar." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当日行情或汇率不完整，打开 PanBar 核对盈亏。" } }
+      }
+    },
+    "watch.noFocus" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No verified quotes yet. Review your watchlist." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无可核实的行情，请查看关注列表。" } }
+      }
+    },
+    "watch.entry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Entry watch · breakout with volume" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买点观察 · 放量突破" } }
+      }
+    },
+    "watch.exit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exit watch · range breakdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖点观察 · 跌破区间" } }
+      }
+    },
+    "watch.bars" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "period range deviation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "期区间偏离" } }
+      }
+    },
+    "watch.entryWhy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The close exceeded the prior high, the short average led the long average, and volume reached at least 1.2× baseline. Check for a false breakout or gap." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘超过前期最高价，短均线在长均线上方，成交量至少为基准的 1.2 倍。留意假突破和次日跳空。" } }
+      }
+    },
+    "watch.exitWhy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The close fell below the previous low and the short average trailed the long average. Check adjustments, liquidity and risk exposure." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘跌破前期最低价，短均线低于长均线。核对复权、流动性与风险承受能力。" } }
+      }
+    },
+    "watch.day" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日线" } }
+      }
+    },
+    "watch.week" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Weekly" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "周线" } }
+      }
+    },
+    "watch.rise" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Upward move" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "涨幅达到关注线" } }
+      }
+    },
+    "watch.fall" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Downward move" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跌幅达到风险线" } }
+      }
+    },
+    "watch.pullback" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Off session high" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日内高点回撤" } }
+      }
+    },
+    "watch.breakout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Above 20-day high" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上破 20 日高点" } }
+      }
+    },
+    "watch.breakdown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Below 20-day low" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "下破 20 日低点" } }
+      }
+    },
+    "watch.monitor" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Live monitor" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动盯盘" } }
+      }
+    },
+    "watch.brief" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Brief" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "今日简报" } }
+      }
+    },
+    "watch.schedule" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Notifications" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "定时通知" } }
+      }
+    },
+    "watch.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use distinct times and select a monitor signal." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "时间不能重复，盯盘至少选一类信号。" } }
+      }
+    },
+    "watch.localTime" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local time" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机时间" } }
+      }
+    },
+    "watch.off" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Off" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未启用" } }
+      }
+    },
+    "watch.paused" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for session or network" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待开市或联网" } }
+      }
+    },
+    "watch.active" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Active" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "监控中" } }
+      }
+    },
+    "watch.configure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Configure" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设置" } }
+      }
+    },
+    "watch.configureTimes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Schedule P&L and trade watch reminders" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设置本日盈亏和交易关注通知" } }
+      }
+    },
+    "watch.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scheduling or report access failed. Check permissions and local storage." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "排程或报告读取失败，请检查权限和本机存储。" } }
+      }
+    },
+    "watch.report" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Research briefs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动研报" } }
+      }
+    },
+    "watch.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose holdings or watchlist entries in Batch plans to analyze prices, sampled trades and ratings. Local models are optional." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在「批量计划」选择持仓或自选，开启日线、成交样本与评级分析。可选本机模型。" } }
+      }
+    },
+    "watch.caution" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Signals are for review and may be delayed or invalid. Decide independently. PanBar cannot place orders." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "观察信号仅供核对，可能滞后或失效。请独立判断，应用不会下单。" } }
+      }
+    },
+    "watch.repeat" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Repeat" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重复日期" } }
+      }
+    },
+    "watch.timingHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Up to three times per topic in the Mac’s time zone. Seven calendar days are queued and renewed while running." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每类最多 3 个时间，按 Mac 时区提醒。系统预排未来 7 个自然日，运行时滚动续排。" } }
+      }
+    },
+    "watch.details" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show amounts and symbols in notifications" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在通知中显示金额和代码" } }
+      }
+    },
+    "watch.sound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Play sound" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "通知声音" } }
+      }
+    },
+    "watch.detailsHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Details may appear on the lock screen. PanBar updates content shortly before delivery when running. Offline and privacy modes use a generic reminder." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开启后，系统横幅和锁屏可能显示详情。应用运行时在触发前更新内容，离线或隐私模式使用通用提醒。" } }
+      }
+    },
+    "watch.include" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Include watchlist" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "包含自选股" } }
+      }
+    },
+    "watch.monitorHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan current holdings during verified sessions. Alert once per symbol, signal and trading day." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟踪当前组合。已确认的交易时段按最新行情扫描，同一标的每类信号每天提示一次。" } }
+      }
+    },
+    "watch.signals" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Market conditions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "行情条件" } }
+      }
+    },
+    "watch.signalToggle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Gains and 20-day range breaks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "涨幅与 20 日区间突破" } }
+      }
+    },
+    "watch.riskToggle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Losses and intraday drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跌幅与日内高点回撤" } }
+      }
+    },
+    "watch.move" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Absolute daily move" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "涨跌幅阈值" } }
+      }
+    },
+    "watch.drop" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drawdown from high" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "高点回撤阈值" } }
+      }
+    },
+    "watch.levelHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Range checks require 20 consecutive sessions in a research plan. Daily and weekly setups use closing prices, moving averages and volume." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "区间信号使用研究计划中连续 20 个交易日的数据。收盘后结合均线与成交量生成日线和周线买卖点观察。" } }
+      }
+    },
+    "watch.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add time" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加时间" } }
+      }
+    },
+    "watch.remove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove time" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除时间" } }
+      }
+    },
     "live.oldest" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Oldest quote in this batch" } },

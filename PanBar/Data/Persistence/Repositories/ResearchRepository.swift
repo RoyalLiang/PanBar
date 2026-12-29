@@ -204,3 +204,23 @@ extension PortfolioRepository {
         }
     }
 }
+
+extension PortfolioRepository {
+    func watchReports(scope: UUID?, now: Date, clock: MarketClock) async throws -> [WatchReport] {
+        let prefix = (scope?.uuidString ?? "all") + "."
+        let keys = try await researchKeys(automaticOnly: true)
+        var output = [WatchReport]()
+        var calendars = [Market: ResearchCalendar]()
+        for key in keys where key.hasPrefix(prefix) {
+            try Task.checkCancellation()
+            guard let book = try await research(key), book.scope == scope, book.automatic else { continue }
+            let market = book.symbol.market
+            let grid = calendars[market] ?? ResearchCalendar(market: market, now: now, clock: clock)
+            calendars[market] = grid
+            output.append(WatchReport(book: book, calendar: grid))
+        }
+        return output.sorted {
+            $0.important == $1.important ? $0.symbol.description < $1.symbol.description : $0.important
+        }
+    }
+}

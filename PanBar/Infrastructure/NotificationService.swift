@@ -113,6 +113,20 @@ final class NotificationService: NSObject, ObservableObject {
 
 extension NotificationService: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        let id = response.notification.request.identifier
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier &&
+            (id.hasPrefix(WatchReminder.prefix) || id.hasPrefix("panbar.monitor.") || id == "panbar.research") {
+            Task { @MainActor in
+                SettingsWindowController.shared.show(pane: .assistant)
+            }
+        }
+        completionHandler()
+    }
+
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void

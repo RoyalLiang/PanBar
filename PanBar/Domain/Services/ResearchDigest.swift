@@ -33,6 +33,7 @@ extension ResearchSignal {
     /// Used only for the offline summary, not as a price forecast or trading score.
     var priority: Int {
         switch self {
+        case .setup: return 105
         case .mismatch, .divergence: return 100
         case .prints(_, _, _, true): return 95
         case .reports(_, let p, let n, let up, let down) where (p > 0 && n > 0) || up + down > 0: return 90
