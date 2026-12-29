@@ -23,7 +23,7 @@ struct IntradayTape: Sendable {
     }
 
     static func bytes(_ source: ProviderID, quote: Quote) async throws -> Data {
-        try await MarketResearchFeed.attempt(source == .sina ? .sina : .eastmoney) { compact in
+        try await MarketResearchFeed.attempt(allowCompactRetry: true) { compact in
             let request = try request(source, quote: quote, now: Date(), compact: compact)
             return try await MarketResearchFeed.read(request)
         }
@@ -38,7 +38,7 @@ struct IntradayTape: Sendable {
         switch source {
         case .eastmoney:
             url =
-                "https://push2.eastmoney.com/api/qt/stock/details/get?secid=\(id)&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55&pos=-60&iscca=1&invt=2&fltt=2&_=\(Int(now.timeIntervalSince1970 * 1000))"
+                "https://push2.eastmoney.com/api/qt/stock/details/get?secid=\(id)&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55&pos=-\(compact ? 30 : 60)&iscca=1&invt=2"
             referer = "https://quote.eastmoney.com/"
         case .sina:
             let day = MarketClock.dateString(now, tz: Market.a.timeZone)
@@ -49,6 +49,7 @@ struct IntradayTape: Sendable {
         }
         guard let endpoint = URL(string: url) else { throw FeedIssue.format }
         var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
         request.setValue(referer, forHTTPHeaderField: "Referer")
         request.setValue(HTTPClient.defaultUA, forHTTPHeaderField: "User-Agent")
         return request

@@ -199,6 +199,23 @@ extension QuoteGateTests {
         XCTAssertLessThan(ProcessInfo.processInfo.systemUptime - start, 5)
     }
 
+    func testCompactIntradayRequestPreservesListingAndVendor() throws {
+        let current = tick(100, 1, high: 101, low: 99)
+        for id in [ProviderID.sina, .eastmoney] {
+            let full = try IntradayTape.request(id, quote: current, now: now, compact: false)
+            let small = try IntradayTape.request(id, quote: current, now: now, compact: true)
+            XCTAssertEqual(full.url?.host, small.url?.host)
+            XCTAssertEqual(full.url?.path, small.url?.path)
+            let original = try XCTUnwrap(full.url?.absoluteString)
+            let compact = try XCTUnwrap(small.url?.absoluteString)
+            XCTAssertTrue(compact.contains("600519"))
+            XCTAssertEqual(
+                original.replacingOccurrences(of: "=60&", with: "=30&").replacingOccurrences(
+                    of: "=-60&", with: "=-30&"), compact)
+        }
+        XCTAssertThrowsError(try IntradayTape.request(.tencent, quote: current, now: now, compact: false))
+    }
+
     func testIntradayPrintsAreFreshBoundToListingAndWithinRange() throws {
         let current = tick(100, 1, high: 101, low: 99)
         let json =

@@ -101,7 +101,7 @@ struct MarketResearchFeed: ResearchFeed {
     private static let session = AnalysisTransport.session(.ephemeral)
     #endif
     func fetch(_ source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) async throws -> FeedBatch {
-        try await Self.attempt(source) { compact in
+        try await Self.attempt(allowCompactRetry: source == .sina) { compact in
             let request = try source.request(symbol: symbol, calendar: calendar, compact: compact)
             let data = try await Self.read(request)
             return try Self.decode(data, source: source, symbol: symbol, calendar: calendar)
@@ -111,7 +111,7 @@ struct MarketResearchFeed: ResearchFeed {
     /// Only retry an interrupted sample read, never an access refusal or a
     /// validation failure. Keep the ticker, date and destination unchanged.
     static func attempt<T>(
-        _ source: ResearchSource, wait: UInt64 = 700_000_000,
+        allowCompactRetry: Bool, wait: UInt64 = 700_000_000,
         _ send: (Bool) async throws -> T
     ) async throws -> T {
         try Task.checkCancellation()
@@ -122,7 +122,7 @@ struct MarketResearchFeed: ResearchFeed {
                     [.timedOut, .cannotConnectToHost, .networkConnectionLost, .cannotFindHost, .dnsLookupFailed]
                         .contains($0.code)
                 } ?? false
-            guard source == .sina, network || (error as? FeedIssue) == .network else { throw error }
+            guard allowCompactRetry, network || (error as? FeedIssue) == .network else { throw error }
             try await Task.sleep(nanoseconds: wait)
             try Task.checkCancellation()
             return try await send(true)

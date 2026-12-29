@@ -12,11 +12,15 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
-## 2.8 development · Remote agent and mainland quote checks
+## 2.8 · Signal tracking, portfolio research and continuous monitoring
 
 1. Enable automated reviews under **Research → Batch plans**. Open **Market assistant → Remote agent** and review the endpoint, instruments, tasks and request limit. Background requests are off by default. Intraday checks also need **Live monitor**.
 2. The **Brief** tab shows personalized reports, conditional setups, previous signal checks and local position scenarios. The model ranks anonymized evidence. PanBar calculates price levels locally and never places orders. The default cap is ten requests per portfolio per local day. Keep the app running. See the [agent guide in Chinese](docs/AGENT.md).
 3. Mainland quotes with steep moves, sudden changes to the session high or a revised previous close require corroboration. The data source settings show delayed and rejected rows. Public feeds can lag or fail.
+
+4. In the **Brief** tab, review moves and invalidations over 1, 5 and 20 sessions. Filter by exchange, chart interval and direction. Separately authorize portfolio reviews for at least two instruments in one market. Position weights and stress calculations stay local.
+5. In the mainland order book, request intraday trade samples from Sina or Eastmoney. The vendors report quantities differently. PanBar keeps these samples separate from closing research.
+6. Enable gap and recovery notices in the monitor settings. To receive threshold alerts when the Mac is off, run the [standalone monitor](docs/MONITOR.md) on your own host with an HTTPS webhook.
 
 ## Live markets and automation in 2.7
 
@@ -42,7 +46,7 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Review your portfolio
 
-This branch contains the 2.8 development source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+This branch contains the 2.8 release candidate. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
 
 1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
 2. Open **Settings → Performance** to compare linked returns, benchmark spreads and drawdown across two consecutive windows of recorded closes. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.

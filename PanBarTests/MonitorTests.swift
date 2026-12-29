@@ -75,7 +75,7 @@ final class MonitorTests: XCTestCase {
     }
     func testTransportRetriesOnlyInterruptedSampleAndBacksOff() async throws {
         var sizes = [Bool]()
-        let result = try await MarketResearchFeed.attempt(.sina, wait: 1) { compact in
+        let result = try await MarketResearchFeed.attempt(allowCompactRetry: true, wait: 1) { compact in
             sizes.append(compact)
             if !compact { throw URLError(.timedOut) }
             return FeedBatch(.bars([]))
@@ -85,7 +85,7 @@ final class MonitorTests: XCTestCase {
         for issue in [FeedIssue.identity, .limited, .noRows] {
             sizes = []
             do {
-                _ = try await MarketResearchFeed.attempt(.sina, wait: 1) { compact in
+                _ = try await MarketResearchFeed.attempt(allowCompactRetry: true, wait: 1) { compact in
                     sizes.append(compact)
                     throw issue
                 }
