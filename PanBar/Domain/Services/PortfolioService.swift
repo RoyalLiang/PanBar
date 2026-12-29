@@ -51,15 +51,28 @@ actor PortfolioService {
     }
 
     func computeSnapshot(cached: [SymbolID: Quote], fetch: Bool = true,
-                         openMarkets: Set<Market>? = nil, retainingFresh: Set<SymbolID> = []) async throws -> PortfolioSnapshot {
+                         openMarkets: Set<Market>? = nil, retainingFresh: Set<SymbolID> = [],
+                         reuseCloses: Bool = false) async throws -> PortfolioSnapshot {
         let input = try store.loadPortfolio().currentSession(at: Date(), clock: clock)
         var updates: [SymbolID: Quote] = [:]
-        if fetch && !input.symbols.isEmpty {
-            updates = (try? await provider.fetch(Array(input.symbols))) ?? [:]
+        var retained = fetch ? Set<SymbolID>() : retainingFresh
+        if fetch, reuseCloses, let openMarkets, !openMarkets.isEmpty {
+            let now = Date()
+            let closes = Dictionary(uniqueKeysWithValues: Set(input.symbols.map(\.market)).subtracting(openMarkets).map {
+                ($0, clock.referenceClose($0, at: now))
+            })
+            retained = retainingFresh.intersection(input.symbols).filter { id in
+                guard let close = closes[id.market], let quote = cached[id], quote.timestamp >= close else { return false }
+                return quote.isTimely(at: now, sessionClose: close)
+            }
+        }
+        let wanted = input.symbols.subtracting(retained)
+        if fetch && !wanted.isEmpty {
+            updates = (try? await provider.fetch(Array(wanted))) ?? [:]
         }
         try Task.checkCancellation()
         return Self.assemble(input, updates: updates, cached: cached, converter: await fx.currentConverter(),
-                             openMarkets: openMarkets, clock: clock, retainingFresh: retainingFresh)
+                             openMarkets: openMarkets, clock: clock, retainingFresh: retained)
     }
 
     static func assemble(_ input: PortfolioInputs, updates: [SymbolID: Quote], cached: [SymbolID: Quote],

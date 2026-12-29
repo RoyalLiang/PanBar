@@ -91,14 +91,14 @@ struct SettingsRepository {
         try set(Keys.fxRefreshInterval, "\(max(0, seconds))")
     }
 
-    /// 开盘期间行情刷新间隔(秒)。popover 打开时无视此值固定 3s。
+    /// 开盘期间行情刷新间隔(秒)。面板打开时最长 3s。
     var quoteRefreshInterval: Int {
-        if let s = string(Keys.quoteRefreshInterval), let v = Int(s), (3...3600).contains(v) { return v }
+        if let s = string(Keys.quoteRefreshInterval), let v = Int(s), (2...3600).contains(v) { return v }
         return 5
     }
 
     func setQuoteRefreshInterval(_ seconds: Int) throws {
-        try set(Keys.quoteRefreshInterval, "\(max(3, seconds))")
+        try set(Keys.quoteRefreshInterval, "\(max(2, seconds))")
     }
 
     /// 代理模式。默认 system(跟随 macOS 系统代理)。

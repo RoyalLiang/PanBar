@@ -14,10 +14,11 @@ struct MarketsPane: View {
 
 /// 开盘期间刷新间隔预设
 private enum QuoteRefreshChoice: Int, CaseIterable, Identifiable {
-    case fast = 3, normal = 5, relaxed = 10, slow = 30, lazy = 60
+    case rapid = 2, fast = 3, normal = 5, relaxed = 10, slow = 30, lazy = 60
     var id: Int { rawValue }
     var displayName: String {
         switch self {
+        case .rapid:   return L("live.rapid")
         case .fast:    return L("market.quoteInterval.3s", comment: "")
         case .normal:  return L("market.quoteInterval.5s", comment: "")
         case .relaxed: return L("market.quoteInterval.10s", comment: "")

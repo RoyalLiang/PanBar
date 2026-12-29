@@ -106,6 +106,7 @@ private struct WatchRow: View {
                     .foregroundColor(.secondary)
                     .lineLimit(1)
             }
+            if quote != nil { QuoteDepthButton(symbol: item.symbol, scheme: scheme) }
             Spacer()
             if let q = quote {
                 VStack(alignment: .trailing, spacing: 2) {

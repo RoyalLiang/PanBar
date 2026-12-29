@@ -13,6 +13,28 @@ private struct CapturedBatches: ResearchFeed {
 }
 
 final class LiveSourceTests: XCTestCase {
+    func testMainlandQuoteContracts() async throws {
+        guard ProcessInfo.processInfo.environment["PANBAR_LIVE_SMOKE"] == "1" else { throw XCTSkip() }
+        let symbols = ["600519", "000001", "300750"].map { SymbolID(code: $0, market: .a) }
+        let sources: [any QuoteProvider] = [TencentProvider(), EastMoneyProvider(), SinaProvider()]
+        for source in sources {
+            do {
+                let result = try await source.fetch(symbols)
+                let now = Date()
+                let valid = result.values.filter { $0.isValid && $0.timestamp > Quote.unknownTime }
+                let books = valid.filter { $0.depth != nil }.count
+                let current = valid.filter { $0.isRecent(at: now) }.count
+                let open = MarketClock().status(.a, at: now) == .open
+                let level = valid.isEmpty || (open && current == 0) ? "warning" : "notice"
+                print("::\(level)::A-share \(source.id) dated \(valid.count)/3 depth \(books)/3 recent \(current)/3 open \(open)")
+                XCTAssertTrue(result.allSatisfy { symbols.contains($0.key) && $0.key == $0.value.symbol })
+            } catch {
+                print("::warning::A-share \(source.id) unavailable \((error as NSError).code)")
+            }
+            fflush(stdout)
+        }
+    }
+
     func testPublicResearchContracts() async throws {
         guard ProcessInfo.processInfo.environment["PANBAR_LIVE_SMOKE"] == "1" else {
             throw XCTSkip("Enable PANBAR_LIVE_SMOKE to contact the public research sources")

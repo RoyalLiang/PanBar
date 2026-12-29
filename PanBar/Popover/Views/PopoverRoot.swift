@@ -7,7 +7,7 @@ struct PopoverRoot: View {
 
     /// 每 30 秒强制重算市场状态(开市/午休/休市切换);用 timer trigger 让 @State 变化触发重渲染
     @State private var statusTick: Date = Date()
-    private let statusTimer = Timer.publish(every: 30, on: .main, in: .common).autoconnect()
+    private let statusTimer = Timer.publish(every: 3, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -229,7 +229,9 @@ struct PopoverRoot: View {
         guard !refresher.privacyHidden, !refresher.isOffline, !refresher.allClosed,
               vm.currentTab != .indices, !refresher.snapshot.isPartial, !refresher.snapshot.freshSymbols.isEmpty,
               !hasQuoteError, Date().timeIntervalSince(date) < 15 else { return false }
-        return refresher.quotes.values.contains { $0.isRecent(at: Date()) }
+        let now = Date()
+        let active = refresher.quotes.values.filter { refresher.openMarkets.contains($0.symbol.market) }
+        return !active.isEmpty && active.allSatisfy { $0.isRecent(at: now) }
     }
 
     private var footerStatus: String {

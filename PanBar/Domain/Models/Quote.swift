@@ -13,6 +13,7 @@ struct Quote: Equatable, Codable, Sendable {
     let timestamp: Date
     let isClosed: Bool
     var source: ProviderID? = nil
+    var depth: MainlandDepth? = nil
 
     /// Receipt time must never make an undated price eligible for a notification.
     static let unknownTime = Date(timeIntervalSince1970: 0)
@@ -23,7 +24,8 @@ struct Quote: Equatable, Codable, Sendable {
 
     func isRecent(at now: Date) -> Bool {
         let age = now.timeIntervalSince(timestamp)
-        return isValid && !isClosed && timestamp > Self.unknownTime && age >= -60 && age <= 300
+        let liveRange: ClosedRange<TimeInterval> = symbol.market == .a ? -5...30 : -60...300
+        return isValid && !isClosed && timestamp > Self.unknownTime && liveRange.contains(age)
     }
 
     func isTimely(at now: Date, sessionClose: Date?) -> Bool {

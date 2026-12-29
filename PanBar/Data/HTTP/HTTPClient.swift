@@ -57,8 +57,8 @@ struct HTTPClient {
         }
     }
 
-    func fetchString(url: URL, encoding: String.Encoding = .utf8, headers: [String: String] = [:]) async throws -> String {
-        let data = try await fetchData(url: url, headers: headers)
+    func fetchString(url: URL, encoding: String.Encoding = .utf8, headers: [String: String] = [:], timeout: TimeInterval = 8) async throws -> String {
+        let data = try await fetchData(url: url, headers: headers, timeout: timeout)
         if encoding == .utf8 {
             return String(data: data, encoding: .utf8) ?? ""
         }

@@ -42,7 +42,7 @@ struct TencentProvider: QuoteProvider {
         comps.queryItems = [URLQueryItem(name: "q", value: codesParam)]
         guard let url = comps.url else { throw ProviderError.empty }
 
-        let text = try await http.fetchString(url: url, encoding: GBKDecoder.encoding)
+        let text = try await http.fetchString(url: url, encoding: GBKDecoder.encoding, timeout: symbols.first?.market == .a ? 3 : 6)
         return parse(text, encodedPairs: encodedPairs)
     }
 
@@ -63,13 +63,14 @@ struct TencentProvider: QuoteProvider {
             let fields = stripped.split(separator: "~", omittingEmptySubsequences: false).map(String.init)
             guard fields.count >= 7 else { continue }
 
+            if symbolID.market == .a && fields[2] != symbolID.code { continue }
             let name = fields[safe: 1] ?? symbolID.code
             guard let price = MarketNumber.parse(fields[3]), price > 0,
                   let prevClose = MarketNumber.parse(fields[4]), prevClose > 0 else { continue }
-            let open = Decimal(string: fields[safe: 5] ?? "")
-            let volume = Decimal(string: fields[safe: 6] ?? "")
-            let high = Decimal(string: fields[safe: 33] ?? "")
-            let low = Decimal(string: fields[safe: 34] ?? "")
+            let open = MarketNumber.parse(fields[safe: 5] ?? "")
+            let volume = MarketNumber.parse(fields[safe: 6] ?? "")
+            let high = MarketNumber.parse(fields[safe: 33] ?? "")
+            let low = MarketNumber.parse(fields[safe: 34] ?? "")
             let timestamp = parseTencentTime(fields[safe: 30], market: symbolID.market) ?? Quote.unknownTime
 
             result[symbolID] = Quote(
@@ -83,7 +84,8 @@ struct TencentProvider: QuoteProvider {
                 volume: volume,
                 currency: symbolID.market.defaultCurrency,
                 timestamp: timestamp,
-                isClosed: false
+                isClosed: false,
+                depth: symbolID.mainlandStock ? MainlandDepth(fields: fields, start: 9, unit: .lots) : nil
             )
         }
         return result
@@ -91,7 +93,9 @@ struct TencentProvider: QuoteProvider {
 
     func parseTencentTime(_ s: String?, market: Market) -> Date? {
         guard let s = s, s.count >= 14 else { return nil }
+        if s.utf8.count == 14 { return QuoteClock.compact(s, market: market) }
         let fmt = DateFormatter()
+        fmt.calendar = Calendar(identifier: .gregorian)
         fmt.locale = Locale(identifier: "en_US_POSIX")
         if s.contains("/") { fmt.dateFormat = "yyyy/MM/dd HH:mm:ss" }
         else if s.contains("-") { fmt.dateFormat = "yyyy-MM-dd HH:mm:ss" }

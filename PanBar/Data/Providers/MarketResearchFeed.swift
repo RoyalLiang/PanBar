@@ -27,7 +27,7 @@ enum ResearchSource: String, Codable, CaseIterable, Sendable, Identifiable {
     func supports(_ symbol: SymbolID) -> Bool {
         guard symbol.isValid else { return false }
         if self == .yahoo { return SymbolEncoder.yahoo(symbol) != nil }
-        return symbol.market == .a && ["60", "68", "00", "30"].contains(String(symbol.code.prefix(2)))
+        return symbol.mainlandStock
     }
 
     func request(symbol: SymbolID, calendar: ResearchCalendar) throws -> URLRequest {

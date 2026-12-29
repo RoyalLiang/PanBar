@@ -67,6 +67,10 @@ private struct MarketProvidersSection: View {
                         if let result = health[pid], enabledFor(pid) {
                             Text(String(format: L("provider.result"), result.received, result.requested, result.elapsedMS))
                                 .font(.caption).monospacedDigit().foregroundColor(.secondary)
+                            if result.delayed > 0 {
+                                Text(verbatim: "\(L("live.delay")) \(result.delayed)")
+                                    .font(.caption).foregroundColor(.orange)
+                            }
                             if let retry = result.retryAfter, retry > Date() {
                                 Text(L("provider.cooldown")).font(.caption).foregroundColor(.orange)
                             }

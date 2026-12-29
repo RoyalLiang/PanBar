@@ -123,6 +123,7 @@ final class QuoteRefresher: ObservableObject {
     private var task: Task<Void, Never>?
     private var indexTask: Task<Void, Never>?
     private var pace: Pace = .tickerOnly
+    private var lastPoll: TimeInterval = -.infinity
     private var popoverOpen = false
     private var sleeping = false
     @Published private var offline = false
@@ -270,6 +271,9 @@ final class QuoteRefresher: ObservableObject {
     func setPopoverOpen(_ open: Bool) {
         popoverOpen = open
         recomputePace()
+        if open && pace != .sleeping && !isRefreshing && ProcessInfo.processInfo.systemUptime - lastPoll >= interval(for: pace) {
+            Task { await tick() }
+        }
     }
 
     private func observeSystem() {
@@ -300,7 +304,8 @@ final class QuoteRefresher: ObservableObject {
     private func recomputePace() {
         let markets = Set(Market.allCases.filter { clock.status($0) == .open })
         if markets != openMarkets {
-            let justClosed = openMarkets.subtracting(markets).contains { clock.status($0) == .closed }
+            let justClosed = !openMarkets.subtracting(markets).isEmpty
+            if !markets.subtracting(openMarkets).isEmpty { lastPoll = -.infinity }
             openMarkets = markets
             // Fetch a final sample even if all markets now pause polling.
             if justClosed && !sleeping && !offline { refreshNow() }
@@ -323,16 +328,16 @@ final class QuoteRefresher: ObservableObject {
         await tick()
         while !Task.isCancelled {
             recomputePace()
-            let nextInterval = interval(for: pace)
-            if nextInterval.isInfinite {
-                // .sleeping:每 5s 轮询一次 pace,等市场开 / 用户开 popover 时立刻醒
-                try? await Task.sleep(nanoseconds: 5_000_000_000)
-                continue
+            // Measure from request start. Never add network latency to every
+            // interval or queue missed ticks after a slow request.
+            let remaining = pace == .sleeping ? 5 : interval(for: pace) - (ProcessInfo.processInfo.systemUptime - lastPoll)
+            if pace != .sleeping && remaining <= 0 && !isRefreshing {
+                await tick(periodic: true)
+                try? await Task.sleep(nanoseconds: 200_000_000)
+            } else {
+                let wait = min(pace == .sleeping ? 5 : 1, max(0.25, remaining))
+                try? await Task.sleep(nanoseconds: UInt64(wait * 1e9))
             }
-            try? await Task.sleep(nanoseconds: UInt64(nextInterval * 1_000_000_000))
-            if Task.isCancelled { break }
-            recomputePace()
-            if pace != .sleeping { await tick() }
         }
     }
 
@@ -416,8 +421,9 @@ final class QuoteRefresher: ObservableObject {
     }
 
     /// Coalesce refreshes while preserving edits made during an in-flight request.
-    private func tick(fetch: Bool = true) async {
+    private func tick(fetch: Bool = true, periodic: Bool = false) async {
         guard !isRefreshing else {
+            if periodic { return }
             if fetch { refreshPending = true } else { valuationPending = true }
             return
         }
@@ -435,8 +441,10 @@ final class QuoteRefresher: ObservableObject {
         do {
             let version = revision
             let network = fetch && !offline && !sleeping
-            let snap = try await service.computeSnapshot(cached: quotes, fetch: network, openMarkets: openMarkets,
-                                                        retainingFresh: fetch ? [] : snapshot.freshSymbols)
+            if network { lastPoll = ProcessInfo.processInfo.systemUptime }
+            let snap = try await service.computeSnapshot(
+                cached: quotes, fetch: network, openMarkets: openMarkets,
+                retainingFresh: (!fetch || periodic) ? snapshot.freshSymbols : [], reuseCloses: periodic)
             guard !Task.isCancelled, !refreshPending, version == revision else { return }
             publish(snap)
             if network {

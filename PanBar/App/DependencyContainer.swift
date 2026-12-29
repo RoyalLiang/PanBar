@@ -51,7 +51,7 @@ final class DependencyContainer {
         self.finnhub = finnhub
         self.dataSourcePrefs = DataSourcePreferences(repo: settingsRepo)
         finnhub.setApiKey(dataSourcePrefs.finnhubKey)
-        let feeds: [QuoteProvider] = [TencentProvider(), EastMoneyProvider(), YahooProvider(), finnhub]
+        let feeds: [QuoteProvider] = [TencentProvider(), EastMoneyProvider(), YahooProvider(), finnhub, SinaProvider()]
         let registry = Dictionary(uniqueKeysWithValues: feeds.compactMap { feed in
             ProviderID(rawValue: feed.id).map { ($0, feed) }
         })

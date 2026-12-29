@@ -223,8 +223,74 @@ final class ProviderTests: XCTestCase {
 
     func testUpgradePreservesOptOutsAndDropsDuplicates() {
         let saved = ProviderPreference(order: [.yahoo, .finnhub, .yahoo], enabled: [.yahoo: false]).normalized(for: .a)
-        XCTAssertEqual(saved.order, [.yahoo, .tencent, .eastmoney])
+        XCTAssertEqual(saved.order, [.yahoo, .tencent, .eastmoney, .sina])
         XCTAssertTrue(saved.enabled.values.allSatisfy { !$0 })
+    }
+
+    func testMainlandRefreshProbesOnlySlowQuotesAndKeepsTheNewest() async throws {
+        let now = QuoteClock.compact("20260605100500", market: .a)!
+        let sz = SymbolID(code: "000001", market: .a)
+        let first = Feed([mainland: quote(mainland, at: now), sz: quote(sz, at: now.addingTimeInterval(-10))])
+        for lag in [1, 25, 50, -6] {
+            let next = Feed([sz: quote(sz, at: now.addingTimeInterval(-Double(lag)))])
+            let router = ProviderOrchestrator(providers: [.tencent: first, .eastmoney: next], preferences: [:], now: { now })
+            let result = try await router.fetch([sz, mainland])
+            let calls = await next.calls
+            XCTAssertEqual(calls, [[sz]])
+            XCTAssertEqual(result[mainland]?.source, .tencent)
+            XCTAssertEqual(result[sz]?.source, lag == 1 ? .eastmoney : .tencent)
+        }
+        XCTAssertFalse(quote(sz, at: now.addingTimeInterval(-31)).isRecent(at: now))
+        XCTAssertTrue(quote(sz, at: now.addingTimeInterval(-30)).isRecent(at: now))
+        XCTAssertFalse(quote(sz, at: now.addingTimeInterval(6)).isRecent(at: now))
+        XCTAssertTrue(quote(apple, at: now.addingTimeInterval(-60)).isRecent(at: now))
+    }
+
+    func testDepthUnitsCalendarAndWireFormats() throws {
+        XCTAssertEqual(GBKDecoder.decode(Data([0xb9, 0xf3, 0xd6, 0xdd])), "贵州")
+        XCTAssertNil(QuoteClock.compact("20260230101500", market: .a))
+        let now = QuoteClock.compact("20260605100500", market: .a)
+        let levels = [99,98,97,96,95,101,102,103,104,105]
+        let tencent = ["1","name","600519","100","99","98","120","0","0"] +
+            levels.flatMap { [String($0), $0 < 100 ? "12" : "8"] } + ["","20260605100500"]
+        let raw = "v_sh600519=\"\(tencent.joined(separator: "~"))\";"
+        let q = try XCTUnwrap(TencentProvider().parse(raw, encodedPairs: [("sh600519", mainland)])[mainland])
+        XCTAssertEqual(q.timestamp, now)
+        XCTAssertEqual(q.depth?.unit, .lots)
+        XCTAssertEqual(q.depth?.spread, 2)
+        XCTAssertEqual(q.depth?.imbalance, 0.2)
+        XCTAssertEqual(q.depth?.asks.last?.price, 105)
+        let sina = ["name","98","99","100","101","96","99","101","12000","0"] +
+            levels.flatMap { [$0 < 100 ? "1200" : "800", String($0)] } + ["2026-06-05","10:05:00"]
+        let wire = "var hq_str_sh600519=\"\(sina.joined(separator: ","))\";"
+        let other = try XCTUnwrap(SinaProvider().parse(wire, symbols: ["sh600519":mainland])[mainland])
+        XCTAssertEqual(other.volume, q.volume)
+        XCTAssertEqual(other.timestamp, now)
+        XCTAssertEqual(other.depth?.unit, .shares)
+        XCTAssertEqual(other.depth?.imbalance, 0.2)
+        XCTAssertEqual(other.depth?.bids.first?.size, 1200)
+        XCTAssertEqual(try JSONDecoder().decode(Quote.self, from: JSONEncoder().encode(q)), q)
+        XCTAssertTrue(SinaProvider().parse(wire, symbols: ["sh600519":apple]).isEmpty)
+        XCTAssertFalse(ProviderPreference.defaults[.a]!.enabled[.sina]!)
+    }
+
+    func testInvalidOrOneSidedBook() {
+        var levels = ["10","50"] + Array(repeating: "0", count: 18)
+        func book() -> MainlandDepth? { MainlandDepth(fields: levels, start: 0, unit: .lots) }
+        XCTAssertNotNil(book())
+        XCTAssertNil(book()?.imbalance)
+        XCTAssertNil(book()?.spread)
+        levels[10] = "9"
+        levels[11] = "50"
+        XCTAssertNil(book())
+        levels[10] = "11"
+        levels[2] = "12"
+        levels[3] = "1"
+        XCTAssertNil(book())
+        levels[2] = "9"
+        XCTAssertNotNil(book())
+        levels[1] = "-50"
+        XCTAssertNil(book())
     }
 
     func testProviderCountsOnlyItsOwnAttempt() async throws {

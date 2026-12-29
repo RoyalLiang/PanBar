@@ -9,7 +9,7 @@ struct EastMoneyProvider: QuoteProvider {
         let pairs = symbols.compactMap { s in SymbolEncoder.eastMoney(s).map { ($0, s) } }
         guard !pairs.isEmpty else { return [:] }
         let url = try EastMoneyRow.request(secids: pairs.map { $0.0 })
-        return try parse(await http.fetchData(url: url), encodedPairs: pairs)
+        return try parse(await http.fetchData(url: url, timeout: symbols.first?.market == .a ? 3 : 6), encodedPairs: pairs)
     }
 
     func parse(_ data: Data, encodedPairs: [(String, SymbolID)]) throws -> [SymbolID: Quote] {

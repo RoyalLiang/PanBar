@@ -1,6 +1,84 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "live.depth" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Order book" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "五档盘口" } }
+      }
+    },
+    "live.closed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "休市" } }
+      }
+    },
+    "live.lots" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Size (lots)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "挂单量（手）" } }
+      }
+    },
+    "live.shares" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Size (shares)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "挂单量（股）" } }
+      }
+    },
+    "live.spread" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Spread" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "价差" } }
+      }
+    },
+    "live.imbalance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Imbalance" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "五档委比" } }
+      }
+    },
+    "live.disclaimer" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Displayed orders from a single snapshot. Executions may differ." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同一来源的挂单快照，不能代表实际成交。" } }
+      }
+    },
+    "live.noDepth" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No valid depth on this quote. Tencent and Sina support depth in Data Sources." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前报价没有可用的五档数据。可在数据源中选择腾讯或新浪。" } }
+      }
+    },
+    "live.ask" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ask" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖" } }
+      }
+    },
+    "live.bid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Bid" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买" } }
+      }
+    },
+    "live.rapid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "2 seconds (rapid)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "2 秒（快速）" } }
+      }
+    },
+    "live.delay" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delayed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "延迟" } }
+      }
+    },
+    "live.sina" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sina · mainland stocks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新浪财经 · 沪深股票" } }
+      }
+    },
     "feed.board" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Scheduled reviews" } },
@@ -3814,8 +3892,8 @@
     },
     "market.quoteInterval.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Used while markets are open. When the popover is showing, refresh stays at 3s." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开盘期间用此间隔刷新。popover 打开时固定 3s。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Polling interval during market hours, capped at 3 seconds with the panel open. Feed and network latency may vary." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开盘期间按所选间隔轮询，面板打开时最长 3 秒。实际延迟取决于数据源和网络。" } }
       }
     },
     "market.pauseWhenClosed" : {

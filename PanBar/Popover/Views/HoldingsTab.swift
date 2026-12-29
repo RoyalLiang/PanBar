@@ -334,6 +334,7 @@ private struct HoldingRow: View {
                 .foregroundColor(.primary)
                 .lineLimit(1)
                 .truncationMode(.tail)
+            if quote != nil { QuoteDepthButton(symbol: holding.symbol, scheme: scheme) }
             Button(action: onEdit) {
                 Image(systemName: "pencil")
                     .font(.system(size: 10, weight: .semibold))

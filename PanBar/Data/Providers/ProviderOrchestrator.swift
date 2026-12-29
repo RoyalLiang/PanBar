@@ -6,14 +6,21 @@ enum ProviderID: String, Codable, CaseIterable, Sendable {
     case eastmoney
     case yahoo
     case finnhub
+    case sina
 
-    var markets: Set<Market> { self == .finnhub ? [.us] : Set(Market.allCases) }
+    var markets: Set<Market> {
+        switch self {
+        case .finnhub: return [.us]
+        case .sina: return [.a]
+        default: return Set(Market.allCases)
+        }
+    }
 
     func enabledByDefault(in market: Market) -> Bool {
         switch self {
         case .tencent, .eastmoney: return true
         case .yahoo: return market == .us
-        case .finnhub: return false
+        case .finnhub, .sina: return false
         }
     }
 
@@ -23,6 +30,7 @@ enum ProviderID: String, Codable, CaseIterable, Sendable {
         case .eastmoney: return L("provider.eastmoney")
         case .yahoo:     return "Yahoo Finance"
         case .finnhub:   return "Finnhub"
+        case .sina:      return L("live.sina")
         }
     }
 }
@@ -53,6 +61,9 @@ struct ProviderHealth: Sendable {
     var received: Int
     var elapsedMS: Int
     var retryAfter: Date?
+    var delayed = 0
+    var failures = 0
+    var oldestTimestamp: Date?
 }
 
 /// 编排多 provider:按市场拆分 symbols → 按用户设定顺序 fallback。
@@ -66,7 +77,7 @@ actor ProviderOrchestrator: QuoteProvider {
     private let clock: MarketClock
     private let now: @Sendable () -> Date
     private var generation = 0
-    private let cooldownDuration: TimeInterval = 30
+
 
     init(providers: [ProviderID: QuoteProvider], preferences: [Market: ProviderPreference],
          clock: MarketClock = MarketClock(), now: @escaping @Sendable () -> Date = { Date() }) {
@@ -88,59 +99,120 @@ actor ProviderOrchestrator: QuoteProvider {
 
     func fetch(_ symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
         let grouped = Dictionary(grouping: Set(symbols.filter(\.isValid)), by: \.market)
+        let liveA = grouped[.a] != nil && clock.status(.a, at: now()) == .open
+        let version = generation
         var combined: [SymbolID: Quote] = [:]
         await withTaskGroup(of: [SymbolID: Quote].self) { group in
             for (market, batch) in grouped {
-                group.addTask { await self.fetchForMarket(market, symbols: batch) }
+                group.addTask { await self.fetchForMarket(market, symbols: batch, liveA: liveA) }
             }
             for await batch in group { combined.merge(batch) { first, _ in first } }
         }
         try Task.checkCancellation()
+        guard version == generation else { throw CancellationError() }
         if !symbols.isEmpty && combined.isEmpty { throw ProviderError.empty }
         return combined
     }
 
-    private func fetchForMarket(_ market: Market, symbols: [SymbolID]) async -> [SymbolID: Quote] {
+    private struct Response: Sendable {
+        var quotes: [SymbolID: Quote] = [:]
+        var failed = false
+        var limited = false
+    }
+
+    /// Bound fan-out even for a large watchlist. A timeout cancels the remaining
+    /// URLSession tasks, keeping successful slices available for this refresh.
+    private static func request(_ provider: QuoteProvider, batch: [SymbolID], budget: TimeInterval?) async -> Response {
+        let size = max(1, provider.batchLimit)
+        let chunks = stride(from: 0, to: batch.count, by: size).map {
+            Array(batch[$0..<min($0 + size, batch.count)])
+        }
+        return await withTaskGroup(of: Response?.self) { group in
+            var next = 0, active = 0
+            var result = Response()
+            if let budget {
+                group.addTask {
+                    try? await Task.sleep(nanoseconds: UInt64(budget * 1e9))
+                    return nil
+                }
+            }
+            while !Task.isCancelled {
+                while active < 2, next < chunks.count, !result.limited {
+                    let slice = chunks[next]
+                    group.addTask {
+                        do {
+                            let values = try await provider.fetch(slice)
+                            return Response(quotes: values.filter { slice.contains($0.key) })
+                        } catch HTTPError.badStatus(429) {
+                            return Response(failed: true, limited: true)
+                        } catch { return Response(failed: true) }
+                    }
+                    next += 1
+                    active += 1
+                }
+                if active == 0 { break }
+                guard let outcome = await group.next(), let response = outcome else {
+                    result.failed = true
+                    break
+                }
+                active -= 1
+                result.failed = result.failed || response.failed
+                result.limited = result.limited || response.limited
+                result.quotes.merge(response.quotes) { first, _ in first }
+            }
+            group.cancelAll()
+            return result
+        }
+    }
+
+    private func fetchForMarket(_ market: Market, symbols: [SymbolID], liveA: Bool) async -> [SymbolID: Quote] {
         guard let pref = preferences[market] ?? ProviderPreference.defaults[market] else { return [:] }
         let version = generation
+        let start = ProcessInfo.processInfo.systemUptime
         let at = now()
         let close = clock.status(market, at: at) == .open ? nil : clock.referenceClose(market, at: at)
         var pending = Set(symbols)
         var found: [SymbolID: Quote] = [:]
-        for pid in pref.order where !pending.isEmpty {
-            guard !Task.isCancelled, pref.enabled[pid] == true, let provider = providers[pid],
-                  provider.supportedMarkets.contains(market) else { continue }
-            if let until = health[market]?[pid]?.retryAfter, until > Date() { continue }
+        let enabled = pref.order.filter { pref.enabled[$0] == true && providers[$0]?.supportedMarkets.contains(market) == true }
+        for pid in enabled where !pending.isEmpty {
+            guard !Task.isCancelled, version == generation, let provider = providers[pid] else { return [:] }
+            let previous = health[market]?[pid]
+            if let until = previous?.retryAfter, until > now() { continue }
             let started = ProcessInfo.processInfo.systemUptime
-            var retry: Date?
+            let remaining = 3 - (started - start)
+            if liveA && remaining < 0.15 { break }
+            let budget = liveA ? min(remaining, enabled.last == pid ? 3 : 1.5) : nil
             let batch = pending.sorted { $0.code < $1.code }
-            let size = max(1, provider.batchLimit)
-            for start in stride(from: 0, to: batch.count, by: size) {
-                if Task.isCancelled || version != generation { return [:] }
-                let slice = Array(batch[start..<min(start + size, batch.count)])
-                do {
-                    let result = try await provider.fetch(slice)
-                    for symbol in slice {
-                        guard var quote = result[symbol], quote.symbol == symbol, quote.isValid,
-                              quote.timestamp.timeIntervalSince(at) <= 60 else { continue }
-                        quote.source = pid
-                        if quote.isTimely(at: at, sessionClose: close) {
-                            found[symbol] = quote
-                            pending.remove(symbol)
-                        } else if found[symbol].map({ $0.timestamp < quote.timestamp }) ?? true {
-                            // Keep the best estimate while trying other enabled providers.
-                            found[symbol] = quote
-                        }
-                    }
-                } catch {
-                    retry = Date().addingTimeInterval(cooldownDuration)
-                    break
+            let response = await Self.request(provider, batch: batch, budget: budget)
+            guard version == generation, !Task.isCancelled else { return [:] }
+            let receivedAt = now()
+            var received = 0, delayed = 0
+            var oldest: Date?
+            for symbol in batch {
+                guard var quote = response.quotes[symbol], quote.symbol == symbol, quote.isValid,
+                      quote.timestamp.timeIntervalSince(receivedAt) <= (market == .a ? 5 : 60) else { continue }
+                quote.source = pid
+                let timely = quote.isTimely(at: receivedAt, sessionClose: close)
+                if timely { received += 1 } else { delayed += 1 }
+                if quote.timestamp > Quote.unknownTime { oldest = min(oldest ?? quote.timestamp, quote.timestamp) }
+                if let prior = found[symbol] {
+                    let priorTimely = prior.isTimely(at: receivedAt, sessionClose: close)
+                    if priorTimely != timely ? priorTimely : prior.timestamp >= quote.timestamp { continue }
+                }
+                found[symbol] = quote
+                // Probe the next enabled source only for missing or lagging instruments.
+                if timely && !(market == .a && liveA && receivedAt.timeIntervalSince(quote.timestamp) > 8) {
+                    pending.remove(symbol)
                 }
             }
-            guard version == generation, !Task.isCancelled else { return [:] }
+            let failed = response.limited || (response.failed && response.quotes.isEmpty)
+            let failures = failed ? min(5, (previous?.failures ?? 0) + 1) : 0
+            let backoff = response.limited ? 120 : min(240, 15 << failures)
             let millis = (ProcessInfo.processInfo.systemUptime - started) * 1000
             health[market, default: [:]][pid] = ProviderHealth(
-                requested: batch.count, received: batch.count - pending.count, elapsedMS: Int(millis), retryAfter: retry
+                requested: batch.count, received: received, elapsedMS: Int(millis),
+                retryAfter: failed ? receivedAt.addingTimeInterval(Double(backoff)) : nil,
+                delayed: delayed, failures: failures, oldestTimestamp: oldest
             )
         }
         return found
