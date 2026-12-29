@@ -92,6 +92,7 @@ struct WatchReport: Identifiable, Sendable {
         important = complete && importantSignal != nil
         headline = (importantSignal ?? ranked.first)?.detail ?? L("feed.needsReview")
         var evidence = [String]()
+        var seen = Set([headline])
         for item in [daily, weekly].compactMap({ $0 }) where item.verified && item.complete {
             let title = item.cadence == .daily ? L("watch.day") : L("watch.week")
             let facts = item.signals.filter {
@@ -102,13 +103,14 @@ struct WatchReport: Identifiable, Sendable {
                 default: return false
                 }
             }
-            if !facts.isEmpty {
-                evidence.append("\(title) \(item.day) · " + facts.map(\.detail).joined(separator: " · "))
+            let details = facts.map(\.detail).filter { seen.insert($0).inserted }
+            if !details.isEmpty {
+                evidence.append("\(title) \(item.day) · " + details.joined(separator: " · "))
             }
         }
         if let daily, daily.verified {
             for topic in [ResearchQuestion.volume, .consensus, .exposure] {
-                let candidates = daily.signals.filter { $0.topic == topic }
+                let candidates = daily.signals.filter { $0.topic == topic && !seen.contains($0.detail) }
                 if let signal = candidates.max(by: { $0.priority < $1.priority }) {
                     evidence.append(signal.detail)
                 }
@@ -119,7 +121,7 @@ struct WatchReport: Identifiable, Sendable {
 }
 
 struct WatchEvent: Identifiable, Equatable, Sendable {
-    enum Kind: String, Sendable {
+    enum Kind: String, Sendable, Codable {
         case rise, fall, pullback, breakout, breakdown
         var title: String {
             switch self {
@@ -135,7 +137,8 @@ struct WatchEvent: Identifiable, Equatable, Sendable {
     let kind: Kind
     let value: Double
     let at: Date
-    var id: String { symbol.storageKey + "." + kind.rawValue }
+    var id: String { signalKey + "." + MarketClock.dateString(at, tz: symbol.market.timeZone) }
+    var signalKey: String { symbol.storageKey + "." + kind.rawValue }
     var title: String { "\(symbol.code) · \(kind.title) \(ResearchSignal.pct(value))" }
 }
 
@@ -153,9 +156,9 @@ struct MarketWatch: Codable, Sendable {
             uniquingKeysWith: { first, _ in first })
         var fresh = [WatchEvent]()
         var priorDays: [Market: String] = [:]
-        let markets = Set(ids.map(\.market)).filter {
-            clock.status($0, at: now) == .open && clock.exchangeDay($0, at: now).verified
-        }
+        // A same-day, timed live quote can confirm activity on provisional
+        // calendar dates. Historical channels still require verified sessions.
+        let markets = Set(ids.map(\.market)).filter { clock.status($0, at: now) == .open }
         for id in ids where markets.contains(id.market) && snap.freshSymbols.contains(id) && !snap.estimated(id) {
             guard let q = snap.allQuotes[id], q.symbol == id, q.isRecent(at: now),
                 MarketClock.dateString(q.timestamp, tz: id.market.timeZone)
@@ -164,7 +167,7 @@ struct MarketWatch: Codable, Sendable {
             let day = MarketClock.dateString(now, tz: id.market.timeZone)
             func record(_ kind: WatchEvent.Kind, _ value: Double) {
                 let event = WatchEvent(symbol: id, kind: kind, value: value, at: q.timestamp)
-                let key = (snap.portfolioID?.uuidString ?? "all") + "." + event.id
+                let key = (snap.portfolioID?.uuidString ?? "all") + "." + event.signalKey
                 guard delivered[key] != day else { return }
                 delivered[key] = day
                 fresh.append(event)
@@ -198,5 +201,37 @@ struct MarketWatch: Codable, Sendable {
         return fresh.sorted {
             abs($0.value) == abs($1.value) ? $0.id < $1.id : abs($0.value) > abs($1.value)
         }
+    }
+}
+
+/// Only elected local plans are eligible. The model can choose a check
+/// from the trigger and last verified close. It cannot author a trade.
+struct WatchInspection {
+    let model: LocalModel
+    let request: InsightRequest
+
+    init?(event: WatchEvent, book: ResearchBook, settings: WatchSettings, now: Date, clock: MarketClock) {
+        let market = event.symbol.market
+        guard settings.monitoring, settings.reviewMoves, book.automatic, book.onDevice, book.symbol == event.symbol,
+            let model = LocalModel(rawValue: book.plan.model), let previous = book.latest, previous.complete,
+            previous.verified, clock.status(market, at: now) == .open,
+            (-5...60).contains(now.timeIntervalSince(event.at)),
+            previous.day == MarketClock.dateString(clock.referenceClose(market, at: now), tz: market.timeZone)
+        else { return nil }
+        let evidence = ResearchEvidence(event: event, previous: previous)
+        let raw = InsightRequest(
+            research: evidence, chinese: Locale.preferredLanguages.first?.hasPrefix("zh") == true, at: now)
+        self.model = model
+        request = raw.selecting(Set(raw.facts.map(\.id)), focus: .verify)
+    }
+
+    func review(using ranker: any ReviewRanker = DeviceReviewRanker()) async throws -> String {
+        try Task.checkCancellation()
+        let answer = try await ranker.rank(request, with: model)
+        try Task.checkCancellation()
+        guard let first = answer.first, request.facts.contains(first.fact),
+            let check = try request.interpret(first.id + "|CHECK").first, first == check
+        else { throw AnalysisFailure.invalidOutput }
+        return model.title + " · " + check.fact.detail + "\n" + check.explanation
     }
 }

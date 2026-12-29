@@ -1,6 +1,30 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "watch.live" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Intraday signal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盘中信号" } }
+      }
+    },
+    "watch.liveWhy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The signal is intraday. Verify price and volume against the previous close." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盘中信号尚未收盘确认。对照上个交易日证据，核实价格和成交量变化。" } }
+      }
+    },
+    "watch.review" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review moves with local AI" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "异动时用本机 AI 复核" } }
+      }
+    },
+    "watch.reviewHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Uses the elected local model and verified prior daily report from each research plan. Checks use ratios and appear in the brief." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅使用对应研究计划已启用的本机模型和已核实的前一日报。模型核对比例指标，结果显示在简报中。" } }
+      }
+    },
     "watch.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Market assistant" } },
@@ -249,8 +273,8 @@
     },
     "watch.monitorHelp" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan current holdings during verified sessions. Alert once per symbol, signal and trading day." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟踪当前组合。已确认的交易时段按最新行情扫描，同一标的每类信号每天提示一次。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Scan fresh same-day quotes during market hours. Alert once per symbol, signal and trading day." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟踪当前组合。交易时段按当日新鲜报价扫描，同一标的每类信号每天提示一次。" } }
       }
     },
     "watch.signals" : {

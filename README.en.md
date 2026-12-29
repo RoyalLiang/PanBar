@@ -14,6 +14,9 @@
 
 ## Live markets and automation in 2.7
 
+- In **Settings → Market assistant → Notifications** enable Today’s P&L and Trade watch separately, set one to three local times each, and choose a shared repeat rule. Allow macOS notifications. Details are hidden by default. The app renews a seven-day queue while running.
+- In **Live monitor** choose thresholds for intraday moves and drawdown. Twenty-session range breaks require verified history. Optional local AI checks need an automated research plan, an enabled on-device model and a verified prior daily report. The **Brief** tab includes daily and weekly setups, trade samples and analyst ratings where available. PanBar never places orders.
+
 - Select a polling interval as short as two seconds in **Settings → Markets**. During mainland sessions, quotes older than eight seconds trigger a check with the next enabled source. Quotes older than 30 seconds are ineligible for individual price alerts. Actual latency depends on the provider and network.
 - Use the chart button beside a Shanghai or Shenzhen stock in holdings or the watchlist to inspect five levels of displayed orders, units, spread, imbalance, source and timestamp. Tencent and the optional Sina feed can supply depth. Enable Sina under **Data Sources**.
 - Use **Research → Batch plans** to preview local reviews, A-share feeds or pauses for holdings, watchlist entries or a custom selection. Scheduled reviews can be filtered by evidence gaps, model fallback or important signals.

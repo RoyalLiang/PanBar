@@ -10,6 +10,9 @@ final class WatchAssistant: ObservableObject {
     @Published private(set) var reminders: [WatchReminder] = []
     @Published private(set) var reports: [WatchReport] = []
     @Published private(set) var events: [WatchEvent] = []
+    @Published private(set) var checks: [String: String] = [:]
+    private var inspections: [WatchEvent] = []
+    private var inspectionTask: Task<Void, Never>?
     @Published private(set) var failed = false
     @Published private(set) var reportError = false
     private static let planKey = "watch.daily.v1"
@@ -23,8 +26,10 @@ final class WatchAssistant: ObservableObject {
     private var scheduleTask: Task<Void, Never>?
     private var reportTask: Task<Void, Never>?
     private var observation: AnyCancellable?
+    private var calendarChanges: AnyCancellable?
     private var suspended = false
     private var scope: UUID?
+    private var awaitingSnapshot = false
     private var running = false
 
     init(clock: MarketClock, portfolios: PortfolioRepository, defaults: UserDefaults = .standard) {
@@ -45,6 +50,11 @@ final class WatchAssistant: ObservableObject {
         self.refresher = refresher
         running = true
         scope = refresher.snapshot.portfolioID
+        let notices = NotificationCenter.default
+        calendarChanges = notices.publisher(for: .NSSystemTimeZoneDidChange)
+            .merge(with: notices.publisher(for: .NSCalendarDayChanged)).sink { [weak self] _ in
+                Task { @MainActor in self?.reschedule() }
+            }
         observation = NotificationService.shared.$authorizationStatus.removeDuplicates().sink { [weak self] _ in
             Task { @MainActor in self?.reschedule() }
         }
@@ -52,21 +62,25 @@ final class WatchAssistant: ObservableObject {
 
     func stop() {
         running = false
+        stopInspections()
         scheduleTask?.cancel()
         reportTask?.cancel()
         observation = nil
+        calendarChanges = nil
     }
 
     func save(_ plan: WatchSettings) throws {
         guard plan.valid else { throw StoreError.invalidRecord }
         defaults.set(try JSONEncoder().encode(plan), forKey: Self.planKey)
         settings = plan
+        stopInspections()
         if plan.enabled { NotificationService.shared.requestAuthorizationIfNeeded() }
         reschedule()
     }
 
     func environmentChanged(sleeping: Bool) {
         suspended = sleeping
+        stopInspections()
         if sleeping || refresher?.privacyHidden == true {
             reportTask?.cancel()
             events = []
@@ -76,15 +90,33 @@ final class WatchAssistant: ObservableObject {
     }
 
     func portfolioChanged() {
+        stopInspections()
         events = []
         reports = []
         reportTask?.cancel()
         scope = nil
+        awaitingSnapshot = true
+        reportError = false
+        reschedule()
+    }
+
+    func snapshotReady(_ snapshot: PortfolioSnapshot) {
+        guard awaitingSnapshot else { return }
+        awaitingSnapshot = false
+        scope = snapshot.portfolioID
+        loadReports()
+        reschedule()
+    }
+
+    func calendarChanged() {
+        loadReports()
         reschedule()
     }
 
     func loadReports(for source: QuoteRefresher? = nil) {
-        guard !suspended, let refresher = source ?? self.refresher, !refresher.privacyHidden else { return }
+        guard !awaitingSnapshot, !suspended, let refresher = source ?? self.refresher, !refresher.privacyHidden else {
+            return
+        }
         let current = refresher.snapshot.portfolioID
         scope = current
         reportTask?.cancel()
@@ -97,7 +129,12 @@ final class WatchAssistant: ObservableObject {
                 else { return }
                 self.reports = rows
                 self.reportError = false
-            } catch { if !Task.isCancelled { self?.reportError = true } }
+            } catch {
+                if !Task.isCancelled {
+                    self?.reports = []
+                    self?.reportError = true
+                }
+            }
         }
     }
 
@@ -112,6 +149,7 @@ final class WatchAssistant: ObservableObject {
         // Keep the per-day deduplication ledger on this Mac and out of exports.
         if let blob = try? JSONEncoder().encode(engine) { defaults.set(blob, forKey: Self.historyKey) }
         events = Array((signals + events).prefix(40))
+        if settings.reviewMoves { enqueue(signals, snapshot: snapshot) }
         guard NotificationService.shared.authorizationStatus == .authorized else { return }
         let top = signals.prefix(3).map(\.title).joined(separator: "  ·  ")
         let body = settings.details ? top : L("watch.generic")
@@ -120,10 +158,61 @@ final class WatchAssistant: ObservableObject {
             title: L("watch.monitor") + " · \(signals.count)", body: body, sound: settings.sound)
     }
 
+    func stopInspections() {
+        inspectionTask?.cancel()
+        inspectionTask = nil
+        inspections = []
+        checks = [:]
+    }
+
+    private func enqueue(_ signals: [WatchEvent], snapshot: PortfolioSnapshot) {
+        let portfolio = snapshot.portfolioID
+        var seen = Set(inspections.map(\.symbol))
+        for event in signals where inspections.count < 8 && seen.insert(event.symbol).inserted {
+            inspections.append(event)
+        }
+        guard inspectionTask == nil else { return }
+        inspectionTask = Task { [weak self] in
+            guard let self else { return }
+            defer { if !Task.isCancelled { self.inspectionTask = nil } }
+            while !inspections.isEmpty && !Task.isCancelled {
+                let event = inspections.removeFirst()
+                let key = ResearchBook(scope: portfolio, symbol: event.symbol).id
+                do {
+                    guard let book = try await portfolios.research(key), !Task.isCancelled,
+                        refresher?.snapshot.portfolioID == portfolio, refresher?.privacyHidden == false,
+                        let inspection = WatchInspection(
+                            event: event, book: book, settings: settings,
+                            now: Date(), clock: clock)
+                    else { continue }
+                    checks[event.id] = L("agent.waiting")
+                    let text = try await inspection.review()
+                    guard !Task.isCancelled, let saved = try await portfolios.research(key), !Task.isCancelled,
+                        saved.stamp == book.stamp
+                    else {
+                        if !Task.isCancelled { checks[event.id] = nil }
+                        continue
+                    }
+                    checks[event.id] = text
+                } catch {
+                    if !Task.isCancelled { checks[event.id] = L("agent.fallback") }
+                }
+                if !Task.isCancelled {
+                    let known = Set(events.map(\.id))
+                    checks = checks.filter { known.contains($0.key) }
+                }
+            }
+        }
+    }
+
     private func reschedule() {
         guard running else { return }
-        scheduleTask?.cancel()
+        let previous = scheduleTask
+        previous?.cancel()
         scheduleTask = Task { [weak self] in
+            // Serialize edits with in-flight notification writes so a superseded
+            // task cannot reinstall a removed slot after the next reconciliation.
+            await previous?.value
             while !Task.isCancelled {
                 guard let interval = await self?.synchronize() else { return }
                 try? await Task.sleep(nanoseconds: UInt64(max(1, min(900, interval)) * 1e9))
@@ -151,7 +240,8 @@ final class WatchAssistant: ObservableObject {
         var accepted = [WatchReminder]()
         var hadFailure = false
         let generic =
-            suspended || refresher.isOffline || refresher.privacyHidden || scope != refresher.snapshot.portfolioID
+            awaitingSnapshot || suspended || refresher.isOffline || refresher.privacyHidden
+            || scope != refresher.snapshot.portfolioID
         for slot in slots {
             guard !Task.isCancelled else { return nil }
             let remaining = slot.date.timeIntervalSinceNow
@@ -170,12 +260,7 @@ final class WatchAssistant: ObservableObject {
             content.title = title
             content.body = message
             if plan.sound { content.sound = .default }
-            var cal = Calendar(identifier: .gregorian)
-            cal.timeZone = TimeZone(secondsFromGMT: 0)!
-            let parts = cal.dateComponents(
-                [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: slot.date)
-            let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
-            let request = UNNotificationRequest(identifier: slot.id, content: content, trigger: trigger)
+            let request = UNNotificationRequest(identifier: slot.id, content: content, trigger: slot.trigger)
             do {
                 try await center.add(request)
                 accepted.append(slot)
@@ -190,5 +275,15 @@ final class WatchAssistant: ObservableObject {
         if seconds > 18 { return min(hadFailure ? 60 : 900, seconds - 17) }
         if seconds > 5 { return seconds - 4 }
         return seconds + 1
+    }
+}
+
+extension WatchReminder {
+    var trigger: UNCalendarNotificationTrigger {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let fields = cal.dateComponents(
+            [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: date)
+        return UNCalendarNotificationTrigger(dateMatching: fields, repeats: false)
     }
 }

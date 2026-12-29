@@ -31,6 +31,7 @@ struct WatchSettings: Codable, Equatable, Sendable {
     var details = false
     var sound = true
     var monitoring = false
+    var reviewMoves = false
     var signals = true
     var risk = true
     var move = 3

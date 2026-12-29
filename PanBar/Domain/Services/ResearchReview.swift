@@ -17,6 +17,7 @@ enum ResearchQuestion: String, CaseIterable, Codable, Sendable, Identifiable {
 /// Only typed statistics cross the model boundary. Issuer, analyst, price,
 /// timestamp, analyst text, account, and the original file never enter it.
 enum ResearchSignal: Codable, Equatable, Sendable {
+    case intraday(WatchEvent.Kind, Double)
     case setup(CandleSetup)
     case horizons(Double, Double)
     case windowRisk(Double, Double)
@@ -57,6 +58,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     var detail: String {
         let pct = Self.pct
         switch self {
+        case .intraday(let kind, let change): return L("watch.live") + " · " + kind.title + " " + pct(change)
         case .setup(let trigger): return trigger.detail
         case .horizons(let short, let long):
             return L("feed.returns") + " " + pct(short) + " / " + pct(long)
@@ -97,6 +99,7 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     }
     var explanation: String {
         switch self {
+        case .intraday: return L("watch.liveWhy")
         case .setup(let trigger): return trigger.side == .entry ? L("watch.entryWhy") : L("watch.exitWhy")
         case .windowRisk: return L("feed.riskHelp")
         case .horizons: return L("feed.horizonHelp")
@@ -326,6 +329,11 @@ struct ResearchEvidence: Sendable {
     let symbol: SymbolID
     let day: String
     var signals: [ResearchSignal]
+    init(event: WatchEvent, previous: ResearchCard) {
+        symbol = event.symbol
+        day = previous.day
+        signals = [.intraday(event.kind, event.value)] + previous.signals
+    }
     init(
         _ card: ResearchCard, symbol: SymbolID, snapshot: PortfolioSnapshot? = nil, scenario: AssetScenario? = nil,
         price: Int = 0, fx: Int = 0, question: ResearchQuestion = .overview

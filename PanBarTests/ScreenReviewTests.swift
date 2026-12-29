@@ -29,10 +29,13 @@ final class ScreenReviewTests: XCTestCase {
         _ = try await deps.portfolios.saveResearch(sample)
         deps.refresher.setOffline(true)
         try await Task.sleep(nanoseconds: 450_000_000)
-        let vm = PopoverViewModel(refresher: deps.refresher, holdingsRepo: deps.holdingsRepo,
-                                  watchlistRepo: deps.watchlistRepo, settingsRepo: deps.settingsRepo)
-        @MainActor func capture<V: View>(_ view: V, _ name: String, _ width: CGFloat = 720, _ height: CGFloat = 640,
-                                         dark: Bool = false) async throws {
+        let vm = PopoverViewModel(
+            refresher: deps.refresher, holdingsRepo: deps.holdingsRepo,
+            watchlistRepo: deps.watchlistRepo, settingsRepo: deps.settingsRepo)
+        @MainActor func capture<V: View>(
+            _ view: V, _ name: String, _ width: CGFloat = 720, _ height: CGFloat = 640,
+            dark: Bool = false
+        ) async throws {
             let theme: ColorScheme = dark ? .dark : .light
             let body = view.environmentObject(deps.refresher).environmentObject(nav)
                 .environmentObject(vm).environmentObject(deps.appearancePrefs)
@@ -41,14 +44,19 @@ final class ScreenReviewTests: XCTestCase {
                 .environment(\.colorScheme, theme)
             let host = NSHostingView(rootView: body)
             let rect = NSRect(x: 0, y: 0, width: width, height: height)
-            let window = NSWindow(contentRect: rect, styleMask: [.titled, .closable, .resizable],
-                                  backing: .buffered, defer: false)
+            let window = NSWindow(
+                contentRect: rect, styleMask: [.titled, .closable, .resizable],
+                backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
             window.contentView = host
             window.center()
             window.makeKeyAndOrderFront(nil)
-            defer { window.orderOut(nil); window.contentView = nil; window.close() }
+            defer {
+                window.orderOut(nil)
+                window.contentView = nil
+                window.close()
+            }
             try await Task.sleep(nanoseconds: 450_000_000)
             host.layoutSubtreeIfNeeded()
             host.displayIfNeeded()
@@ -75,23 +83,29 @@ final class ScreenReviewTests: XCTestCase {
         options.focus.enabled = true
         options.monitoring = true
         for section in 1...2 {
-            try await capture(WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: options)
-                .panBarControls(), "watch-\(section)", 540, 640, dark: section == 2)
+            try await capture(
+                WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: options)
+                    .panBarControls(), "watch-\(section)", 540, 640, dark: section == 2)
         }
         let snap = deps.refresher.snapshot
-        try await capture(AutomationSheet(snapshot: snap, symbols: [symbol, other], finish: { _ in }),
-                          "plans", 536, 576, dark: true)
+        try await capture(
+            AutomationSheet(snapshot: snap, symbols: [symbol, other], finish: { _ in }),
+            "plans", 536, 576, dark: true)
         try await capture(ResearchBoard(snapshot: snap, select: { _ in }), "board", 510, 480)
         var price = quote(symbol)
         price.source = .tencent
-        let bookFields = ["119","80","118","147","117","42","116","105","115","55",
-                          "121","90","122","45","123","72","124","120","125","67"]
+        let bookFields = [
+            "119", "80", "118", "147", "117", "42", "116", "105", "115", "55",
+            "121", "90", "122", "45", "123", "72", "124", "120", "125", "67",
+        ]
         price.depth = MainlandDepth(fields: bookFields, start: 0, unit: .lots)
-        try await capture(QuoteDepthView(quote: price, scheme: .east, now: Date(), estimated: false, open: true),
-                          "depth", 340, 392, dark: true)
+        try await capture(
+            QuoteDepthView(quote: price, scheme: .east, now: Date(), estimated: false, open: true),
+            "depth", 340, 392, dark: true)
         for section in 1...3 {
-            try await capture(ResearchDesk(book: sample, changed: { _ in }, section: section).panBarControls(),
-                              "research-\(section)", 542, 630)
+            try await capture(
+                ResearchDesk(book: sample, changed: { _ in }, section: section).panBarControls(),
+                "research-\(section)", 542, 630)
         }
     }
 }

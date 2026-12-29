@@ -300,6 +300,34 @@ private actor TestHistoricalFeed: ResearchFeed {
     }
 }
 final class ResearchDatabaseTests: XCTestCase {
+    func testWatchBriefFollowsPortfolioPlanAndCloseDate() async throws {
+        let f = ResearchFixture()
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: path) }
+        let pool = try DatabasePool(path: path.appendingPathComponent("watch.sqlite").path)
+        defer { try? pool.close() }
+        try Migrations.register(pool)
+        let repo = PortfolioRepository(dbPool: pool)
+        let clock = MarketClock()
+        var plan = try f.sample()
+        plan.automatic = true
+        var saved = try await repo.saveResearch(plan)
+        let visible = try await repo.watchReports(scope: plan.scope, now: f.now, clock: clock)
+        XCTAssertEqual(visible.map(\.symbol), [f.symbol])
+        XCTAssertTrue(visible[0].important && visible[0].complete)
+        XCTAssertNotNil(visible[0].levels)
+        let combined = try await repo.watchReports(scope: nil, now: f.now, clock: clock)
+        XCTAssertTrue(combined.isEmpty)
+        let stale = try await repo.watchReports(scope: plan.scope, now: f.now.addingTimeInterval(5 * 86400), clock: clock)
+        XCTAssertFalse(stale[0].important || stale[0].complete)
+        XCTAssertNil(stale[0].levels)
+        saved.automatic = false
+        _ = try await repo.saveResearch(saved)
+        let paused = try await repo.watchReports(scope: plan.scope, now: f.now, clock: clock)
+        XCTAssertTrue(paused.isEmpty)
+    }
+
     func testUpgradeAutomationRepairPrivacyAndStaleSave() async throws {
         let f = ResearchFixture()
         let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

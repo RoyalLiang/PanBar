@@ -93,7 +93,8 @@ struct WatchDesk: View {
                 Text(
                     !assistant.settings.monitoring
                         ? L("watch.off")
-                        : (refresher.isOffline || refresher.allClosed ? L("watch.paused") : L("watch.active"))
+                        : (refresher.privacyHidden || refresher.isOffline || refresher.allClosed
+                            ? L("watch.paused") : L("watch.active"))
                 )
                 .foregroundColor(.secondary)
                 Button(L("watch.configure")) { tab = 2 }.controlSize(.small)
@@ -114,7 +115,10 @@ struct WatchDesk: View {
                     Image(systemName: "bolt.fill").foregroundColor(.orange)
                     Text(verbatim: item.title)
                     Spacer()
-                    Text(item.at, style: .time).font(.caption)
+                    Text(item.at.formatted(date: .numeric, time: .shortened)).font(.caption).monospacedDigit()
+                }
+                if let text = assistant.checks[item.id] {
+                    Text(verbatim: text).font(.caption).foregroundColor(.secondary)
                 }
             }
         }
@@ -192,6 +196,8 @@ struct WatchDesk: View {
             Stepper("\(L("watch.move"))  \(draft.move)%", value: $draft.move, in: 1...20)
             Stepper("\(L("watch.drop"))  \(draft.drawdown)%", value: $draft.drawdown, in: 1...20)
                 .disabled(!draft.risk)
+            Toggle(L("watch.review"), isOn: $draft.reviewMoves)
+            if draft.reviewMoves { Text(L("watch.reviewHelp")).font(.caption).foregroundColor(.secondary) }
             Text(L("watch.levelHelp")).font(.caption).foregroundColor(.secondary)
         }.disabled(!draft.monitoring)
         Section {

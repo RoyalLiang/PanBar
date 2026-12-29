@@ -139,6 +139,7 @@ private struct MarketRow: View {
                 .frame(maxWidth: 280)
                 .onChange(of: override) { v in
                     persistOverride(v)
+                    container.refresher.watchAssistant.calendarChanged()
                     // 改完让 refresher 重算 pace,休市/开盘状态立即生效
                     container.refresher.refreshNow()
                 }

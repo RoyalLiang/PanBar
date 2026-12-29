@@ -72,6 +72,7 @@ final class QuoteRefresher: ObservableObject {
         reviewGeneration &+= 1
         reviewProgress = nil
         guard task != nil, !privacyHidden, !sleeping else { return }
+        watchAssistant.stopInspections()
         watchAssistant.loadReports()
         reviewTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -233,7 +234,6 @@ final class QuoteRefresher: ObservableObject {
                 let preview = try await service.localSnapshot(cached: quotes, openMarkets: openMarkets)
                 guard version == revision else { return }
                 publish(preview)
-                if task != nil { watchAssistant.loadReports() }
                 await tick()
             } catch {
                 if version == revision { storageError = error.localizedDescription }
@@ -243,6 +243,7 @@ final class QuoteRefresher: ObservableObject {
 
     private func publish(_ snap: PortfolioSnapshot) {
         snapshot = snap
+        if task != nil { watchAssistant.snapshotReady(snap) }
         quotes = snap.allQuotes
         snapshotIsFromCache = snap.freshSymbols.isEmpty && !snap.cachedSymbols.isEmpty
         storageError = nil
