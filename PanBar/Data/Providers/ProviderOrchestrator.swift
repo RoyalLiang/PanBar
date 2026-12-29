@@ -127,6 +127,8 @@ actor ProviderOrchestrator: QuoteProvider {
         let chunks = stride(from: 0, to: batch.count, by: size).map {
             Array(batch[$0..<min($0 + size, batch.count)])
         }
+        // Per-symbol HTTP sources already enforce their own concurrency quota.
+        let width = provider.id == ProviderID.yahoo.rawValue || provider.id == ProviderID.finnhub.rawValue ? 1 : 2
         return await withTaskGroup(of: Response?.self) { group in
             var next = 0, active = 0
             var result = Response()
@@ -137,12 +139,13 @@ actor ProviderOrchestrator: QuoteProvider {
                 }
             }
             while !Task.isCancelled {
-                while active < 2, next < chunks.count, !result.limited {
+                while active < width, next < chunks.count, !result.limited {
                     let slice = chunks[next]
                     group.addTask {
                         do {
                             let values = try await provider.fetch(slice)
-                            return Response(quotes: values.filter { slice.contains($0.key) })
+                            let wanted = Set(slice)
+                            return Response(quotes: values.filter { wanted.contains($0.key) })
                         } catch HTTPError.badStatus(429) {
                             return Response(failed: true, limited: true)
                         } catch { return Response(failed: true) }

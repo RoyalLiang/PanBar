@@ -4,7 +4,36 @@ import SwiftUI
 import XCTest
 @testable import PanBar
 
+private struct SearchFixture: SearchProvider {
+    func search(_ query: String) async throws -> [SymbolSearchResult] {
+        if query == "fail" { throw ProviderError.empty }
+        return [SymbolSearchResult(symbol: SymbolID(code: query, market: .a), name: query)]
+    }
+}
+
 final class SettingsSmokeTests: XCTestCase {
+    @MainActor func testNewQueryImmediatelyInvalidatesSelectionAndFailureCanRecover() async throws {
+        let vm = SymbolSearchViewModel()
+        vm.bind(SearchFixture())
+        func settle() async throws {
+            for _ in 0..<100 where vm.loading { try await Task.sleep(nanoseconds: 25_000_000) }
+            XCTAssertFalse(vm.loading)
+        }
+        vm.updateQuery("600519.SH")
+        try await settle()
+        XCTAssertEqual(vm.results.first?.symbol.code, "600519")
+        vm.updateQuery("fail")
+        XCTAssertTrue(vm.results.isEmpty)
+        try await settle()
+        XCTAssertTrue(vm.failed)
+        vm.updateQuery("600519")
+        vm.updateQuery("sz000001")
+        try await settle()
+        XCTAssertEqual(vm.results.map(\.name), ["000001"])
+        vm.updateQuery("")
+        XCTAssertTrue(vm.results.isEmpty && !vm.failed && !vm.loading)
+    }
+
     /// Mount the actual SwiftUI forms with temporary storage and an idle
     /// refresher. No remote credentials or provider requests are needed.
     @MainActor func testInvestmentScreensMountWithMigratedStorage() async throws {

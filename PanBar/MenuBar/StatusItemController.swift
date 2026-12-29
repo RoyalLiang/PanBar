@@ -399,7 +399,10 @@ final class StatusItemController {
     private var pinnedIndices: [TickerItem] {
         let rows = refresher.indexQuotes
         return selection.indices(prefs.tickerIndexIDs).map { index in
-            if let quote = rows.first(where: { $0.id == index.id }) { return .index(quote) }
+            if var quote = rows.first(where: { $0.id == index.id }) {
+                if quote.delayed(at: Date(), mainlandOpen: refresher.openMarkets.contains(.a)) { quote.isCached = true }
+                return .index(quote)
+            }
             return .missingIndex(index)
         }
     }

@@ -19,10 +19,14 @@ struct IndicesTab: View {
                                 if let quote {
                                     if quote.isCached { Text(L("data.cached")).foregroundColor(.orange) }
                                     if let source = quote.source { Text(source.displayName) }
-                                    if Calendar.current.isDateInToday(quote.fetchedAt) {
-                                        Text(quote.fetchedAt, style: .time)
+                                    if !quote.isCached && quote.delayed(at: Date(), mainlandOpen: refresher.openMarkets.contains(.a)) {
+                                        Text(L("live.delay")).foregroundColor(.orange)
+                                    }
+                                    let time = quote.quotedAt ?? quote.fetchedAt
+                                    if Calendar.current.isDateInToday(time) {
+                                        Text(time.formatted(date: .omitted, time: .standard)).monospacedDigit()
                                     } else {
-                                        Text(quote.fetchedAt, style: .date)
+                                        Text(time, style: .date)
                                     }
                                 }
                             }

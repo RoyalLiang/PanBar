@@ -97,6 +97,24 @@ final class IndexTests: XCTestCase {
         XCTAssertEqual(result.map(\.id), ["SH000001", "SZ399001"])
     }
 
+    func testStaleMainlandIndexProbesBackupAndCannotRollBack() async throws {
+        let now = QuoteClock.compact("20260605103000", market: .a)!
+        var old = try XCTUnwrap(parse("[\(raw)]").first)
+        old.quotedAt = now.addingTimeInterval(-45)
+        old.fetchedAt = now
+        var fresh = old
+        fresh.quotedAt = now.addingTimeInterval(-2)
+        fresh.source = .tencent
+        let feed = IndexService(providers: [IndexFeed([old]), IndexFeed([fresh])])
+        let result = try await feed.fetchAll([old.descriptor], mainlandSession: now)
+        XCTAssertEqual(result, [fresh])
+        XCTAssertTrue(old.delayed(at: now, mainlandOpen: true))
+        XCTAssertFalse(old.delayed(at: now, mainlandOpen: false))
+        let merged = IndexQuote.merge([old], cached: result)
+        XCTAssertEqual(merged.first?.quotedAt, fresh.quotedAt)
+        XCTAssertTrue(merged.first!.isCached)
+    }
+
     func testNoRequestForEmptySelection() async throws {
         let feed = IndexFeed(nil)
         let result = try await IndexService(providers: [feed]).fetchAll([])
@@ -215,7 +233,47 @@ private actor Feed: QuoteProvider {
     }
 }
 
+private struct SplitFeed: QuoteProvider {
+    let id = "split"
+    let supportedMarkets: Set<Market> = [.a]
+    let batchLimit = 1
+    let now: Date
+    func fetch(_ symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
+        if symbols.contains(mainland) { throw ProviderError.empty }
+        return Dictionary(uniqueKeysWithValues: symbols.map { ($0, quote($0, at: now)) })
+    }
+}
+
 final class ProviderTests: XCTestCase {
+    func testBatchFailureDoesNotDiscardOtherResponsesOrSuspendWorkingSource() async throws {
+        let now = QuoteClock.compact("20260605100500", market: .a)!
+        let sz = SymbolID(code: "000001", market: .a)
+        let backup = Feed([mainland: quote(mainland, at: now)])
+        let provider = ProviderOrchestrator(providers: [.tencent: SplitFeed(now: now), .eastmoney: backup],
+                                             preferences: [:], now: { now })
+        let result = try await provider.fetch([sz, mainland])
+        XCTAssertEqual(result[sz]?.source, .tencent)
+        XCTAssertEqual(result[mainland]?.source, .eastmoney)
+        let health = await provider.health[.a]?[.tencent]
+        XCTAssertNil(health?.retryAfter)
+        let calls = await backup.calls
+        XCTAssertEqual(calls, [[mainland]])
+    }
+
+    func testRetainedCloseIsNotAnAlertSample() {
+        let now = QuoteClock.compact("20260605100500", market: .a)!
+        let close = MarketClock().referenceClose(.us, at: now)
+        let inputs = PortfolioInputs(holdings: [], watchlist: [], alertSymbols: [apple, mainland], baseCurrency: .cny)
+        var snapshot = PortfolioService.assemble(inputs, updates: [mainland: quote(mainland, at: now)],
+            cached: [apple: quote(apple, at: close)], converter: CurrencyConverter(fromCache: [:]),
+            now: now, openMarkets: [.a], retainingFresh: [apple])
+        snapshot.retainedCloses = [apple]
+        XCTAssertNotNil(snapshot.freshQuotes[apple])
+        XCTAssertNil(snapshot.downloadedQuotes[apple])
+        XCTAssertNotNil(snapshot.downloadedQuotes[mainland])
+        XCTAssertFalse(snapshot.estimated(apple))
+    }
+
     private let session = ISO8601DateFormatter().date(from: "2026-06-05T19:00:00Z")!
     private func make(_ first: Feed, _ second: Feed) -> ProviderOrchestrator {
         ProviderOrchestrator(providers: [.tencent: first, .eastmoney: second], preferences: [:], now: { [session] in session })

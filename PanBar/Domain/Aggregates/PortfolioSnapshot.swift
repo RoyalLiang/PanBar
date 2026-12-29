@@ -31,6 +31,12 @@ struct PortfolioSnapshot: Equatable, Sendable {
     let allQuotes: [SymbolID: Quote]
     let asOf: Date
     var freshSymbols: Set<SymbolID> = []
+    // A previously confirmed close is still a valid mark, but it cannot trigger
+    // another alert or advance the last successful download time.
+    var retainedCloses: Set<SymbolID> = []
+    var downloadedQuotes: [SymbolID: Quote] {
+        freshQuotes.filter { !retainedCloses.contains($0.key) }
+    }
     var cachedSymbols: Set<SymbolID> = []
     var delayedSymbols: Set<SymbolID> = []
     func estimated(_ symbol: SymbolID) -> Bool {

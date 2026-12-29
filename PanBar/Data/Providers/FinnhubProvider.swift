@@ -37,6 +37,7 @@ final class FinnhubProvider: QuoteProvider, @unchecked Sendable {
         let chunks = permitted.chunked(by: 6)
         var out: [SymbolID: Quote] = [:]
         for chunk in chunks {
+            try Task.checkCancellation()
             let pairs = try await withThrowingTaskGroup(of: (SymbolID, Quote?).self) { group in
                 for s in chunk {
                     group.addTask { (s, try? await self.fetchOne(s, key: key)) }

@@ -71,8 +71,10 @@ actor PortfolioService {
             updates = (try? await provider.fetch(Array(wanted))) ?? [:]
         }
         try Task.checkCancellation()
-        return Self.assemble(input, updates: updates, cached: cached, converter: await fx.currentConverter(),
-                             openMarkets: openMarkets, clock: clock, retainingFresh: retained)
+        var snapshot = Self.assemble(input, updates: updates, cached: cached, converter: await fx.currentConverter(),
+                                     openMarkets: openMarkets, clock: clock, retainingFresh: retained)
+        if fetch { snapshot.retainedCloses = retained }
+        return snapshot
     }
 
     static func assemble(_ input: PortfolioInputs, updates: [SymbolID: Quote], cached: [SymbolID: Quote],

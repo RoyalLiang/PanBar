@@ -19,6 +19,7 @@ struct YahooProvider: QuoteProvider {
         let chunks = symbols.chunked(by: 8)
         var result: [SymbolID: Quote] = [:]
         for chunk in chunks {
+            try Task.checkCancellation()
             let pairs = try await withThrowingTaskGroup(of: (SymbolID, Quote?).self) { group in
                 for s in chunk {
                     group.addTask { (s, try? await self.fetchOne(s)) }

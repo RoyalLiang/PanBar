@@ -108,7 +108,10 @@ struct ResearchDesk: View {
     @State private var statusText: String?
 
     private var snap: PortfolioSnapshot { refresher.snapshot }
-    private var card: ResearchCard? { book.cards.first { $0.id == selectedID } ?? book.latest }
+    private var card: ResearchCard? {
+        let scheduled = book.plan.frequency == .weekly ? book.cards.first { $0.cadence == .weekly } : nil
+        return book.cards.first { $0.id == selectedID } ?? scheduled ?? book.latest
+    }
     private var scenario: AssetScenario? {
         AssetScenario(snapshot: snap, symbol: book.symbol, currency: unit, pricePercent: shock, fxPercent: fx)
     }

@@ -21,9 +21,15 @@ strings = json.loads(
 )["strings"]
 swift = "\n".join(path.read_text(encoding="utf-8") for path in root.rglob("*.swift"))
 used = set(re.findall(r'\bL\("([^"\\]+)"', swift))
-for prefix, enum_name in [("trade.", "Kind"), ("alert.body.", "AlertCondition")]:
+# Several models have a nested Kind enum. Directory enumeration order must
+# never decide which set of strings is checked for Trade.Kind.
+for prefix, model, enum_name in [
+    ("trade.", "Portfolio.swift", "Kind"),
+    ("alert.body.", "Alert.swift", "AlertCondition"),
+]:
     used.discard(prefix)
-    enum = re.search(rf"enum {enum_name}: String,[^{{]*\{{([^}}]+)", swift)
+    source = (root / "Domain/Models" / model).read_text(encoding="utf-8")
+    enum = re.search(rf"enum {enum_name}: String,[^{{]*\{{([^}}]+)", source)
     cases = re.findall(r"\bcase ([\w, ]+)", enum.group(1).split("var ")[0])
     used.update(prefix + item.strip() for case in cases for item in case.split(","))
 

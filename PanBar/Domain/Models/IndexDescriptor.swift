@@ -70,6 +70,12 @@ extension IndexDescriptor {
 }
 
 extension IndexQuote {
+    func delayed(at now: Date, mainlandOpen: Bool) -> Bool {
+        guard mainlandOpen, descriptor.market == .a else { return false }
+        guard let quotedAt else { return true }
+        return !(-5...30).contains(now.timeIntervalSince(quotedAt))
+    }
+
     static func merge(_ updates: [Self], cached: [Self], catalog: [IndexDescriptor] = IndexCatalog.all) -> [Self] {
         var byID: [String: Self] = [:]
         for var item in cached where item.price > 0 && item.prevClose > 0 {
@@ -77,6 +83,8 @@ extension IndexQuote {
             byID[item.id] = item
         }
         for item in updates where item.price > 0 && item.prevClose > 0 {
+            if item.descriptor.market == .a, let old = byID[item.id]?.quotedAt, old <= item.fetchedAt,
+               old > (item.quotedAt ?? .distantPast) { continue }
             byID[item.id] = item
         }
         return catalog.compactMap { byID[$0.id] }

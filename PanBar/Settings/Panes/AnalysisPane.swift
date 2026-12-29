@@ -21,7 +21,7 @@ struct AnalysisPane: View {
     @State private var statusText: String?
     @State private var remote = false
     @State private var profile: RemoteProfile?
-    @State private var model: LocalModel = .system
+    @AppStorage("analysis.localModel") private var model: LocalModel = .system
     @State private var request: InsightRequest?
     @State private var chosen = Set<String>()
     @State private var focus: AnalysisFocus = .highlights

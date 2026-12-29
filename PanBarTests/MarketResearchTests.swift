@@ -302,6 +302,17 @@ extension MarketResearchTests {
 }
 #if canImport(GRDB)
 final class AutoReviewIntegrationTests: XCTestCase {
+    func testBoardShowsLocalFallbackWithEarliestRetry() async throws {
+        let f = ResearchFixture()
+        var book = try XCTUnwrap(ReviewAutomation(frequency: .weekly, model: .qwen).applying(to: f.sample()))
+        book = try await book.rankedCards(now: f.now, using: FixtureRanker(offline: true))
+        let summary = ResearchSummary(book: book, snapshot: .empty)
+        XCTAssertTrue(summary.needsAttention && summary.modelFallback)
+        XCTAssertEqual(summary.cadence, .weekly)
+        XCTAssertEqual(summary.retry, f.now.addingTimeInterval(21_600))
+        XCTAssertNotNil(summary.primary)
+    }
+
     func testStaleBatchRollsBackAllWritesAndRejectsAnotherScope() async throws {
         let f = ResearchFixture()
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -312,6 +323,7 @@ final class AutoReviewIntegrationTests: XCTestCase {
         try Migrations.register(pool)
         let repo = PortfolioRepository(dbPool: pool)
         let scope = Portfolio.defaultID
+        try repo.select(scope)
         let originals = try await repo.automationPreview(scope: scope, symbols: [apple, f.symbol])
         let edits = originals.compactMap { ReviewAutomation().applying(to: $0) }
         _ = try await repo.saveResearch(f.sample())
@@ -326,7 +338,13 @@ final class AutoReviewIntegrationTests: XCTestCase {
         do {
             try await repo.saveAutomation(updates, scope: nil)
             XCTFail("scope mismatch")
-        } catch StoreError.invalidRecord {}
+        } catch StoreError.changed {}
+        try repo.select(nil)
+        do {
+            try await repo.saveAutomation(updates, scope: scope)
+            XCTFail("portfolio switched while previewing")
+        } catch StoreError.changed {}
+        try repo.select(scope)
         try await repo.saveAutomation(updates, scope: scope)
         let keys = try await repo.researchKeys(automaticOnly: true)
         XCTAssertEqual(Set(keys), Set(updates.map(\.id)))

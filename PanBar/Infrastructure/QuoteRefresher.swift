@@ -136,6 +136,7 @@ final class QuoteRefresher: ObservableObject {
     private var task: Task<Void, Never>?
     private var indexTask: Task<Void, Never>?
     private var pace: Pace = .tickerOnly
+    private var lastIndexPoll: TimeInterval = -.infinity
     private var lastPoll: TimeInterval = -.infinity
     private var popoverOpen = false
     private var sleeping = false
@@ -354,15 +355,15 @@ final class QuoteRefresher: ObservableObject {
         }
     }
 
-    /// 指数轮询:跑独立 Task,间隔比股票长(15s),休眠/离线/全市场休市时暂停。
+    /// Only accelerate the index poll while A shares are open and visible.
     private func runIndexLoop() async {
         await tickIndices()
         while !Task.isCancelled {
-            try? await Task.sleep(nanoseconds: 15_000_000_000)
+            try? await Task.sleep(nanoseconds: 5_000_000_000)
             if Task.isCancelled { break }
-            if sleeping || offline { continue }
-            if !clock.anyOpen() && pauseWhenClosed { continue }
-            await tickIndices()
+            if sleeping || offline || (allClosed && pauseWhenClosed) { continue }
+            let interval: TimeInterval = popoverOpen && openMarkets.contains(.a) ? 5 : 15
+            if ProcessInfo.processInfo.systemUptime - lastIndexPoll >= interval { await tickIndices() }
         }
     }
 
@@ -370,7 +371,9 @@ final class QuoteRefresher: ObservableObject {
         guard !isRefreshingIndices, !offline, !sleeping else { return }
         isRefreshingIndices = true
         defer { isRefreshingIndices = false }
-        let result = (try? await indexService.fetchAll()) ?? []
+        lastIndexPoll = ProcessInfo.processInfo.systemUptime
+        let session = openMarkets.contains(.a) ? Date() : nil
+        let result = (try? await indexService.fetchAll(mainlandSession: session)) ?? []
         guard !Task.isCancelled, !offline, !sleeping else { return }
         indexQuotes = IndexQuote.merge(result, cached: indexQuotes)
         if !result.isEmpty {
@@ -461,7 +464,8 @@ final class QuoteRefresher: ObservableObject {
             guard !Task.isCancelled, !refreshPending, version == revision else { return }
             publish(snap)
             if network {
-                let fired = try alertEngine?.evaluate(quotes: snap.freshQuotes, snapshot: snap) ?? []
+                let downloaded = snap.downloadedQuotes
+                let fired = try alertEngine?.evaluate(quotes: downloaded, snapshot: snap) ?? []
                 ruleStatuses = alertEngine?.statuses ?? [:]
                 var next = recorder
                 let events = next.observe(snap, clock: clock)
@@ -473,17 +477,16 @@ final class QuoteRefresher: ObservableObject {
                 try await recordSessions(snap)
                 guard revision == version else { return }
                 if !events.isEmpty || !fired.isEmpty { activityRevision &+= 1 }
-                if !snap.freshSymbols.isEmpty {
+                if !downloaded.isEmpty {
                     lastUpdated = Date()
                     lastError = nil
-                    let fresh = snap.freshQuotes
-                    let changed = fresh.filter { lastPersisted[$0.key] != $0.value }
+                    let changed = downloaded.filter { lastPersisted[$0.key] != $0.value }
                     if !changed.isEmpty {
                         try await quoteCacheRepo?.upsertMany(changed)
                         guard revision == version else { return }
                         lastPersisted.merge(changed) { _, new in new }
                     }
-                } else {
+                } else if snap.retainedCloses.isEmpty || snap.isPartial {
                     lastUpdated = nil
                     lastError = snap.isPartial ? L("footer.quoteFailed") : nil
                 }

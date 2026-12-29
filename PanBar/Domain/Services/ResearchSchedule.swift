@@ -53,16 +53,26 @@ extension ResearchBook {
         return yahoo ? L("lab.adjusted") : L("lab.raw")
     }
 
-    func due(_ source: ResearchSource, day: String, now: Date) -> Bool {
+    func nextAttempt(_ source: ResearchSource, day: String) -> Date? {
         let state = status(source.kind)
-        guard state.tried == source, let attempted = state.attempted else { return true }
-        let age = now.timeIntervalSince(attempted)
-        if age < 0 { return true }
-        if state.issue == .limited { return age >= 21_600 }
-        if state.issue != nil { return age >= 1_800 }
-        if source.kind == .prints && tape?.day == day { return false }
-        let newClose = source.kind == .bars ? rows.last?.day != day : source.kind == .prints && tape?.day != day
-        return age >= (newClose ? 1_800 : 21_600)
+        guard state.tried == source, let attempted = state.attempted else { return nil }
+        let interval: TimeInterval
+        if state.issue == .limited {
+            interval = 21_600
+        } else if state.issue != nil {
+            interval = 1_800
+        } else {
+            let missing = source.kind == .bars ? rows.last?.day != day : source.kind == .prints && tape?.day != day
+            interval = missing ? 1_800 : 21_600
+        }
+        return attempted.addingTimeInterval(interval)
+    }
+
+    func due(_ source: ResearchSource, day: String, now: Date) -> Bool {
+        guard let next = nextAttempt(source, day: day), let attempted = status(source.kind).attempted else { return true }
+        if now < attempted { return true }
+        if source.kind == .prints && tape?.day == day && status(.prints).issue == nil { return false }
+        return now >= next
     }
 
     /// Commit each stream independently. Cancellation aborts the whole save.

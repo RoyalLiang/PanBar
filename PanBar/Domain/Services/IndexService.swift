@@ -13,16 +13,27 @@ actor IndexService {
         self.providers = providers
     }
 
-    func fetchAll(_ indices: [IndexDescriptor] = IndexCatalog.all) async throws -> [IndexQuote] {
+    func fetchAll(_ indices: [IndexDescriptor] = IndexCatalog.all,
+                  mainlandSession: Date? = nil) async throws -> [IndexQuote] {
         var pending = indices
         var found: [String: IndexQuote] = [:]
         for provider in providers where !pending.isEmpty {
             try Task.checkCancellation()
             let batch = (try? await provider.fetch(pending)) ?? []
-            for row in batch where row.price > 0 && row.prevClose > 0 && found[row.id] == nil {
+            let requested = Set(pending.map(\.id))
+            for row in batch where row.price > 0 && row.prevClose > 0 && requested.contains(row.id) {
+                if let mainlandSession, row.descriptor.market == .a, let time = row.quotedAt,
+                    time.timeIntervalSince(mainlandSession) > 5 { continue }
+                if let previous = found[row.id], (previous.quotedAt ?? .distantPast) >= (row.quotedAt ?? .distantPast) {
+                    continue
+                }
                 found[row.id] = row
             }
-            pending.removeAll { found[$0.id] != nil }
+            pending.removeAll { index in
+                guard let row = found[index.id] else { return false }
+                guard let mainlandSession else { return true }
+                return !row.delayed(at: mainlandSession, mainlandOpen: true)
+            }
         }
         try Task.checkCancellation()
         if found.isEmpty && !indices.isEmpty { throw ProviderError.empty }

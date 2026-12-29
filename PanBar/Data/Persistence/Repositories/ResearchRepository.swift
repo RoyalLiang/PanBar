@@ -54,6 +54,9 @@ extension PortfolioRepository {
     /// runner update or account change rolls back all preceding writes.
     func saveAutomation(_ changes: [ResearchBook], scope: UUID?) async throws {
         try await dbPool.write { db in
+            let account = try SettingRecord.fetchOne(db, key: Self.selection)?.value
+            let current = account.flatMap(UUID.init(uuidString:))
+            guard current == scope else { throw StoreError.changed }
             var seen = Set<SymbolID>()
             for book in changes {
                 guard book.scope == scope, seen.insert(book.symbol).inserted else { throw StoreError.invalidRecord }
@@ -133,6 +136,13 @@ struct ResearchSummary: Identifiable, Sendable {
     let primary: ResearchSignal?
     let incomplete: Bool
     let day: String
+    let cadence: ReviewFrequency
+    let important: Bool
+    let method: String
+    let modelFallback: Bool
+    let failedSources: [String]
+    let retry: Date?
+    var needsAttention: Bool { incomplete || modelFallback }
     var title: String {
         let share = weight.map(ResearchSignal.pct) ?? "—"
         return "\(id.description)   \(day)   ·   \(L("lab.weight")) \(share)"
@@ -140,18 +150,38 @@ struct ResearchSummary: Identifiable, Sendable {
 
     init(book: ResearchBook, snapshot: PortfolioSnapshot) {
         id = book.symbol
-        day = book.latest?.day ?? "—"
+        let frequency = book.plan.frequency ?? .both
+        cadence = frequency
+        let card = frequency == .weekly ? book.cards.first { $0.cadence == .weekly } : book.latest
+        day = card?.day ?? "—"
+        important = card?.signals.contains { $0.priority >= 86 } == true
+        let fallback = book.onDevice && card?.rankingAttempt != nil && card?.highlights.isEmpty == true
+        modelFallback = fallback
+        if let model = card?.modelID.flatMap(LocalModel.init(rawValue:)), card?.highlights.isEmpty == false {
+            method = model.title
+        } else if fallback {
+            method = L("agent.fallback")
+        } else if book.onDevice && card?.verified == true && card?.signals.isEmpty == false {
+            method = L("agent.waiting")
+        } else { method = L("agent.rules") }
+        let issues = book.selectedSources.filter { source in
+            let status = book.status(source.kind)
+            return status.issue != nil && status.tried == source
+        }
+        failedSources = issues.map(\.title)
+        var retries = issues.compactMap { book.nextAttempt($0, day: book.latest?.day ?? "") }
+        if fallback, let date = card?.rankingAttempt { retries.append(date.addingTimeInterval(21_600)) }
+        retry = retries.min()
         weight =
             AssetScenario(
                 snapshot: snapshot, symbol: book.symbol, currency: snapshot.baseCurrency,
                 pricePercent: 0, fxPercent: 0)?.weight
-        let card = book.latest
         if let card, let index = card.highlights.first ?? card.rulePicks.first, card.signals.indices.contains(index) {
             primary = card.signals[index]
         } else {
             primary = nil
         }
-        incomplete = card?.complete != true || ResearchFile.allCases.contains { book.status($0).issue != nil }
+        incomplete = card?.complete != true || card?.verified != true || !issues.isEmpty
     }
 }
 

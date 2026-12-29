@@ -1,6 +1,42 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "live.oldest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Oldest quote in this batch" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本批最早的报价时间" } }
+      }
+    },
+    "agent.fallback" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Model unavailable, using local rules" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型未完成，已用本地规则" } }
+      }
+    },
+    "agent.waiting" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for local model" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待本机模型" } }
+      }
+    },
+    "agent.priority" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Important" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重点信号" } }
+      }
+    },
+    "agent.diagnostics" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Needs attention" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "待处理" } }
+      }
+    },
+    "agent.retryAfter" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Earliest retry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最早重试" } }
+      }
+    },
     "agent.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Batch plans" } },
@@ -297,8 +333,8 @@
     },
     "feed.boardHelp" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved daily highlights by current portfolio weight. Watchlist items and incomplete valuations omit weight. Select to view." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按当前证券仓位排序，展示最近保存的日报重点和日期。自选或估值不完整时权重留空。点击查看详情。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sorted by current weight. Weekly-only plans show the last weekly report, others the last daily report. Filter by important signals, missing evidence or model fallback." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按当前仓位排序。仅周线计划展示最新周报，其他计划展示最新日报。可筛选重点信号、缺报和模型回退。" } }
       }
     },
     "feed.noPlans" : {
@@ -3381,8 +3417,8 @@
     },
     "provider.healthHint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Each row shows valid quotes, requested symbols and elapsed time for the latest attempt. Only missing stocks go to the next feed. Indices use Eastmoney and Tencent independently." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数字为该市场最近一次请求中返回的有效报价数、请求数和耗时。个股按顺序补查缺项。大盘指数单独使用东方财富和腾讯财经。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Counts show timely quotes, requests, elapsed time and delayed quotes. During mainland sessions, quotes over 8 seconds old trigger a fallback check and those over 30 seconds are delayed. Indices use Eastmoney and Tencent separately." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示最近一次的有效报价数、请求数、耗时和延迟数。沪深盘中超过 8 秒的报价会按顺序补查，超过 30 秒按延迟处理。大盘指数单独使用东方财富和腾讯。" } }
       }
     },
     "provider.result" : {

@@ -35,6 +35,25 @@ final class LiveSourceTests: XCTestCase {
         }
     }
 
+    func testPublicMainlandSearchAndIndices() async throws {
+        guard ProcessInfo.processInfo.environment["PANBAR_LIVE_SMOKE"] == "1" else { throw XCTSkip() }
+        do {
+            let hits = try await SymbolSearch().search("600519.SH")
+            let ok = hits.contains { $0.symbol == SymbolID(code: "600519", market: .a) }
+            print("::\(ok ? "notice" : "warning")::A-share search found fixed ticker \(ok)")
+        } catch {
+            print("::warning::A-share search unavailable")
+        }
+        let start = Date()
+        let open = MarketClock().status(.a, at: start) == .open
+        let indices = IndexCatalog.all.filter { $0.market == .a }
+        let result = (try? await IndexService().fetchAll(indices, mainlandSession: open ? start : nil)) ?? []
+        let valid = result.filter { $0.quotedAt != nil && !$0.delayed(at: Date(), mainlandOpen: open) }
+        let level = valid.count == indices.count ? "notice" : "warning"
+        print("::\(level)::A-share indices dated and usable \(valid.count)/\(indices.count) open \(open)")
+        fflush(stdout)
+    }
+
     func testPublicResearchContracts() async throws {
         guard ProcessInfo.processInfo.environment["PANBAR_LIVE_SMOKE"] == "1" else {
             throw XCTSkip("Enable PANBAR_LIVE_SMOKE to contact the public research sources")

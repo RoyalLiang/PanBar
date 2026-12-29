@@ -12,7 +12,14 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
-## Automated reviews in 2.6
+## Live markets and automation in 2.7
+
+- Select a polling interval as short as two seconds in **Settings → Markets**. During mainland sessions, quotes older than eight seconds trigger a check with the next enabled source. Quotes older than 30 seconds are ineligible for individual price alerts. Actual latency depends on the provider and network.
+- Use the chart button beside a Shanghai or Shenzhen stock in holdings or the watchlist to inspect five levels of displayed orders, units, spread, imbalance, source and timestamp. Tencent and the optional Sina feed can supply depth. Enable Sina under **Data Sources**.
+- Use **Research → Batch plans** to preview local reviews, A-share feeds or pauses for holdings, watchlist entries or a custom selection. Scheduled reviews can be filtered by evidence gaps, model fallback or important signals.
+- Search the research and trade selectors by ticker, Chinese name, pinyin or initials. Symbol lookup accepts formats such as sh600519 and 000001.SZ.
+
+## Automated reviews
 
 Choose a holding or watchlist symbol under Review → Research. Inspect daily and weekly bars, indicators, and close reviews. Bring authorized CSV trade prints and analyst ratings. For Shanghai and Shenzhen stocks, optionally fetch Tencent adjusted bars, Sina closing trade samples and Eastmoney research ratings. See saved highlights across plans. Schedule daily and weekly evidence reviews with Apple’s on-device model or a trusted local Ollama installation. Remote AI still requires explicit confirmation. Model-backed follow-ups are limited to supplied facts. See the [guide and file layouts](docs/RESEARCH.md) in Chinese.
 
@@ -26,7 +33,7 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Review your portfolio
 
-This branch contains the 2.6 source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+This branch contains the 2.7 source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
 
 1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
 2. Open **Settings → Performance** to compare linked returns, benchmark spreads and drawdown across two consecutive windows of recorded closes. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
@@ -53,7 +60,7 @@ Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup befor
 
 ```bash
 brew install xcodegen
-git clone --branch feature/panbar-2.6 https://github.com/RoyalLiang/PanBar.git
+git clone --branch feature/panbar-2.7 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # build & launch
 ```

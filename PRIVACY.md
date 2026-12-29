@@ -12,7 +12,13 @@ JSON 备份是明文，包含组合、交易、收盘数据及修订记录、组
 
 2.0 的券商文件在本机解析。文件未选列和原始文件不会写入备份。明文 JSON 和设备副本包含导入后的资金记录、持仓类别、日末分类市值、历史汇率、换汇编号。2.0 的分析偏好和占比对照按组合保存在本机 UserDefaults，包含组合标识、分析参数、日期、各类权重与最大标的占比。在「AI 分析」按组合清除。模型可见勾选的类别、来源、占比和百分点变化，不能访问原始文件。
 
-## 2.6 持仓研究
+## 2.7 行情与批量设置
+
+沪深股票可单独启用新浪行情，默认关闭。报价滞后或缺失时，仅向该市场已启用的后续来源补查代码。五档挂单只用于本次运行的展示，不写入磁盘行情缓存，不提交给模型。研究和交易选择框的名称及拼音筛选在本机进行。手动 AI 分析上次选用的本机模型名称保存在本机偏好设置。批量复盘先预览再保存，网络来源与自动模型按清单生效。暂停计划保留历史数据。
+
+Sina stock quotes are opt-in. Delayed or missing symbols may be sent to other enabled providers for that market. Order books stay in memory and are excluded from model requests. Name and pinyin filtering in the research and trade selectors runs locally. The last manual on-device model choice is saved in local preferences. Batch plan changes take effect after preview and save. Pausing preserves previous observations.
+
+## 持仓研究
 
 研究计划、选定证券、关联组合、门槛、日线、逐笔样本、研报评级、来源、标题和链接编号、下载状态及时间、收盘卡、本机模型标识和排序及核对编号保存在本机 SQLite，不写入组合备份或设备副本。手动文件替换同类数据并关闭该类下载。新浪滚动保留最近 21 个交易日内的收盘样本及最近一次获取的样本。卖出不会自动清除研究。在持仓研究的自动化中可删除，完全替换组合数据也会清除研究。复查笔记独立保留。
 
@@ -28,7 +34,7 @@ JSON 备份是明文，包含组合、交易、收盘数据及修订记录、组
 
 ## 网络和系统服务
 
-- 获取个股行情时，启用的腾讯财经、东方财富、Yahoo Finance 或 Finnhub 会收到请求的代码，包括仅用于预警的代码。搜索框把查询词发送到腾讯 smartbox。Finnhub 通过 HTTPS 请求头接收你提供的密钥。
+- 获取个股行情时，启用的腾讯财经、东方财富、新浪财经、Yahoo Finance 或 Finnhub 会收到请求的代码，包括仅用于预警的代码。搜索框把查询词发送到腾讯 smartbox。Finnhub 通过 HTTPS 请求头接收你提供的密钥。
 - 即使没有持仓，应用也可向东方财富和腾讯请求预设指数，并向东方财富请求外汇报价。个股优先级只控制个股请求。网络服务可以看到 IP 地址、请求时间和常规 HTTP 元数据。请求不包含持股数量、成本、交易记录或预警阈值。
 - 正式版启动时和手动检查更新时会查询 GitHub Releases。打开外部行情、发布或问题反馈链接会交给默认浏览器。
 - 共享检测在本机检查屏幕上的窗口元数据，不存储窗口标题或截图。它可能漏报或误报。隐私模式会遮蔽菜单栏、浮窗、敏感设置页和新通知的详情。已送达通知、外部窗口和导出文件仍可能显示内容。共享前请先手动隐藏并确认画面。

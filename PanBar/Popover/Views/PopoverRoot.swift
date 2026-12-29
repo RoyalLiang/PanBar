@@ -235,12 +235,16 @@ struct PopoverRoot: View {
         return !active.isEmpty && active.allSatisfy { $0.isRecent(at: now) }
     }
 
+    private var currentIndexCount: Int {
+        refresher.indexQuotes.filter { !$0.isCached && !$0.delayed(at: Date(), mainlandOpen: refresher.openMarkets.contains(.a)) }.count
+    }
+
     private var footerStatus: String {
         if refresher.privacyHidden { return L("menu.refresh") }
         if vm.currentTab == .indices {
             if refresher.isOffline { return L("footer.offline") }
             if isBusy { return L("footer.refreshing") }
-            let count = refresher.indexQuotes.filter { !$0.isCached }.count
+            let count = currentIndexCount
             if count < IndexCatalog.all.count {
                 return String(format: L("indices.retry"), count, IndexCatalog.all.count)
             }
@@ -298,7 +302,7 @@ struct PopoverRoot: View {
 
     private var hasQuoteError: Bool {
         if vm.currentTab == .indices {
-            return refresher.indexQuotes.filter { !$0.isCached }.count < IndexCatalog.all.count
+            return currentIndexCount < IndexCatalog.all.count
         }
         if refresher.storageError != nil || refresher.snapshot.isPartial { return true }
         if let err = refresher.lastError {

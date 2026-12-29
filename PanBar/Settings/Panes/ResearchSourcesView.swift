@@ -132,7 +132,17 @@ struct ResearchBoard: View {
     let snapshot: PortfolioSnapshot
     let select: (SymbolID?) -> Void
     @Environment(\.container) private var container
+    @EnvironmentObject private var refresher: QuoteRefresher
     @State private var items = [ResearchSummary]()
+    @State private var filter = 0
+    @State private var query = ""
+    private var filtered: [ResearchSummary] {
+        items.filter { item in
+            if filter == 1 && !item.important { return false }
+            if filter == 2 && !item.needsAttention { return false }
+            return SymbolSearch.matches(query, symbol: item.id, name: snapshot.instrumentName(item.id))
+        }
+    }
     @State private var loading = true
     @State private var failed = false
 
@@ -144,25 +154,44 @@ struct ResearchBoard: View {
                 Button(L("action.cancel")) { select(nil) }.keyboardShortcut(.cancelAction)
             }
             Text(L("feed.boardHelp")).font(.caption).foregroundColor(.secondary)
+            Picker("", selection: $filter) {
+                Text(L("notes.all")).tag(0)
+                Text(L("agent.priority")).tag(1)
+                Text(L("agent.diagnostics")).tag(2)
+            }.labelsHidden().pickerStyle(.segmented)
+            SearchBox(title: L("control.filter"), text: $query)
             if failed { Text(L("feed.readError")).foregroundColor(.orange) }
             if loading { ProgressView() } else if items.isEmpty { Text(L("feed.noPlans")) }
-            List(items) { item in
+            if !items.isEmpty && filtered.isEmpty { Text(L("search.noResults")).foregroundColor(.secondary) }
+            List(filtered) { item in
                 Button {
                     select(item.id)
                 } label: {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: item.title).font(.headline)
+                            Text(verbatim: item.cadence.title + " · " + item.method).font(.caption)
+                                .foregroundColor(item.modelFallback ? .orange : .secondary)
                             if let fact = item.primary { Text(verbatim: fact.detail).font(.callout) }
                             if item.incomplete { Text(L("feed.needsReview")).font(.caption).foregroundColor(.orange) }
+                            if !item.failedSources.isEmpty {
+                                Text(verbatim: item.failedSources.joined(separator: " · ")).font(.caption)
+                            }
+                            if let retry = item.retry {
+                                HStack(spacing: 4) {
+                                    Text(L("agent.retryAfter"))
+                                    Text(retry.formatted(date: .abbreviated, time: .shortened))
+                                }.font(.caption).foregroundColor(.secondary)
+                            }
                         }
                         Spacer()
                         Image(systemName: "chevron.right")
                     }.contentShape(Rectangle()).padding(.vertical, 5)
                 }.buttonStyle(.plain)
             }
-        }.padding().frame(width: 500, height: 440)
-            .task {
+        }.padding().frame(width: 510, height: 480)
+            .task(id: refresher.reviewRevision) {
+                failed = false
                 defer { loading = false }
                 guard let repo = container?.portfolios else {
                     failed = true
