@@ -21,6 +21,19 @@ private actor IndexFeed: IndexProviding {
     }
 }
 
+private final class ReceiptClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var time: Date
+    init(_ initial: Date) { time = initial }
+    func next() -> Date {
+        lock.lock()
+        defer { lock.unlock() }
+        let result = time
+        time = time.addingTimeInterval(9)
+        return result
+    }
+}
+
 final class IndexTests: XCTestCase {
     private let service = EastMoneyIndices()
     private let raw = #"{"f13":1,"f12":"000001","f2":3020.5,"f18":3000,"f3":0.68}"#
@@ -105,14 +118,24 @@ final class IndexTests: XCTestCase {
         var fresh = old
         fresh.quotedAt = now.addingTimeInterval(-2)
         fresh.source = .tencent
-        let feed = IndexService(providers: [IndexFeed([old]), IndexFeed([fresh])])
-        let result = try await feed.fetchAll([old.descriptor], mainlandSession: now)
+        let feed = IndexService(providers: [IndexFeed([old]), IndexFeed([fresh])], now: { now })
+        let result = try await feed.fetchAll([old.descriptor], mainlandOpen: true)
         XCTAssertEqual(result, [fresh])
         XCTAssertTrue(old.delayed(at: now, mainlandOpen: true))
         XCTAssertFalse(old.delayed(at: now, mainlandOpen: false))
         let merged = IndexQuote.merge([old], cached: result)
         XCTAssertEqual(merged.first?.quotedAt, fresh.quotedAt)
         XCTAssertTrue(merged.first!.isCached)
+    }
+
+    func testIndexBackupUsesItsOwnReceiptClock() async throws {
+        let start = QuoteClock.compact("20260605103000", market: .a)!
+        let clock = ReceiptClock(start)
+        var quote = try XCTUnwrap(parse("[\(raw)]").first)
+        quote.quotedAt = start.addingTimeInterval(8)
+        let feed = IndexService(providers: [IndexFeed(nil), IndexFeed([quote])], now: { clock.next() })
+        let result = try await feed.fetchAll([quote.descriptor], mainlandOpen: true)
+        XCTAssertEqual(result, [quote])
     }
 
     func testNoRequestForEmptySelection() async throws {

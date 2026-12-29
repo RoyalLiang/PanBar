@@ -12,6 +12,23 @@ private struct CapturedBatches: ResearchFeed {
     }
 }
 
+private struct DiagnosticIndexFeed: IndexProviding {
+    let name: String
+    let provider: any IndexProviding
+    func fetch(_ indices: [IndexDescriptor]) async throws -> [IndexQuote] {
+        do {
+            let rows = try await provider.fetch(indices)
+            let dated = rows.compactMap(\.quotedAt)
+            let age = dated.min().map { String(Int(Date().timeIntervalSince($0))) } ?? "unknown"
+            print("::notice::Index \(name) rows \(rows.count), dated \(dated.count), oldest seconds \(age)")
+            return rows
+        } catch {
+            print("::warning::Index \(name) unavailable")
+            throw error
+        }
+    }
+}
+
 final class LiveSourceTests: XCTestCase {
     func testMainlandQuoteContracts() async throws {
         guard ProcessInfo.processInfo.environment["PANBAR_LIVE_SMOKE"] == "1" else { throw XCTSkip() }
@@ -47,7 +64,11 @@ final class LiveSourceTests: XCTestCase {
         let start = Date()
         let open = MarketClock().status(.a, at: start) == .open
         let indices = IndexCatalog.all.filter { $0.market == .a }
-        let result = (try? await IndexService().fetchAll(indices, mainlandSession: open ? start : nil)) ?? []
+        let service = IndexService(providers: [
+            DiagnosticIndexFeed(name: "eastmoney", provider: EastMoneyIndices()),
+            DiagnosticIndexFeed(name: "tencent", provider: TencentIndices())
+        ])
+        let result = (try? await service.fetchAll(indices, mainlandOpen: open)) ?? []
         let valid = result.filter { $0.quotedAt != nil && !$0.delayed(at: Date(), mainlandOpen: open) }
         let level = valid.count == indices.count ? "notice" : "warning"
         print("::\(level)::A-share indices dated and usable \(valid.count)/\(indices.count) open \(open)")

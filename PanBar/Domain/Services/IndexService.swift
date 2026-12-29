@@ -8,22 +8,28 @@ protocol IndexProviding: Sendable {
 /// A bad row, a partial response or a failed provider must not erase the rest.
 actor IndexService {
     private let providers: [IndexProviding]
+    private let now: @Sendable () -> Date
 
-    init(providers: [IndexProviding] = [EastMoneyIndices(), TencentIndices()]) {
+    init(providers: [IndexProviding] = [EastMoneyIndices(), TencentIndices()],
+         now: @escaping @Sendable () -> Date = { Date() }) {
         self.providers = providers
+        self.now = now
     }
 
     func fetchAll(_ indices: [IndexDescriptor] = IndexCatalog.all,
-                  mainlandSession: Date? = nil) async throws -> [IndexQuote] {
+                  mainlandOpen: Bool = false) async throws -> [IndexQuote] {
         var pending = indices
         var found: [String: IndexQuote] = [:]
         for provider in providers where !pending.isEmpty {
             try Task.checkCancellation()
             let batch = (try? await provider.fetch(pending)) ?? []
+            // A usable backup may be several seconds newer than the time at
+            // which the *first* provider was contacted. Check at receipt.
+            let received = now()
             let requested = Set(pending.map(\.id))
             for row in batch where row.price > 0 && row.prevClose > 0 && requested.contains(row.id) {
-                if let mainlandSession, row.descriptor.market == .a, let time = row.quotedAt,
-                    time.timeIntervalSince(mainlandSession) > 5 { continue }
+                if mainlandOpen, row.descriptor.market == .a, let time = row.quotedAt,
+                    time.timeIntervalSince(received) > 5 { continue }
                 if let previous = found[row.id], (previous.quotedAt ?? .distantPast) >= (row.quotedAt ?? .distantPast) {
                     continue
                 }
@@ -31,8 +37,7 @@ actor IndexService {
             }
             pending.removeAll { index in
                 guard let row = found[index.id] else { return false }
-                guard let mainlandSession else { return true }
-                return !row.delayed(at: mainlandSession, mainlandOpen: true)
+                return !row.delayed(at: received, mainlandOpen: mainlandOpen)
             }
         }
         try Task.checkCancellation()
@@ -46,7 +51,7 @@ struct EastMoneyIndices: IndexProviding {
 
     func fetch(_ indices: [IndexDescriptor]) async throws -> [IndexQuote] {
         let url = try EastMoneyRow.request(secids: indices.map(\.emSecid))
-        let data = try await http.fetchData(url: url, timeout: 5)
+        let data = try await http.fetchData(url: url, timeout: indices.contains(where: { $0.market == .a }) ? 3 : 5)
         return try parse(data, indices: indices)
     }
 
@@ -69,7 +74,7 @@ struct TencentIndices: IndexProviding {
     func fetch(_ indices: [IndexDescriptor]) async throws -> [IndexQuote] {
         let codes = indices.compactMap(\.tencentCode)
         guard !codes.isEmpty, let url = URL(string: "https://qt.gtimg.cn/?q=" + codes.joined(separator: ",")) else { return [] }
-        let data = try await http.fetchData(url: url, timeout: 5)
+        let data = try await http.fetchData(url: url, timeout: indices.contains(where: { $0.market == .a }) ? 3 : 5)
         // Index names come from the catalog. Only ASCII fields are required.
         return parse(String(decoding: data, as: UTF8.self), indices: indices)
     }

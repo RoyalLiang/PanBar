@@ -20,7 +20,11 @@ struct RollingReview {
         }
         drawdown = low
         let mean = changes.reduce(0, +) / 20
-        let variance = changes.reduce(0.0) { $0 + ($1 - mean) * ($1 - mean) } / 19
+        let deviations = changes.reduce(0.0) { sum, change in
+            let delta = change - mean
+            return sum + delta * delta
+        }
+        let variance = deviations / 19.0
         volatility = sqrt(variance * 252)
     }
 }

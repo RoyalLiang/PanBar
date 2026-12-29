@@ -141,7 +141,11 @@ struct TrendMetrics: Sendable, Equatable {
         ma20 = mean(20)
         ma60 = mean(60)
         if let ma20 {
-            let spread = 2 * sqrt(prices.suffix(20).map { ($0 - ma20) * ($0 - ma20) }.reduce(0, +) / 20)
+            let deviations = prices.suffix(20).reduce(0.0) { sum, price in
+                let delta = price - ma20
+                return sum + delta * delta
+            }
+            let spread = 2.0 * sqrt(deviations / 20.0)
             upper = ma20 + spread
             lower = ma20 - spread
         }

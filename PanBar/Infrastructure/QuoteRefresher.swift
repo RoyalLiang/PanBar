@@ -372,8 +372,7 @@ final class QuoteRefresher: ObservableObject {
         isRefreshingIndices = true
         defer { isRefreshingIndices = false }
         lastIndexPoll = ProcessInfo.processInfo.systemUptime
-        let session = openMarkets.contains(.a) ? Date() : nil
-        let result = (try? await indexService.fetchAll(mainlandSession: session)) ?? []
+        let result = (try? await indexService.fetchAll(mainlandOpen: openMarkets.contains(.a))) ?? []
         guard !Task.isCancelled, !offline, !sleeping else { return }
         indexQuotes = IndexQuote.merge(result, cached: indexQuotes)
         if !result.isEmpty {
