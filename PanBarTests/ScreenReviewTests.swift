@@ -119,6 +119,7 @@ final class ScreenReviewTests: XCTestCase {
         let profile = try RemoteProfile(api: .responses, address: "https://example.invalid", model: "demo", key: "unused")
         let grant = AgentGrant(scope: sample.scope, symbols: [symbol], options: AgentOptions(), profile: profile)
         let work = try XCTUnwrap(AgentWork(grant: grant, book: sample, cycle: .daily, now: f.now, clock: MarketClock()))
+        try await capture(AgentPreviewContent(items: [work], live: false).padding(16), "agent-input", 550, 588)
         let response = try work.request.interpret("F1|WHY\nF2|CHECK")
         let report = try work.report(response, at: f.now)
         try await capture(Form {

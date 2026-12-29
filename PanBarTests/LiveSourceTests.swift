@@ -45,6 +45,8 @@ final class LiveSourceTests: XCTestCase {
         let symbols = ["600519", "000001", "300750"].map { SymbolID(code: $0, market: .a) }
         let sources: [any QuoteProvider] = [TencentProvider(), EastMoneyProvider(), SinaProvider()]
         var feeds: [ProviderID: any QuoteProvider] = [:]
+        var diagnostics = [String]()
+        var incomplete = false
         for source in sources {
             do {
                 let result = try await source.fetch(symbols)
@@ -56,31 +58,73 @@ final class LiveSourceTests: XCTestCase {
                 let books = valid.filter { $0.depth != nil }.count
                 let current = valid.filter { $0.isRecent(at: now) }.count
                 let open = MarketClock().status(.a, at: now) == .open
-                let level = valid.isEmpty || (open && current == 0) ? "warning" : "notice"
-                print("::\(level)::A-share \(source.id) dated \(valid.count)/3 depth \(books)/3 recent \(current)/3 open \(open)")
+                incomplete = incomplete || valid.count < symbols.count || (open && current < symbols.count)
+                diagnostics.append("\(source.id) dated \(valid.count)/3 depth \(books)/3 recent \(current)/3")
                 XCTAssertTrue(result.allSatisfy { symbols.contains($0.key) && $0.key == $0.value.symbol })
             } catch {
-                print("::warning::A-share \(source.id) unavailable \((error as NSError).code)")
+                incomplete = true
+                diagnostics.append("\(source.id) unavailable \((error as NSError).code)")
             }
             fflush(stdout)
         }
+        print("::\(incomplete ? "warning" : "notice")::A-share sources · " + diagnostics.joined(separator: " · "))
         // Exercise the production fallback and corroboration logic on the same
         // public responses, with no second network request or personal symbols.
-        let pref = ProviderPreference(order:[.tencent,.eastmoney,.sina],enabled:[.tencent:true,.eastmoney:true,.sina:true])
+        let pref = ProviderPreference(
+            order: [.tencent, .eastmoney, .sina], enabled: [.tencent: true, .eastmoney: true, .sina: true])
         let captured = feeds
         let at = Date()
-        let router = ProviderOrchestrator(providers: captured, preferences: [.a:pref], now:{at})
+        let router = ProviderOrchestrator(providers: captured, preferences: [.a: pref], now: { at })
         let result = (try? await router.fetch(symbols)) ?? [:]
         let clock = MarketClock()
-        let open = clock.status(.a,at:at) == .open
-        let close = open ? nil : clock.referenceClose(.a,at:at)
-        let usable = result.values.filter { $0.isTimely(at:at,sessionClose:close) }
+        let open = clock.status(.a, at: at) == .open
+        let close = open ? nil : clock.referenceClose(.a, at: at)
+        let usable = result.values.filter { $0.isTimely(at: at, sessionClose: close) }
         XCTAssertTrue(result.allSatisfy { symbols.contains($0.key) && $0.key == $0.value.symbol && $0.value.isValid })
         if open {
-            XCTAssertTrue(usable.allSatisfy { clock.status(.a,at:$0.timestamp) == .open })
+            XCTAssertTrue(usable.allSatisfy { clock.status(.a, at: $0.timestamp) == .open })
         }
         let level = usable.count == symbols.count ? "notice" : "warning"
         print("::\(level)::A-share routed \(result.count)/3 timely \(usable.count)/3 open \(open)")
+        guard open else { return }
+
+        // Poll the actual router for four refreshes at a conservative cadence.
+        // Report exchange time separately from end-to-end request duration.
+        let live = ProviderOrchestrator(
+            providers: [.tencent: TencentProvider(), .eastmoney: EastMoneyProvider(), .sina: SinaProvider()],
+            preferences: [.a: pref])
+        var last = [SymbolID: Date]()
+        var ages = [TimeInterval]()
+        var delays = [TimeInterval]()
+        var selected = [String: Int]()
+        var advanced = Set<SymbolID>()
+        for index in 0..<4 {
+            if index > 0 { try await Task.sleep(nanoseconds: 4_000_000_000) }
+            guard clock.status(.a, at: Date()) == .open else { break }
+            let start = ProcessInfo.processInfo.systemUptime
+            let quotes = (try? await live.fetch(symbols)) ?? [:]
+            delays.append(ProcessInfo.processInfo.systemUptime - start)
+            let received = Date()
+            for (id, tick) in quotes where tick.isRecent(at: received) {
+                XCTAssertTrue(symbols.contains(id))
+                XCTAssertEqual(id, tick.symbol)
+                if let previous = last[id] {
+                    XCTAssertGreaterThanOrEqual(tick.timestamp, previous)
+                    if tick.timestamp > previous { advanced.insert(id) }
+                }
+                last[id] = tick.timestamp
+                ages.append(received.timeIntervalSince(tick.timestamp))
+                selected[tick.source?.rawValue ?? "unknown", default: 0] += 1
+            }
+        }
+        let expected = delays.count * symbols.count
+        let detail = selected.keys.sorted().map { "\($0) \(selected[$0] ?? 0)" }.joined(separator: ", ")
+        let status = ages.count == expected && advanced.count == symbols.count ? "notice" : "warning"
+        let age = ages.max().map { String(format: "%.2fs", $0) } ?? "n/a"
+        let duration = String(format: "%.2fs", delays.max() ?? 0)
+        print(
+            "::\(status)::A-share session \(ages.count)/\(expected) fresh, timestamps advanced \(advanced.count)/3, max age \(age), slowest poll \(duration), \(detail)"
+        )
     }
 
     func testPublicMainlandSearchAndIndices() async throws {
@@ -97,7 +141,7 @@ final class LiveSourceTests: XCTestCase {
         let indices = IndexCatalog.all.filter { $0.market == .a }
         let service = IndexService(providers: [
             DiagnosticIndexFeed(name: "eastmoney", provider: EastMoneyIndices()),
-            DiagnosticIndexFeed(name: "tencent", provider: TencentIndices())
+            DiagnosticIndexFeed(name: "tencent", provider: TencentIndices()),
         ])
         let result = (try? await service.fetchAll(indices, mainlandOpen: open)) ?? []
         let valid = result.filter { $0.quotedAt != nil && !$0.delayed(at: Date(), mainlandOpen: open) }
@@ -112,6 +156,7 @@ final class LiveSourceTests: XCTestCase {
         }
         let now = Date()
         var captured = CapturedBatches()
+        var summary = [String]()
         for source in ResearchSource.allCases {
             let symbol = source == .yahoo ? SymbolID(code: "AAPL", market: .us) : SymbolID(code: "600519", market: .a)
             let calendar = ResearchCalendar(market: symbol.market, now: now, clock: MarketClock())
@@ -127,14 +172,13 @@ final class LiveSourceTests: XCTestCase {
                 case .prints(let tape): status = tape.day == calendar.last ? "requested date" : "lagging"
                 case .reports: status = "dated ratings"
                 }
-                print(
-                    "::notice::Public contract \(source.rawValue) accepted \(batch.value.count) / \(batch.inputCount) · \(status)"
-                )
+                summary.append("\(source.rawValue) accepted \(batch.value.count)/\(batch.inputCount) \(status)")
             } catch {
                 let reason = (error as? FeedIssue)?.rawValue ?? "unavailable \((error as NSError).code)"
                 print("::warning::Public contract \(source.rawValue) · \(reason)")
             }
         }
+        print("::notice::Public research sources · " + summary.joined(separator: " · "))
         guard [.tencent, .sina, .eastmoney].allSatisfy({ captured.values[$0] != nil }) else {
             print("::warning::Cannot verify a combined review without all three mainland services")
             throw XCTSkip("One or more public research services unavailable")
@@ -167,14 +211,13 @@ final class LiveSourceTests: XCTestCase {
         XCTAssertFalse(report.remote)
         XCTAssertFalse(work.request.prompt.contains(book.symbol.code))
         XCTAssertFalse(work.request.prompt.contains(card.day))
-        XCTAssertEqual(report.day,card.day)
+        XCTAssertEqual(report.day, card.day)
         XCTAssertFalse(report.sections.isEmpty)
-        print("::notice::A-share agent close \(report.day) local report, \(work.signals.count) eligible facts")
         let blob = try JSONEncoder().encode(book)
         let saved = try JSONDecoder().decode(ResearchBook.self, from: blob)
         XCTAssertEqual(saved, book)
         print(
-            "::notice::Combined current close, trade range, and ratings passed. \(input.facts.count) model facts and \(card.rulePicks.count) offline picks."
+            "::notice::Combined close \(report.day), trades, ratings and local agent report passed. \(work.signals.count) model facts, \(report.sections.count) picks."
         )
     }
 }

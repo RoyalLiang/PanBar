@@ -15,6 +15,7 @@ private actor TestMainlandFeed: QuoteProvider {
         id = provider.rawValue
         self.ticks = ticks
     }
+    func failNext() { ticks = [] }
     func fetch(_ symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
         requests += 1
         guard !ticks.isEmpty else { throw HTTPError.badStatus(429) }
@@ -125,6 +126,20 @@ final class QuoteGateTests: XCTestCase {
         let provider = router(TestMainlandFeed(.tencent, [prior]), TestMainlandFeed(.sina, [valid]), date: open)
         let result = try await provider.fetch([mainland])
         XCTAssertEqual(result[mainland]?.source, .sina)
+    }
+
+    func testStalePrimaryResumesAfterBackupFailsWhileRateLimitStillHolds() async throws {
+        let primary = TestMainlandFeed(.tencent, [tick(99, 60), tick(99, 60), tick(99, 60), tick(100)])
+        let backup = TestMainlandFeed(.sina, [tick(100, 2)])
+        let provider = router(primary, backup)
+        for _ in 0..<3 { _ = try await provider.fetch([mainland]) }
+        await backup.failNext()
+        // No missing cycle between a failing backup and a recovered primary.
+        let recovered = try await provider.fetch([mainland])
+        XCTAssertEqual(recovered[mainland]?.source, .tencent)
+        let state = await provider.health[.a]
+        XCTAssertNil(state?[.tencent]?.retryAfter)
+        XCTAssertEqual(state?[.sina]?.retryAfter, now.addingTimeInterval(120))
     }
 
     func testStaleBackoffRequiresWorkingAlternativeAndRateLimitsAreRespected() async throws {

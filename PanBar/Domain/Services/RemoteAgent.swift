@@ -9,7 +9,6 @@ struct AgentLedger: Codable, Equatable, Sendable {
     var retryAfter: Date?
     var disabled = false
     var failure: String?
-    var budgetReached = false
 
     func used(at now: Date) -> Int {
         charges.filter { Calendar.current.isDate($0, inSameDayAs: now) }.count
@@ -21,21 +20,21 @@ struct AgentLedger: Codable, Equatable, Sendable {
             completed[work.key] == nil
         else { return false }
         if let last = attempts[work.key], now.timeIntervalSince(last) < 3600 { return false }
-        guard used(at: now) < grant.options.limit else {
-            budgetReached = true
-            return false
-        }
+        guard used(at: now) < grant.options.limit else { return false }
         attempts = attempts.filter { now.timeIntervalSince($0.value) < 2 * 86400 }
         charges = charges.filter { now.timeIntervalSince($0) < 2 * 86400 }
         charges.append(now)
         completed = completed.filter { now.timeIntervalSince($0.value) < 21 * 86400 }
         attempts[work.key] = now
-        budgetReached = false
         return true
     }
 
     mutating func record(_ report: AgentReport, error: Error?, now: Date) {
-        reports.removeAll { $0.id == report.id }
+        reports.removeAll {
+            $0.id == report.id
+                || (report.cycle != .live && $0.cycle == report.cycle
+                    && $0.symbol == report.symbol && $0.day == report.day)
+        }
         reports.insert(report, at: 0)
         reports = Array(reports.prefix(40))
         if let error {
@@ -115,6 +114,26 @@ final class RemoteAgent {
         onChange?()
     }
 
+    /// Dry run of the exact evidence projection. Does not read credentials,
+    /// reserve quota, change the grant or call either model service.
+    func preview(_ grant: AgentGrant, symbol: SymbolID, events: [WatchEvent]) async -> [AgentWork] {
+        guard grant.valid, grant.symbols.contains(symbol) else { return [] }
+        let key = ResearchBook(scope: grant.scope, symbol: symbol).id
+        guard let book = try? await books(key), book.id == key else { return [] }
+        let asOf = now()
+        var result = [AgentWork]()
+        for cycle in AgentCycle.allCases where grant.options.allows(cycle) {
+            let event = cycle == .live ? events.first { $0.symbol == symbol } : nil
+            if let work = await AgentWork.prepare(
+                grant: grant, book: book, cycle: cycle, event: event,
+                now: asOf, clock: clock)
+            {
+                result.append(work)
+            }
+        }
+        return result
+    }
+
     func approve(_ grant: AgentGrant) throws {
         guard grant.valid, try profiles().contains(where: grant.matches) else { throw RemoteFailure.keychain }
         cancel()
@@ -127,7 +146,6 @@ final class RemoteAgent {
         state.grant = grant
         state.disabled = false
         state.failure = nil
-        state.budgetReached = false
         ledgers[id] = state
         commit()
     }
@@ -233,14 +251,7 @@ final class RemoteAgent {
             else { continue }
             guard !Task.isCancelled, var state = ledgers[id], state.grant == grant else { return }
             if let event = job.event, now().timeIntervalSince(event.at) > 60 { return }
-            let wasLimited = state.budgetReached
-            guard state.reserve(work, at: now()) else {
-                if wasLimited != state.budgetReached {
-                    ledgers[id] = state
-                    commit()
-                }
-                continue
-            }
+            guard state.reserve(work, at: now()) else { continue }
             guard let profile = try? profiles().first(where: grant.matches) else {
                 ledgers[id]?.disabled = true
                 ledgers[id]?.failure = RemoteFailure.keychain.localizedDescription

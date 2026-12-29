@@ -173,6 +173,14 @@ actor ProviderOrchestrator: QuoteProvider {
         }
     }
 
+    private func freshAlternative(to source: ProviderID, enabled: [ProviderID], at date: Date) -> Bool {
+        enabled.contains { other in
+            guard other != source, let h = health[.a]?[other], h.received > 0,
+                  h.retryAfter == nil, let stamp = h.oldestTimestamp else { return false }
+            return (-5...30).contains(date.timeIntervalSince(stamp))
+        }
+    }
+
     private func fetchForMarket(_ market: Market, symbols: [SymbolID], liveA: Bool) async -> [SymbolID: Quote] {
         guard let pref = preferences[market] ?? ProviderPreference.defaults[market] else { return [:] }
         let version = generation
@@ -182,14 +190,23 @@ actor ProviderOrchestrator: QuoteProvider {
         var pending = Set(symbols)
         var found: [SymbolID: Quote] = [:]
         let enabled = pref.order.filter { pref.enabled[$0] == true && providers[$0]?.supportedMarkets.contains(market) == true }
-        for pid in enabled where !pending.isEmpty {
+        // A lagging source remains a last resort for symbols the backup misses.
+        // Never spend its timeout budget before trying a healthy feed.
+        let deferred = Set(enabled.filter { pid in
+            guard liveA, let h = health[market]?[pid], h.staleRounds >= 3, let until = h.retryAfter,
+                  until > at else { return false }
+            return freshAlternative(to: pid, enabled: enabled, at: at)
+        })
+        let order = enabled.filter { !deferred.contains($0) } + enabled.filter(deferred.contains)
+        for pid in order where !pending.isEmpty {
             guard !Task.isCancelled, version == generation, let provider = providers[pid] else { return [:] }
             let previous = health[market]?[pid]
-            if let until = previous?.retryAfter, until > now() { continue }
+            // Transport errors and rate limits are hard cooldowns.
+            if let previous, previous.staleRounds == 0, let until = previous.retryAfter, until > now() { continue }
             let started = ProcessInfo.processInfo.systemUptime
             let remaining = 3 - (started - start)
             if liveA && remaining < 0.15 { break }
-            let budget = liveA ? min(remaining, enabled.last == pid ? 3 : 1.5) : nil
+            let budget = liveA ? min(remaining, order.last == pid ? 3 : 1.5) : nil
             let batch = pending.sorted { $0.code < $1.code }
             let response = await Self.request(provider, batch: batch, budget: budget)
             guard version == generation, !Task.isCancelled else { return [:] }
@@ -229,11 +246,8 @@ actor ProviderOrchestrator: QuoteProvider {
             let backoff = response.limited ? 120 : min(240, 15 << failures)
             let stale = liveA && !failed && received == 0 && rejected == 0 ? min(6, (previous?.staleRounds ?? 0) + 1) : 0
             let staleDelay = min(30, 1 << stale)
-            let hasAlternative = enabled.contains { other in
-                guard other != pid, let h = health[market]?[other] else { return false }
-                return h.received > 0 && h.retryAfter == nil
-            }
-            let retry = failed ? backoff : (stale >= 3 && hasAlternative ? staleDelay : 0)
+            let pauseStale = stale >= 3 && freshAlternative(to: pid, enabled: enabled, at: receivedAt)
+            let retry = failed ? backoff : (pauseStale ? staleDelay : 0)
             let millis = (ProcessInfo.processInfo.systemUptime - started) * 1000
             health[market, default: [:]][pid] = ProviderHealth(
                 requested: batch.count, received: received, elapsedMS: Int(millis),

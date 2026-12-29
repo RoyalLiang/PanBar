@@ -9,6 +9,7 @@ struct RemoteAgentPane: View {
     @State private var selected = Set<SymbolID>()
     @State private var query = ""
     @State private var confirming = false
+    @State private var previewing = false
     @State private var error: String?
     @State private var initialized = false
 
@@ -63,8 +64,12 @@ struct RemoteAgentPane: View {
             coverage
             Section {
                 Text(L("auto.privacy")).font(.caption)
-                Button(L("auto.review")) { confirming = true }.buttonStyle(.borderedProminent)
-                    .disabled(proposed?.valid != true || (state.grant == proposed && !state.disabled))
+                HStack {
+                    Button(L("auto.preview")) { previewing = true }.disabled(proposed?.valid != true)
+                    Spacer()
+                    Button(L("auto.review")) { confirming = true }.buttonStyle(.borderedProminent)
+                        .disabled(proposed?.valid != true || (state.grant == proposed && !state.disabled))
+                }
                 if let error { Text(verbatim: error).foregroundColor(.orange) }
             }
             .alert(L("auto.confirm"), isPresented: $confirming) {
@@ -72,6 +77,11 @@ struct RemoteAgentPane: View {
                 Button(L("auto.allow")) { authorize() }
             } message: {
                 Text(verbatim: disclosure)
+            }
+        }
+        .sheet(isPresented: $previewing) {
+            if let proposed {
+                AgentPreview(assistant: assistant, grant: proposed)
             }
         }
         .onAppear {
@@ -148,11 +158,16 @@ private struct AgentStatus: View {
     let state: AgentLedger
     let grant: AgentGrant
     let running: SymbolID?
+    @EnvironmentObject private var refresher: QuoteRefresher
+    private var paused: Bool {
+        state.disabled || refresher.isOffline || state.used(at: Date()) >= grant.options.limit
+            || (state.retryAfter ?? .distantPast) > Date()
+    }
 
     var body: some View {
         HStack {
-            Image(systemName: state.disabled ? "pause.circle" : "checkmark.circle")
-                .foregroundColor(state.disabled ? Color.orange : .green)
+            Image(systemName: paused ? "pause.circle" : "checkmark.circle")
+                .foregroundColor(paused ? Color.orange : .green)
             Text(state.disabled ? L("auto.paused") : grant.options.style.title)
             if let running {
                 ProgressView().controlSize(.small)
@@ -162,6 +177,7 @@ private struct AgentStatus: View {
             Text(verbatim: "\(L("auto.used")) \(state.used(at: Date())) / \(grant.options.limit)")
                 .monospacedDigit()
         }.font(.callout)
+        if refresher.isOffline { Text(L("auto.offline")).font(.caption).foregroundColor(.secondary) }
         if state.used(at: Date()) >= grant.options.limit {
             Text(L("auto.budget")).font(.caption).foregroundColor(.secondary)
         }
@@ -190,7 +206,13 @@ struct AgentReports: View {
             }
             if let grant = state.grant {
                 AgentStatus(state: state, grant: grant, running: assistant.remote.running)
-                if state.reports.isEmpty { Text(L("auto.wait")).font(.caption).foregroundColor(.secondary) }
+                if grant.options.live && !assistant.settings.monitoring {
+                    Text(L("auto.monitorHint")).font(.caption).foregroundColor(.orange)
+                }
+                if state.reports.isEmpty && !state.disabled && !refresher.isOffline {
+                    Text(grant.options.daily || grant.options.weekly ? L("auto.wait") : L("auto.waitLive"))
+                        .font(.caption).foregroundColor(.secondary)
+                }
                 ForEach(state.reports.prefix(showAll ? 40 : 3)) { report in
                     AgentReportRow(report: report, snapshot: snapshot)
                 }

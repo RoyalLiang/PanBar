@@ -1,6 +1,60 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "auto.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local preview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机预览" } }
+      }
+    },
+    "auto.previewTitle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview remote analysis" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预览远端分析内容" } }
+      }
+    },
+    "auto.previewInfo" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Uses saved data on this Mac. No request or quota use. Symbols are for local selection only. Statistics refresh at dispatch." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅使用本机已有资料，不发送请求，不消耗额度。代码仅用于选择标的。实际发送时，数据会随行情更新。" } }
+      }
+    },
+    "auto.previewMissing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No eligible evidence. Check plan cadence and close data. Only events within the past 60 seconds qualify for a live preview." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前没有符合条件的证据。请检查计划周期和收盘数据。盘中仅预览最近 60 秒内的异动。" } }
+      }
+    },
+    "auto.previewMissingLive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No eligible intraday event in the past 60 seconds." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有最近 60 秒内可复核的盘中异动。" } }
+      }
+    },
+    "auto.prompt" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Instructions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模型指令" } }
+      }
+    },
+    "auto.facts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Statistics to send" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将发送的统计" } }
+      }
+    },
+    "auto.offline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline. Remote tasks are paused." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前离线，远端任务已暂停。" } }
+      }
+    },
+    "auto.waitLive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for a new intraday signal on a selected instrument." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待所选标的触发新的盘中异动。" } }
+      }
+    },
     "auto.sessionRisk" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "From session high" } },

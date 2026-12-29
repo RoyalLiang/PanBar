@@ -1,5 +1,8 @@
 import XCTest
 
+#if canImport(GRDB)
+import GRDB
+#endif
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -220,7 +223,7 @@ final class AgentAutomationTests: XCTestCase {
         let work = try XCTUnwrap(AgentWork(grant: g, book: b, cycle: .daily, now: f.now, clock: clock))
         let week = try XCTUnwrap(AgentWork(grant: g, book: b, cycle: .weekly, now: f.now, clock: clock))
         var ledger = AgentLedger(grant: g)
-        let now = QuoteClock.compact("20260618100000", market: .a)!
+        let now = Calendar.current.startOfDay(for: f.now).addingTimeInterval(12 * 3600)
         XCTAssertTrue(ledger.reserve(work, at: now))
         ledger.record(try work.report(nil, at: now), error: RemoteFailure.limited, now: now)
         XCTAssertFalse(ledger.reserve(week, at: now.addingTimeInterval(1799)))
@@ -228,7 +231,7 @@ final class AgentAutomationTests: XCTestCase {
         XCTAssertTrue(ledger.reserve(work, at: now.addingTimeInterval(3600)))
         XCTAssertEqual(ledger.used(at: now), 2)
         XCTAssertFalse(ledger.reserve(week, at: now.addingTimeInterval(3700)))
-        XCTAssertTrue(ledger.budgetReached)
+        XCTAssertEqual(ledger.used(at: now), g.options.limit)
         XCTAssertTrue(ledger.reserve(week, at: now.addingTimeInterval(86400)))
     }
 
@@ -321,6 +324,89 @@ final class AgentAutomationTests: XCTestCase {
         snap.staleFX = true
         XCTAssertNil(report.impact(snap))
     }
+
+    @MainActor func testDryRunMatchesDispatchWithoutReadingCredentialsOrConsumingQuota() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let b = try book()
+        let g = try grant()
+        let date = f.now
+        let agent = RemoteAgent(
+            defaults: defaults, clock: clock, books: { _ in b },
+            profiles: {
+                XCTFail("Preview requested a key")
+                return []
+            }, now: { date }
+        ) { _, _ in
+            XCTFail("Preview sent a request")
+            return []
+        }
+        let preview = await agent.preview(g, symbol: b.symbol, events: [])
+        XCTAssertEqual(preview.map(\.context.cycle), [.daily, .weekly])
+        let expected = try XCTUnwrap(AgentWork(grant: g, book: b, cycle: .daily, now: date, clock: clock))
+        XCTAssertEqual(expected.request.prompt, preview.first?.request.prompt)
+        XCTAssertEqual(expected.request.instructions, preview.first?.request.instructions)
+        let unknown = await agent.preview(g, symbol: apple, events: [])
+        XCTAssertTrue(unknown.isEmpty)
+        XCTAssertEqual(agent.ledger(b.scope), AgentLedger())
+        XCTAssertNil(defaults.data(forKey: "agent.background.v1"))
+    }
+
+    #if canImport(GRDB)
+    @MainActor func testSQLiteCloseRunnerAndAgentReplaceCorrectedReportAndHonorPause() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent(suite)
+        try FileManager.default.createDirectory(at: path, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: path) }
+        let pool = try DatabasePool(path: path.appendingPathComponent("agent.sqlite").path)
+        defer { try? pool.close() }
+        try Migrations.register(pool)
+        let repository = PortfolioRepository(dbPool: pool)
+        let runner = ResearchRunner(repository: repository, clock: clock)
+        var plan = try f.sample()
+        plan.automatic = true
+        plan.plan.frequency = .daily
+        _ = try await repository.saveResearch(plan)
+        let date = f.now
+        let p = try profile()
+        let agent = RemoteAgent(
+            defaults: defaults, clock: clock, books: { try await repository.research($0) }, profiles: { [p] },
+            now: { date }
+        ) { request, _ in
+            try request.interpret("F1|CHECK")
+        }
+        try agent.approve(grant(profile: p))
+        for pass in 1...2 {
+            _ = try await runner.run(plan.id, now: date, online: false)
+            let keys = try await repository.researchKeys(automaticOnly: true)
+            agent.schedule(scope: plan.scope, keys: keys, active: [plan.symbol])
+            try await drain(agent)
+            let state = agent.ledger(plan.scope)
+            XCTAssertEqual(state.used(at: date), pass)
+            XCTAssertEqual(state.reports.count, 1)
+            XCTAssertEqual(state.reports.first?.revision, pass)
+            let current = try await repository.research(plan.id)
+            plan = try XCTUnwrap(current)
+            if pass == 1 {
+                let old = try XCTUnwrap(plan.rows.popLast())
+                plan.rows.append(
+                    PriceBar(
+                        day: old.day, open: old.open, high: old.high, low: old.low, close: old.close + 0.1,
+                        volume: old.volume))
+            } else {
+                plan.automatic = false
+            }
+            _ = try await repository.saveResearch(plan)
+        }
+        let visible = try await repository.watchReports(scope: plan.scope, now: date, clock: clock)
+        XCTAssertTrue(visible.isEmpty)
+        let preview = await agent.preview(try grant(profile: p), symbol: plan.symbol, events: [])
+        XCTAssertTrue(preview.isEmpty)
+    }
+    #endif
 
     @MainActor func testAuthFailurePausesAndReturnsLocalFallback() async throws {
         let suite = UUID().uuidString
