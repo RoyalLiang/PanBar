@@ -109,9 +109,9 @@ final class ResearchTests: XCTestCase {
             XCTAssertNotEqual(
                 ResearchCalendar(market: market, now: date.addingTimeInterval(-60), clock: MarketClock()).last, day)
         }
-        let d = ISO8601DateFormatter().date(from: "2027-03-12T08:00:00Z")!
+        let d = ISO8601DateFormatter().date(from: "2028-03-13T08:00:00Z")!
         let unknown = ResearchCalendar(market: .a, now: d, clock: MarketClock())
-        XCTAssertTrue(unknown.uncertain.contains("2027-03-12"))
+        XCTAssertTrue(unknown.uncertain.contains("2028-03-13"))
     }
 
     func testPricingAndCompoundSecurityFX() throws {

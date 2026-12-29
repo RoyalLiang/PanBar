@@ -3693,8 +3693,8 @@
     },
     "history.unknown" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Some dates lack exchange coverage. Mainland 2027 uses statutory holidays. Other uncovered years assume weekdays. Verify these dates." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分日期缺少交易所日历。2027 年 A 股按法定假期推算，其他未覆盖年份按工作日估算，请核对。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Some dates lack exchange coverage. Dates outside the schedule assume weekday sessions. Verify these dates." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分日期缺少交易所日历。未覆盖年份按工作日估算，请核对。" } }
       }
     },
     "history.hint" : {
@@ -5602,8 +5602,8 @@
     },
     "market.hours.hint" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline schedules cover 2024–2027. Mainland 2027 uses statutory holidays. Other years use weekdays. You can override today's schedule." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "离线日历覆盖 2024 至 2027 年。2027 年 A 股按法定假期推算。未覆盖年份采用工作日规则，临时变动可手动调整当天。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline schedules cover 2024–2027. Other years use weekdays. You can override today's schedule." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "离线日历覆盖 2024 至 2027 年。未覆盖年份采用工作日规则，临时变动可手动调整当天。" } }
       }
     },
     "market.override.label" : {

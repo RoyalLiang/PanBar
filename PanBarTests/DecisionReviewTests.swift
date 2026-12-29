@@ -43,7 +43,10 @@ final class DecisionReviewTests: XCTestCase {
         XCTAssertEqual(ReportCoverage.window(sh, at: turn, prior: false)?.range, "2026-06-01 – 2026-06-30")
         let weekStart = date("2026-03-09T04:10:00Z")
         XCTAssertEqual(ReportCoverage.window(week, at: weekStart, prior: false)?.range, "2026-03-02 – 2026-03-08")
-        let unknown = ReportCoverage.window(sh, at: date("2027-02-02T00:00:00Z"), prior: false)
+        let january = ReportCoverage.window(sh, at: date("2027-02-02T00:00:00Z"), prior: false)
+        XCTAssertEqual(january?.verified, true)
+        XCTAssertEqual(january?.expected.count, 20)
+        let unknown = ReportCoverage.window(sh, at: date("2028-02-02T00:00:00Z"), prior: false)
         XCTAssertEqual(unknown?.verified, false)
     }
 

@@ -93,6 +93,33 @@ final class AgentAutomationTests: XCTestCase {
         XCTAssertFalse(AgentOptions(limit: 101).valid)
     }
 
+    func testMainlandAgentAcrossNewYearAndSpringFestival() throws {
+        let g = try grant()
+        // On a Monday the last completed week can still be eligible. Never use the new partial week.
+        for (day, weeklyClose) in [
+            ("2026-12-31", "2026-12-31"), ("2027-01-04", "2026-12-31"),
+            ("2027-02-04", "2027-02-04"), ("2027-02-15", "2027-02-04"),
+            ("2027-12-31", "2027-12-31"), ("2028-01-03", "2027-12-31"),
+        ] {
+            let asOf = try XCTUnwrap(ISO8601DateFormatter().date(from: day + "T07:15:00Z"))
+            let grid = ResearchCalendar(market: .a, now: asOf, clock: clock)
+            let bars = grid.days.suffix(80).map {
+                PriceBar(day: $0, open: 100, high: 102, low: 99, close: 101, volume: 100)
+            }
+            var b = ResearchBook(scope: Portfolio.defaultID, symbol: f.symbol)
+            b.automatic = true
+            b.apply(.bars(bars))
+            b.rebuild(calendar: grid, sessions: [])
+            func close(_ cycle: AgentCycle, at date: Date) -> String? {
+                AgentWork(grant: g, book: b, cycle: cycle, now: date, clock: clock)?.card?.day
+            }
+            XCTAssertEqual(grid.last, day)
+            XCTAssertNil(close(.daily, at: asOf.addingTimeInterval(-1)), day)
+            XCTAssertEqual(close(.daily, at: asOf), day.hasPrefix("2028") ? nil : day, day)
+            XCTAssertEqual(close(.weekly, at: asOf), weeklyClose, day)
+        }
+    }
+
     func testRetestUsesOriginalBoundaryAndFirstFailureWithNoLookAhead() throws {
         let g = try grant()
         let days = f.grid.days.suffix(40)

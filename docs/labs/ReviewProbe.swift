@@ -18,7 +18,7 @@ precondition(week.verified && week.expected.sorted() == ["2026-06-15","2026-06-1
 precondition(clock.completedDays(.a, through: at("2026-06-18T04:10:00Z"), count: 1).isEmpty)
 precondition(clock.completedDays(.us, through: at("2026-11-27T18:01:00Z"), count: 1).first?.kind == .early)
 precondition(clock.completedDays(.hk, through: at("2026-12-24T04:01:00Z"), count: 1).first?.kind == .early)
-precondition(!clock.exchangeDay(.a, at: at("2027-02-05T01:00:00Z")).verified)
+precondition(!clock.exchangeDay(.a, at: at("2028-02-04T01:00:00Z")).verified)
 
 // Synthetic unadjusted prices in fen, volume in shares. Single instrument,
 // single venue, no corporate actions or suspensions in this fixture.

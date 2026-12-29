@@ -64,7 +64,7 @@ struct ExchangeSchedule: TradingCalendar {
         else if holidays?.contains(code) == true { kind = .holiday }
         else if Self.early[market]?.contains(year * 10000 + code) == true { kind = .early }
         else { kind = .regular }
-        let known = holidays != nil && !(market == .a && year == 2027)
+        let known = holidays != nil
         return ExchangeDay(id: String(format: "%04d-%02d-%02d", year, d.month ?? 0, d.day ?? 0),
                            market: market, kind: kind, verified: known || kind == .weekend)
     }

@@ -6,11 +6,13 @@
 
 | 市场 | 离线覆盖 | 例外 |
 |---|---|---|
-| A 股 | 2024 至 2026 年按 XSHG 数据 | 2027 年按法定假期推算，显示待核实。周末调休仍休市 |
+| A 股 | 2024 至 2027 年按沪市日历 | 2027 年共 243 个交易日，周末调休仍休市 |
 | 港股 | 2024 至 2027 年按 XHKG 数据 | 半日市中午十二时收盘 |
 | 美股 | 2024 至 2027 年按 XNYS 数据 | 提前收盘日当地下午一点收盘，纽约时区自动处理夏令时 |
 
-节假日和提前收盘日期从 [exchange-calendars 4.13.4](https://pypi.org/project/exchange-calendars/4.13.4/) 的交易日表核对。2027 年 A 股使用 [chinese-calendar 1.12.1](https://pypi.org/project/chinese-calendar/1.12.1/) 的工作日假期估算。应用只内置日期和时间，不依赖 Python 或在线日历服务。超出覆盖范围的工作日按普通交易日暂估。临时调整请以交易所公告为准，可在市场设置中手动覆盖当天。
+2027 年 A 股按 [pandas_market_calendars 5.7.3 的 SSE 表](https://github.com/rsheftel/pandas_market_calendars/blob/v5.7.3/pandas_market_calendars/holidays/cn.py#L628-L647) 与 [XSHG 修订记录](https://github.com/rsheftel/pandas_market_calendars/pull/598) 逐日核对。修订记录引用了[上证函〔2026〕4229 号](https://www.sse.com.cn/disclosure/announcement/general/c/c_20261223_10841920.shtml)。全年有 18 个工作日休市。春节前最后交易日为 2 月 4 日，2 月 15 日恢复交易。
+
+其他市场和年份的节假日及提前收盘日期按 [exchange-calendars 4.13.4](https://pypi.org/project/exchange-calendars/4.13.4/) 的交易日表核对。应用只内置日期和时间，不依赖 Python 或在线日历服务。超出覆盖范围的工作日按普通交易日暂估。临时调整请以交易所公告为准，可在市场设置中手动覆盖当天。
 
 ## 排查与补录
 

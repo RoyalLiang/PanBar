@@ -26,8 +26,25 @@ final class CloseHistoryTests: XCTestCase {
         let manual = MarketClock(settingsRepo: DayOverride(value: "2026-02-23:open"))
         XCTAssertEqual(manual.status(.a, at: festival), .open)
         XCTAssertEqual(manual.status(.a, at: at("2026-02-22T02:00:00Z")), .closed)
-        XCTAssertFalse(clock.exchangeDay(.a, at: at("2027-02-10T03:00:00Z")).verified)
+        XCTAssertFalse(clock.exchangeDay(.a, at: at("2028-02-10T03:00:00Z")).verified)
         XCTAssertFalse(clock.exchangeDay(.us, at: at("2030-01-07T14:00:00Z")).verified)
+    }
+
+    func testMainland2027TradingYear() {
+        let year = clock.completedDays(.a, through: at("2027-12-31T08:00:00Z"), count: 365)
+        XCTAssertEqual(year.count, 365)
+        XCTAssertTrue(year.allSatisfy { $0.verified && $0.id.hasPrefix("2027-") })
+        XCTAssertEqual(year.filter { $0.trades }.count, 243)
+        XCTAssertEqual(year.filter { $0.kind == .holiday }.map { $0.id }.sorted(), [
+            "2027-01-01", "2027-02-05", "2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11",
+            "2027-02-12", "2027-04-05", "2027-05-03", "2027-05-04", "2027-05-05", "2027-06-09",
+            "2027-09-15", "2027-10-01", "2027-10-04", "2027-10-05", "2027-10-06", "2027-10-07",
+        ])
+        for day in ["01-31", "02-14", "05-08", "09-26", "10-09"] {
+            XCTAssertEqual(clock.exchangeDay(.a, at: at("2027-" + day + "T02:00:00Z")).kind, .weekend)
+        }
+        XCTAssertEqual(clock.referenceClose(.a, at: at("2027-02-14T03:00:00Z")), at("2027-02-04T07:00:00Z"))
+        XCTAssertEqual(clock.status(.a, at: at("2027-02-15T02:00:00Z")), .open)
     }
 
     func testHalfDaysAndDaylightSaving() {
