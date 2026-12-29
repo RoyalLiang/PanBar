@@ -103,8 +103,8 @@ struct AgentContext: Sendable {
         }
         let risk =
             chinese
-            ? "回撤关注线 \(tolerance)%。尽量提供一条反向证据或核对项。"
-            : "Drawdown watch level \(tolerance)%. Include a counterpoint or a check when possible."
+            ? "回撤关注线 \(tolerance)%。出现回撤越线、量价背离或日周线冲突时，优先选取对应事实进行核对。不得将盘中触发视为已确认的买卖点。"
+            : "Drawdown watch level \(tolerance)%. Prioritize checks for threshold breaches, price-volume divergence or conflicting time frames. Intraday triggers are unconfirmed."
         let group =
             chinese
             ? "比较本组同市场同日收盘统计，优先识别集体风险和分歧，不推断权重或方向。"
@@ -120,6 +120,7 @@ struct AgentRange: Codable, Equatable, Sendable {
     let count: Int
     let adjusted: Bool
     let distances: ResearchSignal?
+    var criteria: CandleCriteria?
 
     init?(book: ResearchBook, calendar: ResearchCalendar, card: ResearchCard, cycle: AgentCycle) {
         let series = ResearchSeries(rows: book.rows, calendar: calendar, through: card.day)
@@ -135,6 +136,8 @@ struct AgentRange: Codable, Equatable, Sendable {
         }
         if cycle != .live, let current = slots.last?.bar {
             distances = .channel(n, current.close / ceiling - 1, current.close / floor - 1)
+            criteria = CandleCriteria(
+                rows: rows + [current], weekly: weekly, comparableVolume: weekly || stats.relativeVolume != nil)
         } else {
             distances = nil
         }
@@ -294,10 +297,7 @@ struct AgentWork: Sendable {
             latest = nil
         }
         if let event {
-            guard event.symbol == book.symbol, (-5...60).contains(now.timeIntervalSince(event.at)),
-                clock.status(market, at: now) == .open, clock.status(market, at: event.at) == .open,
-                MarketClock.dateString(event.at, tz: market.timeZone)
-                    == MarketClock.dateString(now, tz: market.timeZone)
+            guard event.symbol == book.symbol, event.isCurrent(at: now, clock: clock)
             else { return nil }
             if latest?.day != MarketClock.dateString(clock.referenceClose(market, at: now), tz: market.timeZone) {
                 latest = nil
@@ -403,5 +403,14 @@ struct AgentWork: Sendable {
             let favored = context.style == .flow && (signal.topic == .volume || signal.topic == .consensus)
             return signal.priority + (favored ? 100 : 0)
         }
+    }
+}
+
+extension WatchEvent {
+    func isCurrent(at now: Date, clock: MarketClock) -> Bool {
+        let market = symbol.market
+        return (-5...60).contains(now.timeIntervalSince(at))
+            && clock.status(market, at: now) == .open && clock.status(market, at: at) == .open
+            && MarketClock.dateString(at, tz: market.timeZone) == MarketClock.dateString(now, tz: market.timeZone)
     }
 }

@@ -23,7 +23,7 @@
 
 ```sh
 umask 077
-git clone --branch 2.8.0-rc.1 --depth 1 https://github.com/RoyalLiang/PanBar.git
+git clone --branch 2.8.1-rc.1 --depth 1 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 swift build -c release --product panbar-monitor
 mkdir -p "$HOME/.panbar"

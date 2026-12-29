@@ -67,12 +67,22 @@ final class QuoteRefresher: ObservableObject {
 
     // The market polling loop is allowed to sleep after the close. Keep
     // a separate check for delayed bars, revisions and launch/wake catch-up.
+    // A manual poll must not cancel an already charged remote analysis or a live inspection.
+    func checkDueReviews() {
+        guard reviewProgress == nil else { return }
+        startReviewLoop(invalidatePlans: false)
+    }
+
     func reviewScheduleChanged() {
+        startReviewLoop(invalidatePlans: true)
+    }
+
+    private func startReviewLoop(invalidatePlans: Bool) {
         reviewTask?.cancel()
         reviewGeneration &+= 1
         reviewProgress = nil
         guard task != nil, !privacyHidden, !sleeping else { return }
-        watchAssistant.stopInspections()
+        if invalidatePlans { watchAssistant.stopInspections() }
         watchAssistant.loadReports()
         reviewTask = Task { [weak self] in
             while !Task.isCancelled {

@@ -342,12 +342,12 @@ final class AgentAutomationTests: XCTestCase {
             XCTFail("Preview sent a request")
             return []
         }
-        let preview = await agent.preview(g, symbol: b.symbol, events: [])
+        let preview = await agent.inspect(g, symbol: b.symbol, events: [], monitored: false, offline: false).items
         XCTAssertEqual(preview.map(\.context.cycle), [.daily, .weekly])
         let expected = try XCTUnwrap(AgentWork(grant: g, book: b, cycle: .daily, now: date, clock: clock))
         XCTAssertEqual(expected.request.prompt, preview.first?.request.prompt)
         XCTAssertEqual(expected.request.instructions, preview.first?.request.instructions)
-        let unknown = await agent.preview(g, symbol: apple, events: [])
+        let unknown = await agent.inspect(g, symbol: apple, events: [], monitored: false, offline: false).items
         XCTAssertTrue(unknown.isEmpty)
         XCTAssertEqual(agent.ledger(b.scope), AgentLedger())
         XCTAssertNil(defaults.data(forKey: "agent.background.v1"))
@@ -403,8 +403,10 @@ final class AgentAutomationTests: XCTestCase {
         }
         let visible = try await repository.watchReports(scope: plan.scope, now: date, clock: clock)
         XCTAssertTrue(visible.isEmpty)
-        let preview = await agent.preview(try grant(profile: p), symbol: plan.symbol, events: [])
-        XCTAssertTrue(preview.isEmpty)
+        let preview = await agent.inspect(
+            try grant(profile: p), symbol: plan.symbol, events: [], monitored: true, offline: false)
+        XCTAssertTrue(preview.items.isEmpty)
+        XCTAssertEqual(preview.checks.first?.state, .noPlan)
     }
     #endif
 
@@ -537,5 +539,191 @@ extension AgentAutomationTests {
         XCTAssertEqual(calls, 1)
         restored.validateProfiles([])
         XCTAssertTrue((restored.ledger(g.scope).baskets ?? []).isEmpty)
+    }
+}
+
+private actor AgentBarrier {
+    private var continuation: CheckedContinuation<Void, Never>?
+    var waiting: Bool { continuation != nil }
+    func wait() async { await withCheckedContinuation { continuation = $0 } }
+    func release() {
+        continuation?.resume()
+        continuation = nil
+    }
+}
+
+extension AgentAutomationTests {
+    func testBackgroundRejectsMixedOutputAndExtraSelectionsWithoutChangingManualReview() throws {
+        let job = try XCTUnwrap(AgentWork(grant: grant(), book: book(), cycle: .daily, now: f.now, clock: clock))
+        for answer in [
+            "F1|WHY\nF1|CHECK", "F1|WHY\nF99|WHY", "F1|WHY\nunsupported guidance",
+            "F1|WHY\nF2|CHECK\nF3|WHY\nF4|CHECK", "F1|WHY |",
+        ] {
+            XCTAssertThrowsError(try job.request.interpret(answer))
+        }
+        XCTAssertEqual(try job.request.interpret(" F1 | CHECK \r\nF2|WHY\n").count, 2)
+        let input = InsightRequest(
+            research: ResearchEvidence(symbol: f.symbol, day: "", signals: job.signals), chinese: false)
+        XCTAssertEqual(try input.interpret("F1|WHY\nF1|CHECK").count, 1)
+    }
+
+    func testCriteriaUseClosedPeriodsAndExplainMissingVolume() throws {
+        let b = try book()
+        let g = try grant()
+        for cycle in [AgentCycle.daily, .weekly] {
+            let work = try XCTUnwrap(AgentWork(grant: g, book: b, cycle: cycle, now: f.now, clock: clock))
+            let result = try work.report(nil, at: f.now)
+            let check = try XCTUnwrap(result.range?.criteria)
+            XCTAssertEqual(check.periods, cycle == .daily ? 20 : 10)
+            XCTAssertEqual(check.side, result.setup?.side)
+            XCTAssertEqual(check.entryGaps.isEmpty, check.side == .entry)
+            XCTAssertEqual(check.exitGaps.isEmpty, check.side == .exit)
+            var json = try XCTUnwrap(
+                JSONSerialization.jsonObject(with: JSONEncoder().encode(result)) as? [String: Any])
+            var range = try XCTUnwrap(json["range"] as? [String: Any])
+            range.removeValue(forKey: "criteria")
+            json["range"] = range
+            let restored = try JSONDecoder().decode(
+                AgentReport.self, from: JSONSerialization.data(withJSONObject: json))
+            XCTAssertNil(restored.range?.criteria)
+            XCTAssertEqual(restored.id, result.id)
+        }
+        let rows = Array(DeskFixture().plan().rows.suffix(21))
+        let exit = try XCTUnwrap(CandleCriteria(rows: rows, weekly: false, comparableVolume: false))
+        XCTAssertEqual(exit.side, .exit)
+        XCTAssertNil(exit.volumeRatio)
+        XCTAssertTrue(exit.entryGaps.contains(L("criteria.noVolume")))
+        XCTAssertTrue(exit.exitGaps.isEmpty)
+        XCTAssertNil(CandleCriteria(rows: Array(rows.dropFirst()), weekly: false, comparableVolume: true))
+        let at = try XCTUnwrap(QuoteClock.compact("20260622100500", market: .a))
+        let event = WatchEvent(symbol: f.symbol, kind: .fall, value: -0.04, at: at)
+        let live = try XCTUnwrap(AgentWork(grant: g, book: b, cycle: .live, event: event, now: at, clock: clock))
+        XCTAssertNotNil(live.range)
+        XCTAssertNil(live.range?.criteria)
+    }
+
+    @MainActor func testLiveInterruptsPendingWeeklyReviewAndDuplicateChecksDoNotDoubleCharge() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let p = try profile()
+        let b = try book()
+        let at = try XCTUnwrap(QuoteClock.compact("20260622100500", market: .a))
+        let g = try grant(AgentOptions(live: true, limit: 2), profile: p)
+        let barrier = AgentBarrier()
+        let probe = AgentProbe()
+        let agent = RemoteAgent(defaults: defaults, clock: clock, books: { _ in b }, profiles: { [p] }, now: { at }) {
+            input, _ in
+            if await probe.count() == 1 { await barrier.wait() }
+            return try input.interpret("F1|CHECK")
+        }
+        try agent.approve(g)
+        agent.schedule(scope: b.scope, keys: [b.id], active: [b.symbol])
+        for _ in 0..<300 {
+            if await barrier.waiting { break }
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        let started = await barrier.waiting
+        XCTAssertTrue(started)
+        XCTAssertNotNil(agent.activity)
+        XCTAssertEqual(agent.queueDepth, 1)
+        let event = WatchEvent(symbol: b.symbol, kind: .fall, value: -0.04, at: at)
+        let expired = WatchEvent(symbol: b.symbol, kind: .fall, value: -0.05, at: at.addingTimeInterval(-61))
+        for _ in 0..<2 {
+            agent.schedule(scope: b.scope, keys: [b.id], active: [b.symbol])
+            agent.schedule(scope: b.scope, keys: [], active: [b.symbol], events: [expired, event, event])
+        }
+        XCTAssertEqual(agent.queueDepth, 2)
+        let check = await agent.inspect(g, symbol: b.symbol, events: [event], monitored: true, offline: false)
+        XCTAssertEqual(check.checks.map(\.state), [.queued, .processing, .queued])
+        await barrier.release()
+        try await drain(agent)
+        let ledger = agent.ledger(b.scope)
+        XCTAssertEqual(ledger.used(at: at), 2)
+        XCTAssertEqual(ledger.reports.map(\.cycle), [.live, .daily])
+        XCTAssertNil(agent.activity)
+        XCTAssertEqual(agent.queueDepth, 0)
+        let final = await agent.inspect(g, symbol: b.symbol, events: [event], monitored: true, offline: false)
+        XCTAssertEqual(final.checks.map(\.state), [.completed, .completed, .budget])
+    }
+
+    @MainActor func testInspectionExplainsPlanGapsAndAccurateRetryTimeWithoutCost() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let p = try profile()
+        let g = try grant(profile: p)
+        let at = f.now
+        var plan = try book()
+        plan.plan.frequency = .daily
+        let b = plan
+        let agent = RemoteAgent(defaults: defaults, clock: clock, books: { _ in b }, profiles: { [p] }, now: { at }) {
+            _, _ in throw RemoteFailure.limited
+        }
+        let draft = await agent.inspect(g, symbol: b.symbol, events: [], monitored: false, offline: false)
+        XCTAssertEqual(draft.checks.map(\.state), [.noMonitoring, .needsApproval, .frequency])
+        try agent.approve(g)
+        let offline = await agent.inspect(g, symbol: b.symbol, events: [], monitored: true, offline: true)
+        XCTAssertEqual(offline.checks.map(\.state), [.noEvent, .offline, .frequency])
+        XCTAssertEqual(agent.ledger(b.scope).used(at: at), 0)
+        agent.schedule(scope: b.scope, keys: [b.id], active: [b.symbol])
+        try await drain(agent)
+        let limited = await agent.inspect(g, symbol: b.symbol, events: [], monitored: false, offline: false)
+        XCTAssertEqual(limited.checks[1].state, .cooldown(at.addingTimeInterval(3600)))
+        XCTAssertEqual(agent.ledger(b.scope).used(at: at), 1)
+        XCTAssertFalse(try XCTUnwrap(agent.ledger(b.scope).reports.first).remote)
+    }
+
+    @MainActor func testChangedBookCannotDiscardProviderPauseOrStartNextTask() async throws {
+        let plans = try DeskFixture().pair()
+        let symbols = Set(plans.map(\.symbol))
+        let at = f.now
+        let p = try profile()
+        let g = AgentGrant(scope: Portfolio.defaultID, symbols: symbols, options: AgentOptions(), profile: p)
+        for error in [RemoteFailure.authentication, .limited] {
+            let suite = UUID().uuidString
+            let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+            defer { defaults.removePersistentDomain(forName: suite) }
+            let reads = AgentProbe()
+            let agent = RemoteAgent(
+                defaults: defaults, clock: clock,
+                books: { id in
+                    var plan = plans.first { $0.id == id }
+                    if await reads.count() > 1 { plan?.stamp = UUID() }
+                    return plan
+                }, profiles: { [p] }, now: { at }
+            ) { _, _ in throw error }
+            try agent.approve(g)
+            agent.schedule(scope: g.scope, keys: plans.map(\.id), active: symbols)
+            try await drain(agent)
+            let state = agent.ledger(g.scope)
+            XCTAssertTrue(state.reports.isEmpty)
+            XCTAssertEqual(state.used(at: at), 1)
+            XCTAssertEqual(state.disabled, error == .authentication)
+            XCTAssertEqual(state.retryAfter, error == .limited ? at.addingTimeInterval(1800) : nil)
+        }
+    }
+
+    @MainActor func testSmallBudgetRotatesAwayFromMostRecentlyReviewedSymbol() async throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let plans = try DeskFixture().pair().sorted { $0.symbol.storageKey < $1.symbol.storageKey }
+        let p = try profile()
+        let at = f.now
+        let symbols = Set(plans.map(\.symbol))
+        let g = AgentGrant(
+            scope: Portfolio.defaultID, symbols: symbols, options: AgentOptions(weekly: false, limit: 1), profile: p)
+        let old = try XCTUnwrap(AgentWork(grant: g, book: plans[0], cycle: .daily, now: at, clock: clock))
+        let state = AgentLedger(grant: g, reports: [try old.report(nil, at: at.addingTimeInterval(-86400))])
+        defaults.set(try JSONEncoder().encode([Portfolio.defaultID.uuidString: state]), forKey: "agent.background.v1")
+        let agent = RemoteAgent(
+            defaults: defaults, clock: clock, books: { id in plans.first { $0.id == id } }, profiles: { [p] },
+            now: { at }
+        ) { input, _ in try input.interpret("F1|CHECK") }
+        agent.schedule(scope: g.scope, keys: plans.map(\.id), active: symbols)
+        try await drain(agent)
+        XCTAssertEqual(agent.ledger(g.scope).reports.first?.symbol, plans[1].symbol)
+        XCTAssertEqual(agent.ledger(g.scope).used(at: at), 1)
     }
 }

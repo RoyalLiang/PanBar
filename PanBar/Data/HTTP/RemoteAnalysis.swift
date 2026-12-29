@@ -166,13 +166,21 @@ struct RemoteAnalysisClient {
         }
     }
     private struct ChatReply: Decodable {
-        struct Choice: Decodable { let message: Message; let finish_reason: String? }
+        struct Reply: Decodable {
+            struct Tool: Decodable {}
+            let role, content: String
+            let refusal: String?
+            let tool_calls: [Tool]?
+            let function_call: Tool?
+        }
+        struct Choice: Decodable { let message: Reply; let finish_reason: String? }
         let choices: [Choice]
     }
     private struct MessagesReply: Decodable {
         struct Block: Decodable { let type: String; let text: String? }
         let content: [Block]
         let stop_reason: String?
+        let role: String?
     }
 
     // A connection test never has access to the portfolio or the current preview.
@@ -212,7 +220,10 @@ struct RemoteAnalysisClient {
     }
 
     func check(_ profile: RemoteProfile) async throws {
-        _ = try await send(profile, input: nil)
+        let value = try await send(profile, input: nil)
+        guard ["OK", "OK.", "OK。"].contains(value.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()) else {
+            throw AnalysisFailure.invalidOutput
+        }
     }
 
     func explain(_ input: InsightRequest, using profile: RemoteProfile) async throws -> [InsightFinding] {
@@ -258,8 +269,10 @@ struct RemoteAnalysisClient {
         let decoder = JSONDecoder()
         switch api {
         case .chat:
-            guard let choice = (try? decoder.decode(ChatReply.self, from: data))?.choices.first,
-                  choice.message.role == "assistant",
+            guard let reply = try? decoder.decode(ChatReply.self, from: data),
+                  reply.choices.count == 1, let choice = reply.choices.first,
+                  choice.message.role == "assistant", choice.message.refusal == nil,
+                  choice.message.tool_calls?.isEmpty != false, choice.message.function_call == nil,
                   choice.finish_reason == nil || choice.finish_reason == "stop"
             else { throw AnalysisFailure.invalidOutput }
             result = choice.message.content
@@ -270,6 +283,14 @@ struct RemoteAnalysisClient {
             result = try reply.answer()
         case .messages:
             guard let reply = try? decoder.decode(MessagesReply.self, from: data),
+                  reply.role == nil || reply.role == "assistant",
+                  reply.content.allSatisfy({ block in
+                      switch block.type {
+                      case "text": return block.text != nil
+                      case "thinking", "redacted_thinking": return true
+                      default: return false
+                      }
+                  }),
                   reply.stop_reason == nil || reply.stop_reason == "end_turn" || reply.stop_reason == "stop_sequence"
             else { throw AnalysisFailure.invalidOutput }
             result = reply.content.filter { $0.type == "text" }.compactMap(\.text).joined(separator: "\n")

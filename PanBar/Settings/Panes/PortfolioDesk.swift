@@ -42,7 +42,7 @@ struct ContinuousControls: View {
                         !assistant.settings.monitoring || !plan.valid || draft != assistant.settings)
                     Spacer()
                     if let url = URL(
-                        string: "https://github.com/RoyalLiang/PanBar/blob/2.8.0-rc.1/docs/MONITOR.md")
+                        string: "https://github.com/RoyalLiang/PanBar/blob/2.8.1-rc.1/docs/MONITOR.md")
                     {
                         Link(L("desk.guide"), destination: url)
                     }

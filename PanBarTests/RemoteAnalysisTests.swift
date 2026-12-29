@@ -33,6 +33,8 @@ private final class AnalysisFixture: URLProtocol {
             """#
         case "/v1/messages" where request.value(forHTTPHeaderField: "x-api-key") == token:
             response = #"{"content":[{"type":"thinking","thinking":"discard"},{"type":"text","text":"F2|单一标的价格上行"}],"stop_reason":"end_turn"}"#
+        case "/probe/chat/completions":
+            response = #"{"choices":[{"message":{"role":"assistant","content":"OK"},"finish_reason":"stop"}]}"#
         case "/echo/chat/completions":
             response = #"{"choices":[{"message":{"role":"assistant","content":"F2|fixture-secret"}}]}"#
         default:
@@ -202,5 +204,32 @@ final class RemoteAnalysisTests: XCTestCase {
         for bad in [cut, Data("{}".utf8), Data(repeating: 32, count: 262145)] {
             XCTAssertThrowsError(try client().decode(bad, status: 200, api: .chat))
         }
+    }
+}
+
+extension RemoteAnalysisTests {
+    func testProbeRejectsArbitraryNonemptyReplies() async throws {
+        let valid = try RemoteProfile(api: .chat, address: address + "/probe", model: "demo", key: key)
+        try await client().check(valid)
+        for api in RemoteAPI.allCases {
+            let profile = try RemoteProfile(api: api, address: address, model: "demo", key: key)
+            do {
+                try await client().check(profile)
+                XCTFail("Expected a connection-test acknowledgment")
+            } catch AnalysisFailure.invalidOutput {}
+        }
+    }
+
+    func testRejectsToolAndRefusalFieldsEvenAlongsideValidText() throws {
+        for extra in [#""tool_calls":[{}]"#, #""function_call":{}"#, #""refusal":"no""#] {
+            let json = #"{"choices":[{"message":{"role":"assistant","content":"F1|WHY",\#(extra)}}]}"#
+            XCTAssertThrowsError(try client().decode(Data(json.utf8), status: 200, api: .chat))
+        }
+        for type in ["tool_use", "server_tool_use", "refusal", "unknown"] {
+            let json = #"{"role":"assistant","content":[{"type":"text","text":"F1|WHY"},{"type":"\#(type)"}]}"#
+            XCTAssertThrowsError(try client().decode(Data(json.utf8), status: 200, api: .messages))
+        }
+        let wrong = #"{"role":"user","content":[{"type":"text","text":"F1|WHY"}]}"#
+        XCTAssertThrowsError(try client().decode(Data(wrong.utf8), status: 200, api: .messages))
     }
 }

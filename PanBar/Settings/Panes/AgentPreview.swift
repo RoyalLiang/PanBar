@@ -6,8 +6,8 @@ struct AgentPreview: View {
     let grant: AgentGrant
     @Environment(\.dismiss) private var dismiss
     @State private var selected: SymbolID?
-    @State private var group: BasketWork?
-    @State private var content: [AgentWork]?
+    @EnvironmentObject private var refresher: QuoteRefresher
+    @State private var content: AgentInspection?
     private var symbols: [SymbolID] { grant.symbols.sorted { $0.storageKey < $1.storageKey } }
     private var current: SymbolID? { selected ?? symbols.first }
 
@@ -25,7 +25,8 @@ struct AgentPreview: View {
             Text(L("auto.previewInfo")).font(.callout).foregroundColor(.secondary).fixedSize(
                 horizontal: false, vertical: true)
             if let content {
-                AgentPreviewContent(items: content, live: grant.options.live, group: group)
+                AgentPreviewContent(
+                    items: content.items, live: grant.options.live, group: content.group, checks: content.checks)
             } else {
                 Spacer()
                 ProgressView().frame(maxWidth: .infinity)
@@ -40,12 +41,14 @@ struct AgentPreview: View {
         .task(id: current) {
             content = nil
             guard let symbol = current else { return }
-            let items = await assistant.remote.preview(grant, symbol: symbol, events: assistant.events)
-            let basket = await assistant.remote.basketPreview(
-                grant, members: symbols.filter { $0.market == symbol.market })
-            guard !Task.isCancelled else { return }
-            group = basket
-            content = items
+            let settings = assistant.settings
+            let monitored = settings.monitoring && settings.symbols(in: refresher.snapshot).contains(symbol)
+            let snapshot = await assistant.remote.inspect(
+                grant, symbol: symbol, events: assistant.events, monitored: monitored, offline: refresher.isOffline)
+            guard !Task.isCancelled, !refresher.privacyHidden, grant.scope == refresher.snapshot.portfolioID else {
+                return
+            }
+            content = snapshot
         }
     }
 }
@@ -54,9 +57,23 @@ struct AgentPreviewContent: View {
     let items: [AgentWork]
     let live: Bool
     var group: BasketWork? = nil
+    var checks: [AgentInspection.Check] = []
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                if !checks.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(L("audit.title"), systemImage: "checklist").font(.headline)
+                        ForEach(Array(checks.enumerated()), id: \.offset) { _, check in
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(verbatim: check.title).fontWeight(.medium).fixedSize()
+                                Spacer(minLength: 0)
+                                Text(verbatim: check.state.detail).multilineTextAlignment(.trailing)
+                                    .foregroundColor(.secondary)
+                            }.font(.callout)
+                        }
+                    }.padding(12).background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
+                }
                 if let group {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L("desk.groupAI")).font(.headline)
@@ -65,9 +82,9 @@ struct AgentPreviewContent: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
                 }
-                if items.isEmpty && group == nil {
+                if checks.isEmpty && items.isEmpty && group == nil {
                     Text(L("auto.previewMissing")).foregroundColor(.secondary)
-                } else if live, !items.contains(where: { $0.context.cycle == .live }) {
+                } else if checks.isEmpty, live, !items.contains(where: { $0.context.cycle == .live }) {
                     Text(L("auto.previewMissingLive")).font(.callout).foregroundColor(.secondary)
                 }
                 ForEach(items, id: \.key) { work in
@@ -82,6 +99,30 @@ struct AgentPreviewContent: View {
                         .padding(12).background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).textSelection(.enabled)
+        }
+    }
+}
+
+extension AgentReadiness {
+    fileprivate var detail: String {
+        switch self {
+        case .ready: return L("audit.ready")
+        case .completed: return L("audit.done")
+        case .paused: return L("auto.paused")
+        case .budget: return L("auto.budget")
+        case .cooldown(let time):
+            return L("auto.retry") + " " + time.formatted(date: .abbreviated, time: .shortened)
+        case .needsApproval: return L("audit.approve")
+        case .noPlan: return L("auto.empty")
+        case .frequency: return L("audit.frequency")
+        case .incomplete: return L("audit.incomplete")
+        case .noEvent: return L("auto.previewMissingLive")
+        case .noMonitoring: return L("audit.monitor")
+        case .noGroup: return L("audit.group")
+        case .offline: return L("auto.offline")
+        case .processing: return L("audit.processing")
+        case .queued: return L("audit.queued")
+        case .previewOnly: return L("audit.previewOnly")
         }
     }
 }

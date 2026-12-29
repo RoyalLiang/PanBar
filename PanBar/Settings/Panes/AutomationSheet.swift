@@ -25,7 +25,7 @@ struct ReviewRunStatus: View {
                 }
             }
             if refresher.reviewProgress != nil || refresher.lastReviewCheck != nil { Spacer() }
-            Button(L("agent.check")) { refresher.reviewScheduleChanged() }
+            Button(L("agent.check")) { refresher.checkDueReviews() }
                 .disabled(refresher.reviewProgress != nil)
                 .help(L("agent.checkHelp"))
         }.font(.caption).foregroundColor(.secondary).controlSize(.small)

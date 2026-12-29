@@ -19,6 +19,9 @@ struct RemoteAgentPane: View {
         let active = Set(snapshot.positions.map(\.holding.symbol) + snapshot.watchlist.map(\.symbol))
         return assistant.reports.map(\.symbol).filter(active.contains)
     }
+    private var filtered: [SymbolID] {
+        eligible.filter { SymbolSearch.matches(query, symbol: $0, name: snapshot.instrumentName($0)) }
+    }
     private var proposed: AgentGrant? {
         guard let profile, !selected.isEmpty, selected.isSubset(of: Set(eligible)) else { return nil }
         return AgentGrant(scope: snapshot.portfolioID, symbols: selected, options: options, profile: profile)
@@ -39,7 +42,7 @@ struct RemoteAgentPane: View {
                     }
                 }
                 if let saved = state.grant {
-                    AgentStatus(state: state, grant: saved, running: assistant.remote.running)
+                    AgentStatus(state: state, grant: saved, remote: assistant.remote)
                     Text(verbatim: saved.symbols.map(\.code).sorted().joined(separator: " · "))
                         .font(.caption).foregroundColor(.secondary)
                 } else {
@@ -118,10 +121,9 @@ struct RemoteAgentPane: View {
                 Text(L("auto.empty")).foregroundColor(.secondary).font(.callout)
             } else {
                 SearchBox(title: L("control.filter"), text: $query)
-                ForEach(
-                    eligible.filter { SymbolSearch.matches(query, symbol: $0, name: snapshot.instrumentName($0)) },
-                    id: \.self
-                ) { id in
+                Button(L("audit.select")) { selected.formUnion(filtered) }
+                    .disabled(filtered.allSatisfy(selected.contains))
+                ForEach(filtered, id: \.self) { id in
                     Toggle(
                         isOn: Binding(
                             get: { selected.contains(id) },
@@ -135,6 +137,8 @@ struct RemoteAgentPane: View {
             }
             if !selected.isSubset(of: Set(eligible)) {
                 Text(L("auto.removed")).font(.caption).foregroundColor(.orange)
+                Button(L("audit.prune")) { selected.formIntersection(eligible) }
+                    .disabled(assistant.reportError || eligible.isEmpty)
             }
         }
     }
@@ -167,7 +171,7 @@ struct RemoteAgentPane: View {
 private struct AgentStatus: View {
     let state: AgentLedger
     let grant: AgentGrant
-    let running: SymbolID?
+    let remote: RemoteAgent
     @EnvironmentObject private var refresher: QuoteRefresher
     private var paused: Bool {
         state.disabled || refresher.isOffline || state.used(at: Date()) >= grant.options.limit
@@ -179,14 +183,18 @@ private struct AgentStatus: View {
             Image(systemName: paused ? "pause.circle" : "checkmark.circle")
                 .foregroundColor(paused ? Color.orange : .green)
             Text(state.disabled ? L("auto.paused") : grant.options.style.title)
-            if let running {
-                ProgressView().controlSize(.small)
-                Text(verbatim: running.code)
-            }
             Spacer()
             Text(verbatim: "\(L("auto.used")) \(state.used(at: Date())) / \(grant.options.limit)")
                 .monospacedDigit()
         }.font(.callout)
+        if let activity = remote.activity {
+            HStack {
+                ProgressView().controlSize(.small)
+                Text(verbatim: activity)
+                Spacer()
+                Text(verbatim: L("audit.queued") + " " + String(remote.queueDepth)).monospacedDigit()
+            }.font(.caption)
+        }
         if refresher.isOffline { Text(L("auto.offline")).font(.caption).foregroundColor(.secondary) }
         if state.used(at: Date()) >= grant.options.limit {
             Text(L("auto.budget")).font(.caption).foregroundColor(.secondary)
@@ -215,7 +223,7 @@ struct AgentReports: View {
                 Button(L("watch.configure"), action: configure).controlSize(.small)
             }
             if let grant = state.grant {
-                AgentStatus(state: state, grant: grant, running: assistant.remote.running)
+                AgentStatus(state: state, grant: grant, remote: assistant.remote)
                 if grant.options.live && !assistant.settings.monitoring {
                     Text(L("auto.monitorHint")).font(.caption).foregroundColor(.orange)
                 }
@@ -261,6 +269,9 @@ struct AgentReportRow: View {
                 }
                 if let distances = report.range?.distances {
                     Text(verbatim: distances.detail).font(.caption).foregroundColor(.secondary)
+                }
+                if let criteria = report.range?.criteria {
+                    CriteriaSummary(criteria: criteria)
                 }
                 if let retest = report.retest {
                     Text(verbatim: L("auto.retest") + " · " + retest.detail).font(.callout)
@@ -308,5 +319,30 @@ struct AgentReportRow: View {
                 ).font(.caption).foregroundColor(.secondary)
             }
         }
+    }
+}
+
+/// Local checks stay visible even if the remote service omits a counterpoint.
+private struct CriteriaSummary: View {
+    let criteria: CandleCriteria
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(L("criteria.title")).fontWeight(.medium)
+            let ratio = criteria.volumeRatio.map { String(format: "%.2f×", $0) } ?? "—"
+            Text(
+                verbatim: "MA5 / MA\(criteria.periods) − 1   " + ResearchSignal.pct(criteria.meanSpread)
+                    + "   ·   " + L("lab.relative") + " " + ratio
+            )
+            .monospacedDigit().foregroundColor(.secondary)
+            line(L("watch.entry"), criteria.entryGaps)
+            line(L("watch.exit"), criteria.exitGaps)
+        }.font(.caption).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func line(_ title: String, _ gaps: [String]) -> some View {
+        let status = gaps.isEmpty ? L("criteria.met") : gaps.joined(separator: " · ")
+        return Text(verbatim: title + "   " + status)
+            .foregroundColor(gaps.isEmpty ? Color.primary : Color.secondary)
     }
 }

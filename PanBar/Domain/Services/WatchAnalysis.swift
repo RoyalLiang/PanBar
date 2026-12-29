@@ -1,5 +1,55 @@
 import Foundation
 
+/// The same closed-bar criteria drive both the signal and the local explanation
+/// of why it did or did not trigger. Never use candles after the chosen close.
+struct CandleCriteria: Codable, Equatable, Sendable {
+    let periods: Int
+    let aboveHigh, belowLow, meanSpread: Double
+    let volumeRatio: Double?
+    static let minimumVolume = 1.2
+
+    init?(rows: [PriceBar], weekly: Bool, comparableVolume: Bool) {
+        let count = weekly ? 10 : 20
+        guard rows.count == count + 1, let current = rows.last else { return nil }
+        let previous = rows.dropLast()
+        guard let high = previous.map(\.high).max(), let low = previous.map(\.low).min() else { return nil }
+        let volumes = previous.compactMap(\.volume)
+        let mean = volumes.reduce(0, +) / Double(count)
+        volumeRatio = comparableVolume && volumes.count == count && mean > 0 ? current.volume.map { $0 / mean } : nil
+        let fast = rows.suffix(5).map(\.close).reduce(0, +) / 5.0
+        let slow = rows.suffix(count).map(\.close).reduce(0, +) / Double(count)
+        periods = count
+        meanSpread = fast / slow - 1
+        aboveHigh = current.close / high - 1
+        belowLow = current.close / low - 1
+    }
+
+    var side: CandleSetup.Side? {
+        if aboveHigh > 0 && meanSpread > 0 && (volumeRatio ?? 0) >= Self.minimumVolume { return .entry }
+        if belowLow < 0 && meanSpread < 0 { return .exit }
+        return nil
+    }
+
+    var entryGaps: [String] {
+        var gaps = [String]()
+        if aboveHigh <= 0 { gaps.append(L("criteria.high")) }
+        if meanSpread <= 0 { gaps.append(L("criteria.up")) }
+        if let volumeRatio {
+            if volumeRatio < Self.minimumVolume { gaps.append(L("criteria.lowVolume")) }
+        } else {
+            gaps.append(L("criteria.noVolume"))
+        }
+        return gaps
+    }
+
+    var exitGaps: [String] {
+        var gaps = [String]()
+        if belowLow >= 0 { gaps.append(L("criteria.low")) }
+        if meanSpread >= 0 { gaps.append(L("criteria.down")) }
+        return gaps
+    }
+}
+
 /// Percentages only. The model never receives the price level or ticker.
 struct CandleSetup: Codable, Equatable, Sendable {
     enum Side: String, Codable, Sendable { case entry, exit }
@@ -19,26 +69,13 @@ struct CandleSetup: Codable, Equatable, Sendable {
 
     // One definition for live cards and rolling, point-in-time evaluations.
     init?(rows: [PriceBar], weekly: Bool, comparableVolume: Bool) {
-        let count = weekly ? 10 : 20
-        guard rows.count == count + 1, let current = rows.last else { return nil }
-        let previous = rows.dropLast()
-        guard let high = previous.map(\.high).max(), let low = previous.map(\.low).min() else { return nil }
-        let volumes = previous.compactMap(\.volume)
-        let mean = volumes.reduce(0, +) / Double(count)
-        let ratio = comparableVolume && volumes.count == count && mean > 0 ? current.volume.map { $0 / mean } : nil
-        let fast = rows.suffix(5).map(\.close).reduce(0, +) / 5.0
-        let slow = rows.suffix(count).map(\.close).reduce(0, +) / Double(count)
-        if current.close > high && fast > slow && (ratio ?? 0) >= 1.2 {
-            side = .entry
-            distance = current.close / high - 1
-        } else if current.close < low && fast < slow {
-            side = .exit
-            distance = current.close / low - 1
-        } else {
-            return nil
-        }
-        periods = count
-        volumeRatio = ratio
+        guard let criteria = CandleCriteria(rows: rows, weekly: weekly, comparableVolume: comparableVolume),
+            let side = criteria.side
+        else { return nil }
+        self.side = side
+        distance = side == .entry ? criteria.aboveHigh : criteria.belowLow
+        periods = criteria.periods
+        volumeRatio = criteria.volumeRatio
     }
 
     var detail: String {

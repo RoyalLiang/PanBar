@@ -12,6 +12,12 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
+## 2.8.1 · Task diagnostics and close conditions
+
+- In **Market assistant → Remote agent**, filter instruments and choose **Preview and diagnose** to check evidence, consent, queue status and the earliest retry time without using model quota.
+- Expand a new daily or weekly report in **Brief** to check range breaks, moving averages and volume. Checking due plans keeps ongoing requests alive. Fresh intraday events take priority over queued close reviews.
+- Portfolio menus show the selected name. Holding and alert actions remain visible in compact windows, and the menu bar panel stays aligned across tabs.
+
 ## 2.8 · Signal tracking, portfolio research and continuous monitoring
 
 1. Enable automated reviews under **Research → Batch plans**. Open **Market assistant → Remote agent** and review the endpoint, instruments, tasks and request limit. Background requests are off by default. Intraday checks also need **Live monitor**.

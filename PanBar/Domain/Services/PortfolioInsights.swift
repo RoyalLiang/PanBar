@@ -360,14 +360,20 @@ struct InsightRequest: Sendable {
         for line in text.split(whereSeparator: \.isNewline) {
             let parts = line.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
             if topic == .research {
+                // A paid background report must not attribute a partial or mixed
+                // answer to the model. Interactive review retains its line filter.
+                if agentContext != nil && findings.count == 3 { throw AnalysisFailure.invalidOutput }
                 guard parts.count == 2, let item = facts.first(where: { $0.id == parts[0] }),
                     let signal = researchSignals[item.id], ["WHY", "CHECK"].contains(parts[1]),
                     focus != .verify || parts[1] == "CHECK",
                     used.insert(item.id).inserted
-                else { continue }
+                else {
+                    if agentContext != nil { throw AnalysisFailure.invalidOutput }
+                    continue
+                }
                 findings.append(
                     InsightFinding(fact: item, explanation: parts[1] == "CHECK" ? signal.check : signal.explanation))
-                if findings.count == 3 { break }
+                if agentContext == nil && findings.count == 3 { break }
                 continue
             }
             guard parts.count == 2, let fact = facts.first(where: { $0.id == parts[0] }),

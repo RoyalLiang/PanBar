@@ -1,6 +1,132 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "audit.previewOnly" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview only. Past events are never replayed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅供预览，已发生的异动不会补发" } }
+      }
+    },
+    "audit.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Task readiness" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "任务诊断" } }
+      }
+    },
+    "audit.ready" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Evidence ready for the next check" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "证据已齐，等待调度核对" } }
+      }
+    },
+    "audit.done" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Already reviewed this version" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该版本已完成复核" } }
+      }
+    },
+    "audit.approve" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Evidence ready. Confirm the current authorization." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "证据已齐，当前选择尚未授权" } }
+      }
+    },
+    "audit.frequency" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enable this frequency in Batch plans." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请在批量计划启用该周期" } }
+      }
+    },
+    "audit.incomplete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the latest verified close, calendar and missing data." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请核对最近收盘日期、交易日历及缺失数据" } }
+      }
+    },
+    "audit.monitor" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enable monitoring and include this instrument." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请开启自动盯盘并将标的加入盯盘范围" } }
+      }
+    },
+    "audit.group" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Need two or more daily plans in this market and all their verified closes for the same day." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同一市场需至少两只日线计划，且所有成员的同日收盘数据须完整" } }
+      }
+    },
+    "audit.processing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复核中" } }
+      }
+    },
+    "audit.queued" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Queued" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "排队中" } }
+      }
+    },
+    "audit.select" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select all filtered results" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选中全部筛选结果" } }
+      }
+    },
+    "audit.prune" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove unavailable selections" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除已失效的选择" } }
+      }
+    },
+    "criteria.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close conditions · local check" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘条件 · 本机核对" } }
+      }
+    },
+    "criteria.met" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Conditions met" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "条件已满足" } }
+      }
+    },
+    "criteria.high" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close not above prior high" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘未突破上沿" } }
+      }
+    },
+    "criteria.up" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fast average not above slow" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "短均线未高于长均线" } }
+      }
+    },
+    "criteria.lowVolume" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume below 1.2×" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "量比低于 1.2 倍" } }
+      }
+    },
+    "criteria.noVolume" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume not comparable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交量缺失或不可比" } }
+      }
+    },
+    "criteria.low" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close not below prior low" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘未跌破下沿" } }
+      }
+    },
+    "criteria.down" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fast average not below slow" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "短均线未低于长均线" } }
+      }
+    },
     "block.invalid" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter 1 to 10,000 for the threshold" } },
@@ -537,8 +663,8 @@
     },
     "auto.preview" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local preview" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机预览" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview and diagnose" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机预览与诊断" } }
       }
     },
     "auto.previewTitle" : {

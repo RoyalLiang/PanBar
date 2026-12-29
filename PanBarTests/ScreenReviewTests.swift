@@ -150,13 +150,19 @@ final class ScreenReviewTests: XCTestCase {
         let grant = AgentGrant(scope: sample.scope, symbols: [symbol], options: AgentOptions(), profile: profile)
         let work = try XCTUnwrap(
             AgentWork(grant: grant, book: sample, cycle: .daily, now: f.now, clock: MarketClock()))
-        try await capture(AgentPreviewContent(items: [work], live: false).padding(16), "agent-input", 550, 588)
+        let inspection = await RemoteAgent(
+            defaults: .standard, clock: MarketClock(), books: { [sample] _ in sample }, profiles: { [] },
+            now: { [date = f.now] in date }
+        ).inspect(grant, symbol: symbol, events: [], monitored: false, offline: true)
+        try await capture(
+            AgentPreviewContent(items: [work], live: false, checks: inspection.checks).padding(16),
+            "agent-input", 550, 740)
         let response = try work.request.interpret("F1|WHY\nF2|CHECK")
         let report = try work.report(response, at: f.now)
         try await capture(
             Form {
                 Section(L("auto.reports")) { AgentReportRow(report: report, snapshot: snap, expanded: true) }
-            }.formStyle(.grouped), "agent-report", 535, 604, dark: true)
+            }.formStyle(.grouped), "agent-report", 535, 748, dark: true)
         let desk = DeskFixture()
         let plans = try desk.pair()
         let rows = plans.map { WatchReport(book: $0, calendar: f.grid) }
@@ -274,8 +280,9 @@ final class ScreenReviewTests: XCTestCase {
         try await capture(
             RemoteProfileEditor(draft: ProfileDraft(), save: { _ in }), "edit-model", 480, 370)
         try await capture(
-            DecisionEditor(note: DecisionNote(scope: account.id, market: .a, now: Date()),
-                           original: nil, saved: {}), "edit-notes", 490, 530, dark: true)
+            DecisionEditor(
+                note: DecisionNote(scope: account.id, market: .a, now: Date()),
+                original: nil, saved: {}), "edit-notes", 490, 530, dark: true)
         try await capture(
             CashLedgerSheet(account: account, currency: .cny), "edit-cash", 660, 605)
         try await capture(
