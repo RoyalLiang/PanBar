@@ -27,6 +27,7 @@ let package = Package(
     targets: [
         .target(name: "PanBarCore", dependencies: libraries, path: "PanBar",
                 exclude: excluded, sources: sources),
+        .executableTarget(name: "panbar-monitor", dependencies:["PanBarCore"], path:"Monitor"),
         .testTarget(name: "PanBarCoreTests", dependencies: ["PanBarCore"] + libraries, path: "PanBarTests")
     ]
 )

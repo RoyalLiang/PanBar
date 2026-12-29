@@ -88,6 +88,20 @@ struct InsightRequest: Sendable {
         return copy
     }
 
+    init(basket: ResearchBasket, style: AgentStyle, at now: Date) {
+        topic = .research
+        chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
+        timestamp = now
+        facts = []
+        focus = style == .defense ? .risk : .highlights
+        agentContext = AgentContext(cycle:.daily,style:style,tolerance:basket.threshold,basket:true)
+        for (index,signal) in basket.facts.enumerated() {
+            let id = "F\(index+1)"
+            facts.append(InsightFact(id:id,localSymbol:nil,detail:signal.detail))
+            researchSignals[id] = signal
+        }
+    }
+
     init(research: ResearchEvidence, chinese: Bool, at now: Date = Date()) {
         topic = .research
         self.chinese = chinese

@@ -198,7 +198,7 @@ actor ProviderOrchestrator: QuoteProvider {
             return freshAlternative(to: pid, enabled: enabled, at: at)
         })
         let order = enabled.filter { !deferred.contains($0) } + enabled.filter(deferred.contains)
-        for pid in order where !pending.isEmpty {
+        for (index,pid) in order.enumerated() where !pending.isEmpty {
             guard !Task.isCancelled, version == generation, let provider = providers[pid] else { return [:] }
             let previous = health[market]?[pid]
             // Transport errors and rate limits are hard cooldowns.
@@ -206,7 +206,13 @@ actor ProviderOrchestrator: QuoteProvider {
             let started = ProcessInfo.processInfo.systemUptime
             let remaining = 3 - (started - start)
             if liveA && remaining < 0.15 { break }
-            let budget = liveA ? min(remaining, order.last == pid ? 3 : 1.5) : nil
+            // Reserve time for an enabled third source if two upstreams hang.
+            let waiting = order.dropFirst(index + 1).filter { candidate in
+                guard let h = health[market]?[candidate], h.staleRounds == 0, let until=h.retryAfter else {return true}
+                return until <= at
+            }.count
+            let share = waiting == 0 ? remaining : min(1.5,remaining/Double(min(3,waiting+1)))
+            let budget = liveA ? share : nil
             let batch = pending.sorted { $0.code < $1.code }
             let response = await Self.request(provider, batch: batch, budget: budget)
             guard version == generation, !Task.isCancelled else { return [:] }

@@ -1,6 +1,348 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "desk.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio research" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合投研" } }
+      }
+    },
+    "desk.open" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review signals" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看研判与信号" } }
+      }
+    },
+    "desk.note" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review verified closes by market. Track setups after 1, 5 and 20 sessions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按市场汇总已核实的收盘数据，跟踪买卖点后 1、5、20 个交易日表现。" } }
+      }
+    },
+    "desk.two" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select at least two instruments with daily reviews in one market." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请在同一市场选择至少两只已启用日线复盘的标的。" } }
+      }
+    },
+    "desk.always" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Continuous monitoring" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全天候盯盘" } }
+      }
+    },
+    "desk.stay" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prevent idle sleep during watched sessions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易期间防止 Mac 自动休眠" } }
+      }
+    },
+    "desk.stayHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Applies only while a watched market is open. Uses more power. Closing the lid, manual sleep or quitting stops local monitoring." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只在监控范围内有市场开盘时生效，可能增加耗电。合盖、手动休眠或退出后，本机停止监控。" } }
+      }
+    },
+    "desk.warn" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Quote gap and recovery notifications" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "行情中断与恢复通知" } }
+      }
+    },
+    "desk.lost" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Quotes have been missing for at least a minute. Check data sources." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分行情已连续缺失至少一分钟，请检查数据源。" } }
+      }
+    },
+    "desk.restored" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "All monitored quotes are current again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "监控范围内的实时行情已恢复。" } }
+      }
+    },
+    "desk.coverage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current quotes / open instruments" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "有效报价 / 盘中标的" } }
+      }
+    },
+    "desk.active" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Idle sleep prevented" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "防休眠生效中" } }
+      }
+    },
+    "desk.relay" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Always-on host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "常在线主机" } }
+      }
+    },
+    "desk.export" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Export monitor plan…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出盯盘配置…" } }
+      }
+    },
+    "desk.exportHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exports saved scope, feeds and thresholds. Plain text includes symbols, no positions, costs or keys. Deployment is separate." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出当前已保存的监控范围、行情源和阈值。明文包含代码，不含持仓数量、成本或密钥。需要自行部署，导出不会启动服务。" } }
+      }
+    },
+    "desk.guide" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Deployment guide" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机部署指南" } }
+      }
+    },
+    "desk.noPlan" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save monitoring and enable a supported feed. Limit 200 symbols." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先保存监控设置，并选用支持的行情源。最多 200 只。" } }
+      }
+    },
+    "desk.eval" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Signal tracking" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "信号跟踪" } }
+      }
+    },
+    "desk.total" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close overview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘概览" } }
+      }
+    },
+    "desk.samples" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reviewed / held instruments" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已核实日线 / 持仓标的" } }
+      }
+    },
+    "desk.largest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Top holding" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最大持仓" } }
+      }
+    },
+    "desk.riskWeight" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Flagged weight" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关注仓位" } }
+      }
+    },
+    "desk.stress" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio shock" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合情景影响" } }
+      }
+    },
+    "desk.explain" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Flagged holdings have an exit setup or a drawdown breach. Scenario applies the indicated drop to them, holding FX and other prices constant. Only verified daily plans count." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关注仓位包含卖点观察或回撤触线的持仓。按这些股票同时下跌至设定跌幅测算，其余价格与汇率不变，仅覆盖有效日线。" } }
+      }
+    },
+    "desk.noValuation" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exposure unavailable while quotes or FX are missing or stale." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "估值不完整或数据有延迟，暂不计算仓位影响。" } }
+      }
+    },
+    "desk.noDaily" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No verified daily reviews. Check plans and dates." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无已核实的日线复盘。请检查批量计划与行情日期。" } }
+      }
+    },
+    "desk.all" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Both" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部方向" } }
+      }
+    },
+    "desk.buy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Entry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买点" } }
+      }
+    },
+    "desk.sell" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卖点" } }
+      }
+    },
+    "desk.period" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Horizon" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "观察期" } }
+      }
+    },
+    "desk.rate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Direction hits / measured" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "方向命中 / 到期样本" } }
+      }
+    },
+    "desk.mean" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mean directional move" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "平均方向收益" } }
+      }
+    },
+    "desk.pending" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pending" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未到期" } }
+      }
+    },
+    "desk.missing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Gap" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺报" } }
+      }
+    },
+    "desk.bound" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Original boundary" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "原信号边界" } }
+      }
+    },
+    "desk.worst" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Worst adverse close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最不利收盘偏离" } }
+      }
+    },
+    "desk.studyHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replays setups over 90 sessions. Rows show actual price moves. A rise after entry or a fall after exit counts as a hit. Exit returns are inverted in the average. Flat counts as a miss. Gaps and pending outcomes are excluded. No fills assumed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "回看最近 90 个交易日的收盘形态，表内为标的实际涨跌。买点后上涨、卖点后下跌计为命中。汇总时卖点收益反向计，平盘计未命中。未到期与缺报不纳入分母。回算不代表实际成交。" } }
+      }
+    },
+    "desk.none" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No confirmed setups match." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次筛选没有已确认的信号。" } }
+      }
+    },
+    "desk.aiChecked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remotely reviewed setups" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端复核过的信号" } }
+      }
+    },
+    "desk.trades" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closing prints" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘分笔样本" } }
+      }
+    },
+    "desk.periods" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "sessions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易日" } }
+      }
+    },
+    "desk.reports" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Group reports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合研报" } }
+      }
+    },
+    "desk.deferred" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pending review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "待复核" } }
+      }
+    },
+    "desk.setups" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reviewed / entry / exit setups" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "样本 / 买点观察 / 卖点观察" } }
+      }
+    },
+    "desk.breadth" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Up / down / valid · equal-weight change" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上涨 / 下跌 / 有效样本 · 等权涨跌" } }
+      }
+    },
+    "desk.conflict" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Conflicts / high volume" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分歧 / 放量标的" } }
+      }
+    },
+    "desk.risk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "20-day drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "20 日最大回撤" } }
+      }
+    },
+    "desk.setupsHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Counts confirmed closes only. Common factors may drive simultaneous signals." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只统计收盘确认的形态，同向集中可能来自共同市场因素。" } }
+      }
+    },
+    "desk.breadthHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Each security has equal weight here. Exposure and FX affect actual returns." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "这里按标的等权计算。持仓权重和汇率会影响实际收益。" } }
+      }
+    },
+    "desk.conflictHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Conflicts cover time frames, price and volume or ratings. High volume starts at 1.5×." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分歧包括日周线、量价或机构观点冲突。放量指相对成交量至少 1.5 倍。" } }
+      }
+    },
+    "desk.riskHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only securities with enough consecutive closes enter the denominator." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分母只包含连续收盘数据足够计算回撤的标的。" } }
+      }
+    },
+    "desk.checkSetups" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify the original range and first invalidation." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对原区间和突破后的首次失效日期。" } }
+      }
+    },
+    "desk.checkBreadth" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compare with holdings to check for outsize contributions from large positions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "与实际持仓权重对照，检查是否由少数重仓股主导。" } }
+      }
+    },
+    "desk.checkConflict" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check conflicts and sample coverage. Volume does not identify the buyer." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "逐项检查分歧和成交样本覆盖，防止将放量直接解读为买入。" } }
+      }
+    },
+    "desk.checkRisk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check exposed weights, the stress scenario and missing reports." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复核触线标的的仓位和组合压力测算，检查缺报。" } }
+      }
+    },
+    "desk.groupAI" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio close review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "组合收盘研判" } }
+      }
+    },
+    "desk.groupConsent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "An additional aggregate request for each market with at least two selected instruments and complete daily reviews. Sends counts and equal-weight moves, never weights or P&L. Shares the daily limit." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同一市场至少两只已授权标的且日线齐全时，另发一份涨跌、形态和风险数量汇总。共用每日额度，不发送仓位和盈亏。" } }
+      }
+    },
     "auto.preview" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Local preview" } },

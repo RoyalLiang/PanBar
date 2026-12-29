@@ -55,6 +55,15 @@ struct RemoteAgentPane: View {
                 }
                 Toggle(L("auto.daily"), isOn: $options.daily)
                 Toggle(L("auto.weekly"), isOn: $options.weekly)
+                Toggle(
+                    L("desk.groupAI"),
+                    isOn: Binding(get: { options.portfolio == true }, set: { options.portfolio = $0 ? true : nil }))
+                if options.portfolio == true {
+                    Text(L("desk.groupConsent")).font(.caption).foregroundColor(.secondary)
+                    if !Dictionary(grouping: selected, by: { $0.market }).values.contains(where: { $0.count >= 2 }) {
+                        Text(L("desk.two")).font(.caption).foregroundColor(.orange)
+                    }
+                }
                 Picker(L("auto.style"), selection: $options.style) {
                     ForEach(AgentStyle.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
@@ -140,6 +149,7 @@ struct RemoteAgentPane: View {
             cycles + " · " + options.style.title,
             L("auto.tolerance") + " \(options.tolerance)% · " + L("auto.cap") + " \(options.limit)",
             L("auto.privacy"),
+            options.portfolio == true ? L("desk.groupConsent") : "",
             state.grant != nil && proposed != state.grant ? L("auto.replaces") : "",
         ].joined(separator: "\n")
     }
@@ -209,9 +219,15 @@ struct AgentReports: View {
                 if grant.options.live && !assistant.settings.monitoring {
                     Text(L("auto.monitorHint")).font(.caption).foregroundColor(.orange)
                 }
-                if state.reports.isEmpty && !state.disabled && !refresher.isOffline {
-                    Text(grant.options.daily || grant.options.weekly ? L("auto.wait") : L("auto.waitLive"))
-                        .font(.caption).foregroundColor(.secondary)
+                if let group = state.baskets?.first {
+                    BasketReportRow(item: group)
+                }
+                if state.reports.isEmpty && (state.baskets ?? []).isEmpty && !state.disabled && !refresher.isOffline {
+                    Text(
+                        grant.options.daily || grant.options.weekly || grant.options.portfolio == true
+                            ? L("auto.wait") : L("auto.waitLive")
+                    )
+                    .font(.caption).foregroundColor(.secondary)
                 }
                 ForEach(state.reports.prefix(showAll ? 40 : 3)) { report in
                     AgentReportRow(report: report, snapshot: snapshot)

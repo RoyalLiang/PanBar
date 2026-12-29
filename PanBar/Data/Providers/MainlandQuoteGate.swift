@@ -63,7 +63,9 @@ struct MainlandQuoteGate {
                 return false
             }
         }
-        candidates[symbol] = nil
+        // A lagging backup can repeat an older accepted quote while the
+        // primary is proving a more recent move. Keep only newer evidence.
+        candidates[symbol] = candidates[symbol]?.filter { $0.value.timestamp > quote.timestamp }
         accepted[symbol] = quote
         return true
     }

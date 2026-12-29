@@ -17,6 +17,10 @@ enum ResearchQuestion: String, CaseIterable, Codable, Sendable, Identifiable {
 /// Only typed statistics cross the model boundary. Issuer, analyst, price,
 /// timestamp, analyst text, account, and the original file never enter it.
 enum ResearchSignal: Codable, Equatable, Sendable {
+    case basketSetups(Int,Int,Int)
+    case basketBreadth(Int,Int,Int,Double)
+    case basketConflict(Int,Int)
+    case basketRisk(Int,Int,Int)
     case intraday(WatchEvent.Kind, Double)
     case liveRange(Double, Double)
     case channel(Int, Double, Double)
@@ -60,6 +64,10 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     var detail: String {
         let pct = Self.pct
         switch self {
+        case .basketSetups(let n,let a,let b): return L("desk.setups") + " \(n) / \(a) / \(b)"
+        case .basketBreadth(let a,let b,let n,let move): return L("desk.breadth") + " \(a) / \(b) / \(n) · " + pct(move)
+        case .basketConflict(let a,let b): return L("desk.conflict") + " \(a) / \(b)"
+        case .basketRisk(let threshold,let count,let n): return L("desk.risk") + " ≥\(threshold)% · \(count) / \(n)"
         case .intraday(let kind, let change): return L("watch.live") + " · " + kind.title + " " + pct(change)
         case .liveRange(let change, let drawdown):
             return L("auto.liveRange") + " " + pct(change) + " / " + pct(drawdown)
@@ -105,6 +113,10 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     }
     var explanation: String {
         switch self {
+        case .basketSetups: return L("desk.setupsHelp")
+        case .basketBreadth: return L("desk.breadthHelp")
+        case .basketConflict: return L("desk.conflictHelp")
+        case .basketRisk: return L("desk.riskHelp")
         case .intraday, .liveRange: return L("watch.liveWhy")
         case .channel: return L("auto.channelHelp")
         case .setup(let trigger): return trigger.side == .entry ? L("watch.entryWhy") : L("watch.exitWhy")
@@ -124,6 +136,13 @@ enum ResearchSignal: Codable, Equatable, Sendable {
         }
     }
     var check: String {
+        switch self {
+        case .basketSetups: return L("desk.checkSetups")
+        case .basketBreadth: return L("desk.checkBreadth")
+        case .basketConflict: return L("desk.checkConflict")
+        case .basketRisk: return L("desk.checkRisk")
+        default: break
+        }
         switch topic {
         case .volume: return L("lab.verifyVol")
         case .consensus: return L("lab.verifyReport")

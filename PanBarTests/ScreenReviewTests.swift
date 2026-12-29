@@ -107,7 +107,7 @@ final class ScreenReviewTests: XCTestCase {
         for section in 1...3 {
             try await capture(
                 WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: section == 3 ? nil : options)
-                    .panBarControls(), "watch-\(section)", 540, section == 3 ? 980 : 640, dark: section == 2)
+                    .panBarControls(), "watch-\(section)", 540, section == 3 ? 1050 : (section == 2 ? 880:640), dark: section == 2)
         }
         options.profit.minutes = [9 * 60 + 31, 13 * 60, 15 * 60 + 30]
         options.focus.minutes = [9 * 60 + 20, 13 * 60 + 5, 14 * 60 + 55]
@@ -125,6 +125,20 @@ final class ScreenReviewTests: XCTestCase {
         try await capture(Form {
             Section(L("auto.reports")) { AgentReportRow(report: report, snapshot: snap, expanded: true) }
         }.formStyle(.grouped), "agent-report", 535, 604, dark: true)
+        let desk=DeskFixture()
+        let plans=try desk.pair()
+        let rows=plans.map { WatchReport(book:$0,calendar:f.grid) }
+        try await capture(PortfolioBriefView(snapshot:desk.snapshot(),reports:rows,tolerance:8),"desk-summary",608,635)
+        try await capture(SignalStudyView(observations:rows.flatMap(\.study),issued:[]),"desk-signals",608,620,dark:true)
+        let groupGrant=AgentGrant(scope:sample.scope,symbols:[symbol,other],options:AgentOptions(portfolio:true),profile:profile)
+        let prepared=await BasketWork.prepare(plans,grant:groupGrant,now:f.now,clock:MarketClock())
+        let group=try XCTUnwrap(prepared)
+        let choice=try group.request.interpret("F1|CHECK\nF4|WHY")
+        let brief=try group.report(choice,at:f.now)
+        try await capture(Form {
+            Section(L("desk.reports")) {BasketReportRow(item:brief,expanded:true)}
+        }.formStyle(.grouped),"desk-report",560,346)
+        try await capture(AgentPreviewContent(items:[],live:false,group:group).padding(14),"desk-preview",550,380,dark:true)
         let choices = [symbol, other].map { ChoiceItem(id: $0, symbol: $0, name: snap.instrumentName($0)) }
         try await capture(
             VStack {

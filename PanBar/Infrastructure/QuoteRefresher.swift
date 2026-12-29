@@ -333,6 +333,7 @@ final class QuoteRefresher: ObservableObject {
 
     private func recomputePace() {
         let markets = Set(Market.allCases.filter { clock.status($0) == .open })
+        if task != nil { watchAssistant.updateActivity(open:markets) }
         if markets != openMarkets {
             let justClosed = !openMarkets.subtracting(markets).isEmpty
             if !markets.subtracting(openMarkets).isEmpty { lastPoll = -.infinity }

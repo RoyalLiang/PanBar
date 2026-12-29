@@ -32,6 +32,27 @@ final class WatchAssistant: ObservableObject {
     private var scope: UUID?
     private var awaitingSnapshot = false
     private var running = false
+    private var activity: NSObjectProtocol?
+    @Published private(set) var coverage = WatchCoverage()
+    @Published private(set) var holdingAwake = false
+
+    func updateActivity(open: Set<Market>) {
+        let enabled = running && !suspended && !awaitingSnapshot && settings.monitoring
+            && refresher?.privacyHidden == false && refresher?.isOffline == false
+        let active = enabled && !open.isEmpty && (refresher.map { ref in
+            settings.symbols(in: ref.snapshot).contains { open.contains($0.market) }
+        } ?? false)
+        if !active, coverage.checked != nil { coverage = WatchCoverage() }
+        let keep = active && settings.keepAwake == true
+        if keep && activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(options: [.idleSystemSleepDisabled], reason: L("desk.stay"))
+            holdingAwake = true
+        } else if !keep, let token = activity {
+            ProcessInfo.processInfo.endActivity(token)
+            activity = nil
+            holdingAwake = false
+        }
+    }
 
     init(clock: MarketClock, portfolios: PortfolioRepository, defaults: UserDefaults = .standard) {
         self.clock = clock
@@ -67,6 +88,7 @@ final class WatchAssistant: ObservableObject {
 
     func stop() {
         running = false
+        updateActivity(open: [])
         stopInspections()
         scheduleTask?.cancel()
         reportTask?.cancel()
@@ -78,6 +100,8 @@ final class WatchAssistant: ObservableObject {
         guard plan.valid else { throw StoreError.invalidRecord }
         defaults.set(try JSONEncoder().encode(plan), forKey: Self.planKey)
         settings = plan
+        coverage = WatchCoverage()
+        updateActivity(open: refresher?.openMarkets ?? [])
         stopInspections()
         if plan.enabled { NotificationService.shared.requestAuthorizationIfNeeded() }
         reschedule()
@@ -85,6 +109,7 @@ final class WatchAssistant: ObservableObject {
 
     func environmentChanged(sleeping: Bool) {
         suspended = sleeping
+        updateActivity(open: [])
         stopInspections()
         if sleeping || refresher?.privacyHidden == true {
             reportTask?.cancel()
@@ -101,6 +126,7 @@ final class WatchAssistant: ObservableObject {
         reportTask?.cancel()
         scope = nil
         awaitingSnapshot = true
+        updateActivity(open: [])
         reportError = false
         reschedule()
     }
@@ -147,6 +173,14 @@ final class WatchAssistant: ObservableObject {
         guard running, settings.monitoring, !suspended, let refresher,
             !refresher.privacyHidden, !refresher.isOffline
         else { return }
+        let now=Date()
+        let symbols=WatchCoverage.open(settings.symbols(in:snapshot),clock:clock,at:now)
+        let fresh = symbols.filter { snapshot.freshSymbols.contains($0) && !snapshot.estimated($0) && snapshot.allQuotes[$0]?.isRecent(at:now) == true }
+        if let transition = coverage.observe(symbols,fresh:fresh,at:now),settings.connectionAlerts == true,
+           NotificationService.shared.authorizationStatus == .authorized {
+            NotificationService.shared.send(identifier:"panbar.coverage.\(transition.rawValue)",title:L("watch.monitor"),
+                body:transition == .gap ? L("desk.lost"):L("desk.restored"),sound:settings.sound)
+        }
         let signals = engine.observe(
             snapshot, settings: settings, reports: scope == snapshot.portfolioID ? reports : [],
             now: Date(), clock: clock)

@@ -30,7 +30,7 @@ enum ResearchSource: String, Codable, CaseIterable, Sendable, Identifiable {
         return symbol.mainlandStock
     }
 
-    func request(symbol: SymbolID, calendar: ResearchCalendar) throws -> URLRequest {
+    func request(symbol: SymbolID, calendar: ResearchCalendar, compact: Bool = false) throws -> URLRequest {
         guard supports(symbol), symbol.market == calendar.market, let end = calendar.last,
             let ticker = SymbolEncoder.tencent(symbol)
         else { throw FeedIssue.unavailable }
@@ -48,7 +48,7 @@ enum ResearchSource: String, Codable, CaseIterable, Sendable, Identifiable {
             referrer = "https://gu.qq.com/"
         case .sina:
             address =
-                "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_Bill.GetBillList?symbol=\(ticker)&num=60&page=1&sort=ticktime&asc=0&volume=0&amount=0&type=0&day=\(end)"
+                "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_Bill.GetBillList?symbol=\(ticker)&num=\(compact ? 30 : 60)&page=1&sort=ticktime&asc=0&volume=0&amount=0&type=0&day=\(end)"
             referrer = "https://vip.stock.finance.sina.com.cn/quotes_service/view/cn_bill.php?symbol=\(ticker)"
         case .eastmoney:
             guard let start = calendar.days.suffix(112).first else { throw FeedIssue.unavailable }
@@ -101,7 +101,30 @@ struct MarketResearchFeed: ResearchFeed {
     private static let session = AnalysisTransport.session(.ephemeral)
     #endif
     func fetch(_ source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) async throws -> FeedBatch {
-        let request = try source.request(symbol: symbol, calendar: calendar)
+        try await Self.attempt(source) { compact in
+            let request = try source.request(symbol:symbol,calendar:calendar,compact:compact)
+            return try await fetchOnce(request,source:source,symbol:symbol,calendar:calendar)
+        }
+    }
+
+    /// Only retry an interrupted sample read, never an access refusal or a
+    /// validation failure. Keep the ticker, date and destination unchanged.
+    static func attempt(_ source:ResearchSource, wait:UInt64=700_000_000,
+                        _ send:(Bool) async throws -> FeedBatch) async throws -> FeedBatch {
+        try Task.checkCancellation()
+        do { return try await send(false) } catch {
+            try Task.checkCancellation()
+            let network = (error as? URLError).map {
+                [.timedOut,.cannotConnectToHost,.networkConnectionLost,.cannotFindHost,.dnsLookupFailed].contains($0.code)
+            } ?? false
+            guard source == .sina, network || (error as? FeedIssue) == .network else {throw error}
+            try await Task.sleep(nanoseconds:wait)
+            try Task.checkCancellation()
+            return try await send(true)
+        }
+    }
+
+    private func fetchOnce(_ request:URLRequest,source:ResearchSource,symbol:SymbolID,calendar:ResearchCalendar) async throws -> FeedBatch {
         #if os(macOS)
         let config = URLSessionConfiguration.ephemeral
         config.connectionProxyDictionary = NetworkConfig.sharedSession.configuration.connectionProxyDictionary
@@ -114,7 +137,8 @@ struct MarketResearchFeed: ResearchFeed {
         func check(_ response: URLResponse) throws {
             let code = (response as? HTTPURLResponse)?.statusCode
             if code == 429 || code == 403 { throw FeedIssue.limited }
-            guard code == 200 else { throw FeedIssue.network }
+            if let code,(500...599).contains(code) {throw FeedIssue.network}
+            guard code == 200 else { throw FeedIssue.unavailable }
             guard response.expectedContentLength <= Int64(limit) else { throw FeedIssue.partial }
         }
         #if os(macOS)
@@ -199,6 +223,7 @@ struct MarketResearchFeed: ResearchFeed {
         guard let rows = json as? [Object], rows.count <= 60 else { throw FeedIssue.format }
         guard !rows.isEmpty else { throw FeedIssue.noRows }
         var trades = [TradePrint]()
+        var ids = Set<String>()
         for row in rows {
             guard (row["symbol"] as? String)?.lowercased() == ticker else { throw FeedIssue.identity }
             for key in ["day", "date", "trade_date"] where row[key] != nil {
@@ -211,6 +236,12 @@ struct MarketResearchFeed: ResearchFeed {
                 let shares = decimal(row["volume"]), shares > 0, shares <= 1_000_000_000,
                 let count = Int(NSDecimalNumber(decimal: shares).stringValue)
             else { throw FeedIssue.badSize }
+            // Deduplicate only explicit exchange/vendor identifiers. Two real
+            // executions can have identical time, quantity and price.
+            if let id = row["trade_id"] ?? row["tick_id"] {
+                let key=String(describing:id)
+                guard !key.isEmpty, ids.insert(key).inserted else {throw FeedIssue.partial}
+            }
             // These are vendor trade details, potentially aggregated. U/D is
             // not verified aggressor attribution. Do not infer a buy or sell.
             trades.append(TradePrint(seconds: seconds, price: price, shares: count, side: .unknown))

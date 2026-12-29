@@ -29,7 +29,10 @@ struct AgentOptions: Codable, Equatable, Sendable {
     var style = AgentStyle.trend
     var tolerance = 8
     var limit = 10
-    var valid: Bool { (live || daily || weekly) && (1...100).contains(limit) && (1...30).contains(tolerance) }
+    var portfolio: Bool?
+    var valid: Bool {
+        (live || daily || weekly || portfolio == true) && (1...100).contains(limit) && (1...30).contains(tolerance)
+    }
 
     func allows(_ cycle: AgentCycle) -> Bool {
         switch cycle {
@@ -48,7 +51,11 @@ struct AgentGrant: Codable, Equatable, Sendable {
     let options: AgentOptions
     let profileID: UUID
     let revision: UUID
-    var valid: Bool { options.valid && !symbols.isEmpty && symbols.allSatisfy(\.isValid) }
+    var valid: Bool {
+        options.valid && !symbols.isEmpty && symbols.allSatisfy(\.isValid)
+            && (options.portfolio != true
+                || Dictionary(grouping: symbols, by: { $0.market }).values.contains(where: { $0.count >= 2 }))
+    }
 
     init(scope: UUID?, symbols: Set<SymbolID>, options: AgentOptions, profile: RemoteProfile) {
         self.scope = scope
@@ -67,6 +74,7 @@ struct AgentContext: Sendable {
     let cycle: AgentCycle
     let style: AgentStyle
     let tolerance: Int
+    var basket = false
 
     func instructions(chinese: Bool) -> String {
         let purpose: String
@@ -97,7 +105,11 @@ struct AgentContext: Sendable {
             chinese
             ? "回撤关注线 \(tolerance)%。尽量提供一条反向证据或核对项。"
             : "Drawdown watch level \(tolerance)%. Include a counterpoint or a check when possible."
-        return [purpose, lens, risk].joined(separator: " ")
+        let group =
+            chinese
+            ? "比较本组同市场同日收盘统计，优先识别集体风险和分歧，不推断权重或方向。"
+            : "Compare the group at one market close. Prefer systemic risks and disagreement. Do not infer weights or direction."
+        return [basket ? group : purpose, lens, risk].joined(separator: " ")
     }
 }
 

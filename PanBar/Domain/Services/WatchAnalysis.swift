@@ -14,15 +14,18 @@ struct CandleSetup: Codable, Equatable, Sendable {
         let metrics = weekly ? series.weeklyStats : series.dailyStats
         guard metrics.count >= count + 1 else { return nil }
         let rows = slots.suffix(count + 1).compactMap(\.bar)
+        self.init(rows: Array(rows), weekly: weekly, comparableVolume: weekly || metrics.relativeVolume != nil)
+    }
+
+    // One definition for live cards and rolling, point-in-time evaluations.
+    init?(rows: [PriceBar], weekly: Bool, comparableVolume: Bool) {
+        let count = weekly ? 10 : 20
         guard rows.count == count + 1, let current = rows.last else { return nil }
         let previous = rows.dropLast()
         guard let high = previous.map(\.high).max(), let low = previous.map(\.low).min() else { return nil }
         let volumes = previous.compactMap(\.volume)
         let mean = volumes.reduce(0, +) / Double(count)
-        let ratio =
-            weekly
-            ? (volumes.count == count && mean > 0 ? current.volume.map { $0 / mean } : nil)
-            : metrics.relativeVolume
+        let ratio = comparableVolume && volumes.count == count && mean > 0 ? current.volume.map { $0 / mean } : nil
         let fast = rows.suffix(5).map(\.close).reduce(0, +) / 5.0
         let slow = rows.suffix(count).map(\.close).reduce(0, +) / Double(count)
         if current.close > high && fast > slow && (ratio ?? 0) >= 1.2 {
@@ -71,9 +74,15 @@ struct WatchReport: Identifiable, Sendable {
     let levels: ChannelLevels?
     let model: String?
     let complete: Bool
+    let study: [SignalObservation]
+    let assessment: CloseAssessment?
+    let tapeCount: Int?
 
     init(book: ResearchBook, calendar: ResearchCalendar) {
         symbol = book.symbol
+        study = SignalObservation.history(book, calendar: calendar)
+        assessment = CloseAssessment(book, calendar: calendar)
+        tapeCount = book.tape?.day == calendar.last ? book.tape?.trades.count : nil
         levels = ChannelLevels(book: book, calendar: calendar)
         let daily = book.latest
         let weekly = book.cards.first { $0.cadence == .weekly }
