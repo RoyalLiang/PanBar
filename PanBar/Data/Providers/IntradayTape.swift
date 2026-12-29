@@ -18,7 +18,18 @@ struct IntradayTape: Sendable {
     let latest: Date
 
     static func fetch(_ source: ProviderID, quote: Quote) async throws -> Self {
-        let now = Date()
+        let raw = try await bytes(source, quote: quote)
+        return try decode(raw, source: source, quote: quote, now: Date())
+    }
+
+    static func bytes(_ source: ProviderID, quote: Quote) async throws -> Data {
+        try await MarketResearchFeed.attempt(source == .sina ? .sina : .eastmoney) { compact in
+            let request = try request(source, quote: quote, now: Date(), compact: compact)
+            return try await MarketResearchFeed.read(request)
+        }
+    }
+
+    static func request(_ source: ProviderID, quote: Quote, now: Date, compact: Bool) throws -> URLRequest {
         guard quote.symbol.mainlandStock, quote.isRecent(at: now), MarketClock().status(.a, at: now) == .open,
             let id = SymbolEncoder.eastMoney(quote.symbol), let ticker = SymbolEncoder.tencent(quote.symbol)
         else { throw FeedIssue.delayed }
@@ -27,21 +38,20 @@ struct IntradayTape: Sendable {
         switch source {
         case .eastmoney:
             url =
-                "https://push2.eastmoney.com/api/qt/stock/details/get?secid=\(id)&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55&pos=-60&iscca=1&invt=2"
+                "https://push2.eastmoney.com/api/qt/stock/details/get?secid=\(id)&fields1=f1,f2,f3,f4,f5&fields2=f51,f52,f53,f54,f55&pos=-60&iscca=1&invt=2&fltt=2&_=\(Int(now.timeIntervalSince1970))"
             referer = "https://quote.eastmoney.com/"
         case .sina:
             let day = MarketClock.dateString(now, tz: Market.a.timeZone)
             url =
-                "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_Bill.GetBillList?symbol=\(ticker)&num=60&page=1&sort=ticktime&asc=0&volume=0&amount=0&type=0&day=\(day)"
+                "https://vip.stock.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_Bill.GetBillList?symbol=\(ticker)&num=\(compact ? 30 : 60)&page=1&sort=ticktime&asc=0&volume=0&amount=0&type=0&day=\(day)"
             referer = "https://vip.stock.finance.sina.com.cn/quotes_service/view/cn_bill.php?symbol=\(ticker)"
         default: throw FeedIssue.unavailable
         }
         guard let endpoint = URL(string: url) else { throw FeedIssue.format }
-        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        var request = URLRequest(url: endpoint, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 8)
         request.setValue(referer, forHTTPHeaderField: "Referer")
         request.setValue(HTTPClient.defaultUA, forHTTPHeaderField: "User-Agent")
-        let raw = try await MarketResearchFeed.read(request)
-        return try decode(raw, source: source, quote: quote, now: Date())
+        return request
     }
 
     static func decode(_ data: Data, source: ProviderID, quote: Quote, now: Date) throws -> Self {

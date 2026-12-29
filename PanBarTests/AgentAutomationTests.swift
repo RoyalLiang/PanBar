@@ -454,3 +454,88 @@ final class AgentAutomationTests: XCTestCase {
         XCTAssertEqual(agent.ledger(b.scope).used(at: date), 1)
     }
 }
+
+extension AgentAutomationTests {
+    @MainActor func testBasketRequiresSeparateOptInAndEveryAuthorizedClose() async throws {
+        let plans = try DeskFixture().pair()
+        let symbols = Set(plans.map(\.symbol))
+        let p = try profile()
+        let legacy = try JSONDecoder().decode(
+            AgentOptions.self,
+            from: Data(#"{"live":true,"daily":true,"weekly":true,"style":"trend","tolerance":8,"limit":4}"#.utf8))
+        let old = AgentGrant(scope: Portfolio.defaultID, symbols: symbols, options: legacy, profile: p)
+        let g = AgentGrant(
+            scope: Portfolio.defaultID, symbols: symbols,
+            options: AgentOptions(daily: false, weekly: false, portfolio: true), profile: p)
+        func make(_ books: [ResearchBook], _ grant: AgentGrant) async -> BasketWork? {
+            await BasketWork.prepare(books, grant: grant, now: f.now, clock: clock)
+        }
+        let skipped = await make(plans, old)
+        XCTAssertNil(skipped)
+        let denied = await make(plans, AgentGrant(scope: nil, symbols: symbols, options: g.options, profile: p))
+        XCTAssertNil(denied)
+        var partial = plans
+        partial[0].automatic = false
+        let paused = await make(partial, g)
+        XCTAssertNil(paused)
+        partial[0].automatic = true
+        partial[0].plan.frequency = .weekly
+        let weekly = await make(partial, g)
+        XCTAssertNil(weekly)
+        let duplicate = await make([plans[0], plans[0]], g)
+        XCTAssertNil(duplicate)
+        let approved = await make(plans, g)
+        let work = try XCTUnwrap(approved)
+        for value in ["600519", "300750", "2026-06-18", "fixture-secret", "9375", Portfolio.defaultID.uuidString] {
+            XCTAssertFalse(work.request.prompt.contains(value))
+        }
+        XCTAssertThrowsError(try work.request.interpret("F94|WHY"))
+        let answer = try work.request.interpret("F1|CHECK")
+        XCTAssertThrowsError(try work.report(answer + answer, at: f.now))
+        XCTAssertFalse(try work.report(nil, at: f.now).remote)
+    }
+
+    @MainActor func testBasketPreviewAndRestartDoNotConsumeExtraQuota() async throws {
+        let plans = try DeskFixture().pair()
+        let symbols = Set(plans.map(\.symbol))
+        let p = try profile()
+        let g = AgentGrant(
+            scope: Portfolio.defaultID, symbols: symbols, options: AgentOptions(limit: 1, portfolio: true), profile: p
+        )
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let date = f.now
+        let probe = AgentProbe()
+        func engine() -> RemoteAgent {
+            RemoteAgent(
+                defaults: defaults, clock: clock, books: { id in plans.first { $0.id == id } }, profiles: { [p] },
+                now: { date }
+            ) { request, _ in
+                _ = await probe.count()
+                return try request.interpret("F1|CHECK")
+            }
+        }
+        let agent = engine()
+        let preview = await agent.basketPreview(g, members: Array(symbols))
+        XCTAssertNotNil(preview)
+        XCTAssertEqual(agent.ledger(g.scope).used(at: date), 0)
+        try agent.approve(g)
+        agent.schedule(scope: g.scope, keys: [plans[0].id], active: symbols.subtracting([plans[0].symbol]))
+        XCTAssertFalse(agent.isBusy)
+        for _ in 0..<2 { agent.schedule(scope: g.scope, keys: plans.map(\.id), active: symbols) }
+        try await drain(agent)
+        let restored = engine()
+        restored.schedule(scope: g.scope, keys: plans.map(\.id), active: symbols)
+        try await drain(restored)
+        let ledger = restored.ledger(g.scope)
+        XCTAssertEqual(ledger.baskets?.first?.remote, true)
+        XCTAssertEqual(ledger.baskets?.count, 1)
+        XCTAssertEqual(ledger.used(at: date), 1)
+        XCTAssertTrue(ledger.reports.isEmpty)
+        let calls = await probe.calls
+        XCTAssertEqual(calls, 1)
+        restored.validateProfiles([])
+        XCTAssertTrue((restored.ledger(g.scope).baskets ?? []).isEmpty)
+    }
+}

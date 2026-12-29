@@ -165,3 +165,66 @@ final class QuoteGateTests: XCTestCase {
         XCTAssertEqual(health?.retryAfter, now.addingTimeInterval(120))
     }
 }
+
+private struct StalledSource: QuoteProvider {
+    let id: String
+    let supportedMarkets: Set<Market> = [.a]
+    func fetch(_ symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
+        try await Task.sleep(nanoseconds: 10_000_000_000)
+        return [:]
+    }
+}
+
+extension QuoteGateTests {
+    func testEarlierBackupCannotEraseNewerPendingMove() {
+        var gate = MainlandQuoteGate()
+        XCTAssertTrue(gate.approve(tick(100, 7), source: .sina, now: now))
+        XCTAssertFalse(gate.approve(tick(103, 2), source: .tencent, now: now))
+        XCTAssertTrue(gate.approve(tick(100, 7), source: .sina, now: now))
+        XCTAssertTrue(gate.approve(tick(103), source: .tencent, now: now))
+    }
+
+    func testTwoTimeoutsLeaveTimeForThirdSource() async throws {
+        let at = now
+        let pref = ProviderPreference(
+            order: [.tencent, .eastmoney, .sina], enabled: [.tencent: true, .eastmoney: true, .sina: true])
+        let router = ProviderOrchestrator(
+            providers: [
+                .tencent: StalledSource(id: "tencent"), .eastmoney: StalledSource(id: "eastmoney"),
+                .sina: TestMainlandFeed(.sina, [tick(100)]),
+            ], preferences: [.a: pref], now: { at })
+        let start = ProcessInfo.processInfo.systemUptime
+        let result = try await router.fetch([mainland])
+        XCTAssertEqual(result[mainland]?.source, .sina)
+        XCTAssertLessThan(ProcessInfo.processInfo.systemUptime - start, 5)
+    }
+
+    func testIntradayPrintsAreFreshBoundToListingAndWithinRange() throws {
+        let current = tick(100, 1, high: 101, low: 99)
+        let json =
+            #"{"data":{"market":1,"code":"600519","details":["10:04:54,100.00,7,0,1","10:04:55,100.01,12,1,1"]}}"#
+        func load(_ raw: String) throws -> IntradayTape {
+            try IntradayTape.decode(Data(raw.utf8), source: .eastmoney, quote: current, now: now)
+        }
+        let sample = try load(json)
+        XCTAssertEqual(sample.rows.first?.quantity, 12)
+        XCTAssertEqual(sample.latest, now.addingTimeInterval(-5))
+        for (key, bad) in [
+            ("600519", "000001"), ("100.00", "115.55"), ("10:04:55", "10:05:52"), ("10:04:5", "10:00:0"),
+            ("10:04:54", "12:04:54"), (",7,", ",0,"), ("\"details\"", "\"date\":\"2026-06-04\",\"details\""),
+        ] {
+            XCTAssertThrowsError(try load(json.replacingOccurrences(of: key, with: bad)))
+        }
+    }
+
+    func testSinaDoesNotCollapseTradesByTimeAndSizeAlone() throws {
+        let row = #"{"symbol":"sh600519","ticktime":"10:04:59","price":100,"volume":200}"#
+        func load(_ raw: String) throws -> IntradayTape {
+            try IntradayTape.decode(
+                Data("[\(raw),\(raw)]".utf8), source: .sina, quote: tick(100, high: 101, low: 99), now: now)
+        }
+        XCTAssertEqual(try load(row).rows.count, 2)
+        XCTAssertThrowsError(try load(row.replacingOccurrences(of: "{", with: "{\"trade_id\":101,")))
+        XCTAssertThrowsError(try load(row.replacingOccurrences(of: "sh600519", with: "sz600519")))
+    }
+}

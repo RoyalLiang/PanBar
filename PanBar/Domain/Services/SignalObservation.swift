@@ -23,6 +23,14 @@ struct SignalObservation: Identifiable, Equatable, Sendable {
     let worstAgainst: Double?
     let tracked: Int
     let gap: Bool
+    let nextOpen: Date?
+
+    /// A late rerun has already seen part of the observation window.
+    func reviewed(by report: AgentReport) -> Bool {
+        report.remote && report.symbol == symbol && report.day == day && report.setup == setup
+            && report.cycle == (weekly ? .weekly : .daily)
+            && report.generated < (nextOpen ?? .distantFuture)
+    }
     var id: String { "\(symbol.storageKey)-\(day)-\(weekly)" }
     var entry: Bool { setup.side == .entry }
 
@@ -61,7 +69,10 @@ struct SignalObservation: Identifiable, Equatable, Sendable {
                         symbol: book.symbol, day: day, weekly: weekly, setup: setup, boundary: level,
                         adjusted: book.yahoo || book.status(.bars).origin == .tencent, outcomes: outcomes,
                         invalidated: failed?.day, worstAgainst: adverse, tracked: path.count,
-                        gap: path.count < future.count))
+                        gap: path.count < future.count,
+                        nextOpen: future.first.flatMap {
+                            QuoteClock.compact($0.day.filter(\.isNumber) + "093000", market: book.symbol.market)
+                        }))
             }
         }
         return result.sorted { $0.day == $1.day ? $0.id < $1.id : $0.day > $1.day }

@@ -91,16 +91,32 @@ final class LiveSourceTests: XCTestCase {
         if let tick = result[symbols[0]] {
             var results = [String]()
             var success = 0
-            for id in [ProviderID.sina,.eastmoney] {
+            for id in [ProviderID.sina, .eastmoney] {
+                var detail = ""
                 do {
-                    let sample = try await IntradayTape.fetch(id,quote:tick)
-                    XCTAssertEqual(sample.symbol,tick.symbol)
+                    let raw = try await IntradayTape.bytes(id, quote: tick)
+                    if let obj = try? JSONSerialization.jsonObject(with: raw) as? [String: Any],
+                        let payload = obj["data"] as? [String: Any],
+                        let rows = payload["details"] as? [String], let last = rows.last
+                    {
+                        let fields = last.components(separatedBy: ",")
+                        if fields.count >= 2, let seconds = TradePrint.seconds(fields[0]),
+                            let price = MarketNumber.parse(fields[1])
+                        {
+                            detail = " last seconds \(seconds), delta \(price-tick.price)"
+                        }
+                    }
+                    let sample = try IntradayTape.decode(raw, source: id, quote: tick, now: Date())
+                    XCTAssertEqual(sample.symbol, tick.symbol)
                     XCTAssertFalse(sample.rows.isEmpty)
                     results.append("\(id.rawValue) \(sample.rows.count)")
                     success += 1
-                } catch { results.append("\(id.rawValue) \((error as? FeedIssue)?.rawValue ?? "network")") }
+                } catch {
+                    let issue = (error as? FeedIssue)?.rawValue ?? "network \((error as NSError).code)"
+                    results.append("\(id.rawValue) \(issue)\(detail)")
+                }
             }
-            print("::\(success==2 ? "notice":"warning")::Intraday samples · "+results.joined(separator:" · "))
+            print("::\(success==2 ? "notice":"warning")::Intraday samples · " + results.joined(separator: " · "))
         }
         // Poll the actual router for four refreshes at a conservative cadence.
         // Report exchange time separately from end-to-end request duration.

@@ -62,7 +62,7 @@ extension ResearchBook {
         if state.issue == .limited {
             interval = 21_600
         } else if source == .sina, state.issue == .network || state.issue == .noRows || state.issue == .delayed {
-            interval = [180, 600, 1800][min(2,max(0,(state.consecutiveFailures ?? 1)-1))]
+            interval = [180, 600, 1800][min(2, max(0, (state.consecutiveFailures ?? 1) - 1))]
         } else if state.issue != nil {
             interval = 1_800
         } else {
@@ -73,11 +73,13 @@ extension ResearchBook {
     }
 
     func due(_ source: ResearchSource, day: String, now: Date) -> Bool {
-        guard let next = nextAttempt(source, day: day), let attempted = status(source.kind).attempted else { return true }
+        guard let next = nextAttempt(source, day: day), let attempted = status(source.kind).attempted else {
+            return true
+        }
         if now < attempted { return true }
         let previous = status(source.kind)
         // A check just before close must not suppress the new session.
-        if previous.issue != .limited, let tried = previous.requestedDay, tried < day {return true}
+        if previous.issue != .limited, let tried = previous.requestedDay, tried < day { return true }
         if source.kind == .prints && tape?.day == day && status(.prints).issue == nil { return false }
         return now >= next
     }
@@ -93,8 +95,8 @@ extension ResearchBook {
             try Task.checkCancellation()
             if !manual && (!selectedSources.contains(source) || !due(source, day: day, now: now)) { continue }
             var state = status(source.kind)
-            if state.requestedDay != day || state.tried != source { state.consecutiveFailures=nil }
-            state.requestedDay=day
+            if state.requestedDay != day || state.tried != source { state.consecutiveFailures = nil }
+            state.requestedDay = day
             state.tried = source
             state.attempted = now
             do {
@@ -112,10 +114,10 @@ extension ResearchBook {
                     if manual && plan.history != source { next.online = false }
                 case (.prints, .prints(let sample)):
                     guard sample.day == day else { throw FeedIssue.delayed }
-                    if let old=tape,state.origin==source,old.day==day {
+                    if let old = tape, state.origin == source, old.day == day {
                         guard sample.trades.count >= old.trades.count,
-                              (sample.trades.last?.seconds ?? -1) >= (old.trades.last?.seconds ?? 0)
-                        else {throw FeedIssue.partial}
+                            (sample.trades.last?.seconds ?? -1) >= (old.trades.last?.seconds ?? 0)
+                        else { throw FeedIssue.partial }
                     }
                     // Sina only echoes time of day. Cross-check the requested
                     // date against a fresh, same-day Tencent range when present.
@@ -142,11 +144,11 @@ extension ResearchBook {
                 state.accepted = batch.value.count
                 state.received = batch.inputCount
                 state.issue = nil
-                state.consecutiveFailures=nil
+                state.consecutiveFailures = nil
             } catch {
                 try Task.checkCancellation()
                 if error is CancellationError { throw CancellationError() }
-                state.consecutiveFailures=min(10,(state.consecutiveFailures ?? 0)+1)
+                state.consecutiveFailures = min(10, (state.consecutiveFailures ?? 0) + 1)
                 state.issue = (error as? FeedIssue) ?? (error is URLError ? .network : .format)
             }
             if source.kind == .bars {

@@ -203,10 +203,7 @@ struct SignalStudyView: View {
     @State private var remote = false
     @State private var query = ""
     private func reviewed(_ row: SignalObservation) -> Bool {
-        issued.contains {
-            $0.remote && $0.symbol == row.symbol && $0.day == row.day && $0.setup == row.setup
-                && $0.cycle == (row.weekly ? .weekly : .daily)
-        }
+        issued.contains(where: row.reviewed)
     }
     private var filtered: [SignalObservation] {
         observations.filter { row in

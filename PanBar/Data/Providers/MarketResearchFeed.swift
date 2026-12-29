@@ -102,7 +102,7 @@ struct MarketResearchFeed: ResearchFeed {
     #endif
     func fetch(_ source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) async throws -> FeedBatch {
         try await Self.attempt(source) { compact in
-            let request = try source.request(symbol:symbol,calendar:calendar,compact:compact)
+            let request = try source.request(symbol: symbol, calendar: calendar, compact: compact)
             let data = try await Self.read(request)
             return try Self.decode(data, source: source, symbol: symbol, calendar: calendar)
         }
@@ -110,22 +110,26 @@ struct MarketResearchFeed: ResearchFeed {
 
     /// Only retry an interrupted sample read, never an access refusal or a
     /// validation failure. Keep the ticker, date and destination unchanged.
-    static func attempt(_ source:ResearchSource, wait:UInt64=700_000_000,
-                        _ send:(Bool) async throws -> FeedBatch) async throws -> FeedBatch {
+    static func attempt<T>(
+        _ source: ResearchSource, wait: UInt64 = 700_000_000,
+        _ send: (Bool) async throws -> T
+    ) async throws -> T {
         try Task.checkCancellation()
         do { return try await send(false) } catch {
             try Task.checkCancellation()
-            let network = (error as? URLError).map {
-                [.timedOut,.cannotConnectToHost,.networkConnectionLost,.cannotFindHost,.dnsLookupFailed].contains($0.code)
-            } ?? false
-            guard source == .sina, network || (error as? FeedIssue) == .network else {throw error}
-            try await Task.sleep(nanoseconds:wait)
+            let network =
+                (error as? URLError).map {
+                    [.timedOut, .cannotConnectToHost, .networkConnectionLost, .cannotFindHost, .dnsLookupFailed]
+                        .contains($0.code)
+                } ?? false
+            guard source == .sina, network || (error as? FeedIssue) == .network else { throw error }
+            try await Task.sleep(nanoseconds: wait)
             try Task.checkCancellation()
             return try await send(true)
         }
     }
 
-    static func read(_ request:URLRequest) async throws -> Data {
+    static func read(_ request: URLRequest) async throws -> Data {
         #if os(macOS)
         let config = URLSessionConfiguration.ephemeral
         config.connectionProxyDictionary = NetworkConfig.sharedSession.configuration.connectionProxyDictionary
@@ -138,7 +142,7 @@ struct MarketResearchFeed: ResearchFeed {
         func check(_ response: URLResponse) throws {
             let code = (response as? HTTPURLResponse)?.statusCode
             if code == 429 || code == 403 { throw FeedIssue.limited }
-            if let code,(500...599).contains(code) {throw FeedIssue.network}
+            if let code, (500...599).contains(code) { throw FeedIssue.network }
             guard code == 200 else { throw FeedIssue.unavailable }
             guard response.expectedContentLength <= Int64(limit) else { throw FeedIssue.partial }
         }
@@ -240,8 +244,8 @@ struct MarketResearchFeed: ResearchFeed {
             // Deduplicate only explicit exchange/vendor identifiers. Two real
             // executions can have identical time, quantity and price.
             if let id = row["trade_id"] ?? row["tick_id"] {
-                let key=String(describing:id)
-                guard !key.isEmpty, ids.insert(key).inserted else {throw FeedIssue.partial}
+                let key = String(describing: id)
+                guard !key.isEmpty, ids.insert(key).inserted else { throw FeedIssue.partial }
             }
             // These are vendor trade details, potentially aggregated. U/D is
             // not verified aggressor attribution. Do not infer a buy or sell.
