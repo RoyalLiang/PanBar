@@ -38,6 +38,8 @@ struct QuoteDepthView: View {
     let estimated: Bool
     let open: Bool
 
+    @State var showPrints = false
+    @State var sample: IntradayTape? = nil
     private var live: Bool { !estimated && open && quote.isRecent(at: now) }
     private var stamp: String {
         guard quote.timestamp > Quote.unknownTime else { return "—" }
@@ -49,7 +51,8 @@ struct QuoteDepthView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text(verbatim: quote.symbol.code + (quote.name == quote.symbol.code ? "" : " " + quote.name)).lineLimit(1).font(.headline)
+                Text(verbatim: quote.symbol.code + (quote.name == quote.symbol.code ? "" : " " + quote.name))
+                    .lineLimit(1).font(.headline)
                 Spacer()
                 Text(verbatim: quote.currency.format(quote.price)).bold()
             }
@@ -67,7 +70,13 @@ struct QuoteDepthView: View {
                 }
             }.font(.caption)
             Divider()
-            if let book = quote.depth {
+            Picker("", selection: $showPrints) {
+                Text(L("live.depth")).tag(false)
+                Text(L("prints.title")).tag(true)
+            }.labelsHidden().pickerStyle(.segmented)
+            if showPrints {
+                IntradayTapePanel(quote: quote, now: now, live: live, sample: $sample)
+            } else if let book = quote.depth {
                 let maxSize = (book.bids + book.asks).map(\.size).max() ?? 1
                 HStack {
                     Text(L("live.depth")).fontWeight(.medium)
@@ -111,6 +120,96 @@ struct QuoteDepthView: View {
                                     .frame(width: geometry.size.width * fraction)
                             })
                 }.font(.callout).accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+private struct IntradayTapePanel: View {
+    let quote: Quote
+    let now: Date
+    let live: Bool
+    @Binding var sample: IntradayTape?
+    @State private var task: Task<Void, Never>?
+    @State private var error: String?
+    @State private var retry: [ProviderID: Date] = [:]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(L("prints.source")).font(.callout)
+                ForEach([ProviderID.sina, .eastmoney], id: \.self) { source in
+                    Button(source.displayName) { load(source) }
+                        .disabled(!live || task != nil || now < (retry[source] ?? .distantPast))
+                }
+                if task != nil { ProgressView().controlSize(.small) }
+            }
+            Text(L("prints.hint")).foregroundColor(.secondary).font(.caption).fixedSize(
+                horizontal: false, vertical: true)
+            if !live {
+                Text(L("prints.ready")).foregroundColor(.secondary)
+            } else if let error {
+                Text(verbatim: error).foregroundColor(.orange).fixedSize(horizontal: false, vertical: true)
+            }
+            if let sample, sample.symbol == quote.symbol {
+                Divider()
+                HStack {
+                    Text(verbatim: sample.source.displayName)
+                    Spacer()
+                    Text(L("prints.total") + "  " + String(sample.rows.count))
+                }
+                if !live || now.timeIntervalSince(sample.latest) > 90 {
+                    Text(L("prints.stale")).foregroundColor(.orange)
+                } else {
+                    HStack {
+                        Text(L("prints.time")).frame(width: 80, alignment: .leading)
+                        Spacer()
+                        Text(L("prints.price"))
+                        Text(sample.source == .sina ? L("live.shares") : L("prints.raw")).frame(
+                            width: 114, alignment: .trailing)
+                    }.foregroundColor(.secondary).font(.caption)
+                    ForEach(0..<min(7, sample.rows.count), id: \.self) { idx in
+                        let row = sample.rows[idx]
+                        HStack {
+                            Text(verbatim: row.time).frame(width: 80, alignment: .leading)
+                            Spacer()
+                            Text(verbatim: quote.currency.format(row.price))
+                            Text(verbatim: row.quantity.formatted()).frame(width: 114, alignment: .trailing)
+                        }.accessibilityElement(children: .combine)
+                    }
+                }
+            }
+        }.font(.callout)
+            .onDisappear {
+                task?.cancel()
+                task = nil
+            }
+            .onChange(of: live) {
+                if !$0 {
+                    task?.cancel()
+                    task = nil
+                    sample = nil
+                }
+            }
+    }
+
+    private func load(_ source: ProviderID) {
+        error = nil
+        retry[source] = now.addingTimeInterval(5)
+        task = Task { @MainActor in
+            defer { if !Task.isCancelled { task = nil } }
+            do {
+                let tick = try await IntradayTape.fetch(source, quote: quote)
+                guard !Task.isCancelled else { return }
+                sample = tick
+            } catch {
+                guard !Task.isCancelled else { return }
+                switch error as? FeedIssue {
+                case .limited:
+                    self.error = L("prints.paused")
+                    retry[source] = Date().addingTimeInterval(300)
+                case .delayed: self.error = L("prints.range")
+                default: self.error = (error as? FeedIssue ?? .network).localizedDescription
+                }
             }
         }
     }

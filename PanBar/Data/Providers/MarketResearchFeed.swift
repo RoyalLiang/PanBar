@@ -103,7 +103,8 @@ struct MarketResearchFeed: ResearchFeed {
     func fetch(_ source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) async throws -> FeedBatch {
         try await Self.attempt(source) { compact in
             let request = try source.request(symbol:symbol,calendar:calendar,compact:compact)
-            return try await fetchOnce(request,source:source,symbol:symbol,calendar:calendar)
+            let data = try await Self.read(request)
+            return try Self.decode(data, source: source, symbol: symbol, calendar: calendar)
         }
     }
 
@@ -124,7 +125,7 @@ struct MarketResearchFeed: ResearchFeed {
         }
     }
 
-    private func fetchOnce(_ request:URLRequest,source:ResearchSource,symbol:SymbolID,calendar:ResearchCalendar) async throws -> FeedBatch {
+    static func read(_ request:URLRequest) async throws -> Data {
         #if os(macOS)
         let config = URLSessionConfiguration.ephemeral
         config.connectionProxyDictionary = NetworkConfig.sharedSession.configuration.connectionProxyDictionary
@@ -154,7 +155,7 @@ struct MarketResearchFeed: ResearchFeed {
         try check(response)
         #endif
         try Task.checkCancellation()
-        return try Self.decode(data, source: source, symbol: symbol, calendar: calendar)
+        return data
     }
 
     static func decode(_ data: Data, source: ResearchSource, symbol: SymbolID, calendar: ResearchCalendar) throws
@@ -219,7 +220,7 @@ struct MarketResearchFeed: ResearchFeed {
         return FeedBatch(.bars(bars.values.sorted { $0.day < $1.day }), inputCount: rows.count)
     }
 
-    private static func sina(_ json: Any, ticker: String, day: String) throws -> FeedBatch {
+    static func sina(_ json: Any, ticker: String, day: String) throws -> FeedBatch {
         guard let rows = json as? [Object], rows.count <= 60 else { throw FeedIssue.format }
         guard !rows.isEmpty else { throw FeedIssue.noRows }
         var trades = [TradePrint]()

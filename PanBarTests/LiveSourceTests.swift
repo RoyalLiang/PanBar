@@ -88,6 +88,20 @@ final class LiveSourceTests: XCTestCase {
         print("::\(level)::A-share routed \(result.count)/3 timely \(usable.count)/3 open \(open)")
         guard open else { return }
 
+        if let tick = result[symbols[0]] {
+            var results = [String]()
+            var success = 0
+            for id in [ProviderID.sina,.eastmoney] {
+                do {
+                    let sample = try await IntradayTape.fetch(id,quote:tick)
+                    XCTAssertEqual(sample.symbol,tick.symbol)
+                    XCTAssertFalse(sample.rows.isEmpty)
+                    results.append("\(id.rawValue) \(sample.rows.count)")
+                    success += 1
+                } catch { results.append("\(id.rawValue) \((error as? FeedIssue)?.rawValue ?? "network")") }
+            }
+            print("::\(success==2 ? "notice":"warning")::Intraday samples · "+results.joined(separator:" · "))
+        }
         // Poll the actual router for four refreshes at a conservative cadence.
         // Report exchange time separately from end-to-end request duration.
         let live = ProviderOrchestrator(

@@ -72,7 +72,7 @@ struct ContinuousControls: View {
     }
 }
 
-struct ResearchDesk: View {
+struct PortfolioDesk: View {
     @ObservedObject var assistant: WatchAssistant
     @EnvironmentObject private var refresher: QuoteRefresher
     @Environment(\.dismiss) private var dismiss

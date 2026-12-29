@@ -86,7 +86,7 @@ struct WatchDesk: View {
                 }.font(.caption).padding(12)
             }
         }.sheet(isPresented:$desk) {
-            ResearchDesk(assistant: assistant)
+            PortfolioDesk(assistant: assistant)
         }.onChange(of: draft) { _ in message = nil }
             .onAppear { assistant.loadReports(for: refresher) }
     }

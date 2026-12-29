@@ -1,6 +1,72 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "prints.ready" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Available during trading with a fresh quote." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交易时段内报价更新后可获取分笔。" } }
+      }
+    },
+    "prints.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Intraday prints" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盘中分笔样本" } }
+      }
+    },
+    "prints.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sends the ticker to the chosen provider. Shanghai time. Prints can be aggregated or delayed. No inferred trade direction." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "点击后发送代码至所选来源。时间按上海时区，可能聚合或延迟，不推断主动买卖。" } }
+      }
+    },
+    "prints.source" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fetch prints" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "获取分笔" } }
+      }
+    },
+    "prints.raw" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Feed quantity" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "接口原始量" } }
+      }
+    },
+    "prints.range" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sample expired or does not match quotes. Retry with a fresh quote." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "行情不匹配或样本已过期，请用最新报价重试。" } }
+      }
+    },
+    "prints.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last sample is stale" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次样本已过期" } }
+      }
+    },
+    "prints.paused" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Rate limited. Try later." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "限流中，请稍后再试。" } }
+      }
+    },
+    "prints.total" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prints" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "样本量" } }
+      }
+    },
+    "prints.time" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Time" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交时间" } }
+      }
+    },
+    "prints.price" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Price" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "价格" } }
+      }
+    },
     "desk.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Portfolio research" } },

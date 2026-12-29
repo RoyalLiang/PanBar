@@ -158,7 +158,10 @@ final class ScreenReviewTests: XCTestCase {
         price.depth = MainlandDepth(fields: bookFields, start: 0, unit: .lots)
         try await capture(
             QuoteDepthView(quote: price, scheme: .east, now: Date(), estimated: false, open: true),
-            "depth", 340, 392, dark: true)
+            "depth", 340, 450, dark: true)
+        let prints = IntradayTape(source:.sina,symbol:price.symbol,
+          rows:(0..<8).map{ IntradayTape.Row(time:"10:23:1\(9-$0)",price:120,quantity:($0+1)*1600) },latest:Date())
+        try await capture(QuoteDepthView(quote:price,scheme:.east,now:Date(),estimated:false,open:true,showPrints:true,sample:prints),"prints",340,430)
         for section in 0...3 {
             try await capture(
                 ResearchDesk(book: sample, changed: { _ in }, section: section, selectedID: sample.latest?.id).panBarControls(),
