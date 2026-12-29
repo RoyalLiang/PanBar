@@ -182,6 +182,8 @@ struct SettingsRootView: View {
             List(Pane.allCases, selection: $navigation.selectedPane) { pane in
                 Label(pane.title, systemImage: pane.icon).tag(pane)
             }
+            .listStyle(.inset)
+            .environment(\.defaultMinListRowHeight, 28)
             .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 200)
         } detail: {
             if refresher.privacyHidden && [Pane.assistant, .accounts, .assets, .research, .analysis, .notes, .sync, .risk, .performance, .portfolio, .watchlist, .alerts, .ticker, .dataSources].contains(navigation.selectedPane) {

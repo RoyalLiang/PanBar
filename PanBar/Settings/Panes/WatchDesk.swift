@@ -211,35 +211,45 @@ private struct TimeSlots: View {
     let topic: WatchTopic
     @Binding var times: WatchTimes
     var body: some View {
-        Toggle(topic.title, isOn: $times.enabled)
-        if times.enabled {
-            ForEach(times.minutes.indices, id: \.self) { index in
-                HStack {
-                    DatePicker(
-                        topic.title + " \(index + 1)", selection: binding(index), displayedComponents: .hourAndMinute
-                    )
-                    .datePickerStyle(.field)
-                    Spacer()
-                    Button {
-                        if times.minutes.indices.contains(index) { times.minutes.remove(at: index) }
-                    } label: {
-                        Image(systemName: "minus.circle")
+        // A grouped macOS Form flattens sibling ForEach indices. Keep each
+        // topic in its own row so index zero always writes the correct plan.
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text(topic.title).fontWeight(.medium)
+                Spacer()
+                Toggle(topic.title, isOn: $times.enabled).labelsHidden()
+            }
+            if times.enabled {
+                ForEach(times.minutes.indices, id: \.self) { index in
+                    HStack {
+                        DatePicker(
+                            topic.title + " \(index + 1)", selection: binding(index),
+                            displayedComponents: .hourAndMinute
+                        )
+                        .datePickerStyle(.field)
+                        .accessibilityIdentifier("watch.\(topic.rawValue).\(index)")
+                        Spacer()
+                        Button {
+                            if times.minutes.indices.contains(index) { times.minutes.remove(at: index) }
+                        } label: {
+                            Image(systemName: "minus.circle")
+                        }
+                        .buttonStyle(.borderless).disabled(times.minutes.count == 1)
+                        .accessibilityLabel(Text(L("watch.remove") + " · " + topic.title + " \(index + 1)"))
                     }
-                    .buttonStyle(.borderless).disabled(times.minutes.count == 1)
-                    .accessibilityLabel(Text(L("watch.remove")))
+                }
+                if times.minutes.count < 3 {
+                    Button {
+                        var minute = (times.minutes.last ?? 0) + 60
+                        while times.minutes.contains(minute % 1440) { minute += 60 }
+                        times.minutes.append(minute % 1440)
+                    } label: {
+                        Label(L("watch.add"), systemImage: "plus.circle")
+                    }
+                    .controlSize(.small)
                 }
             }
-            if times.minutes.count < 3 {
-                Button {
-                    var minute = (times.minutes.last ?? 0) + 60
-                    while times.minutes.contains(minute % 1440) { minute += 60 }
-                    times.minutes.append(minute % 1440)
-                } label: {
-                    Label(L("watch.add"), systemImage: "plus.circle")
-                }
-                .controlSize(.small)
-            }
-        }
+        }.id(topic).padding(.vertical, 3)
     }
 
     private func binding(_ index: Int) -> Binding<Date> {

@@ -38,12 +38,12 @@ struct AlertsPane: View {
                     Text(a.symbol.market == .us ? a.symbol.code.uppercased() : a.symbol.code)
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { editing = a }
-                }
+                }.width(min: 60, ideal: 78, max: 108)
                 TableColumn(L("col.condition", comment: "")) { (a: Alert) in
-                    Text(conditionText(a))
+                    Text(conditionText(a)).lineLimit(1).help(conditionText(a))
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { editing = a }
-                }
+                }.width(min: 84, ideal: 138)
                 TableColumn(L("alerts.col.todayCount", comment: "")) { (a: Alert) in
                     let cap = a.maxTriggersPerDay.map { "/\($0)" } ?? ""
                     let count = a.lastTriggerDay == a.dayKey() ? a.triggerCountToday : 0
@@ -52,7 +52,7 @@ struct AlertsPane: View {
                         .foregroundColor(.secondary)
                         .contentShape(Rectangle())
                         .onTapGesture(count: 2) { editing = a }
-                }
+                }.width(min: 60, ideal: 78, max: 92)
                 TableColumn(L("col.active", comment: "")) { (a: Alert) in
                     Toggle("", isOn: Binding(
                         get: { a.isActive },
@@ -64,21 +64,21 @@ struct AlertsPane: View {
                             } catch { NSAlert(error: error).runModal() }
                         }
                     ))
-                    .labelsHidden()
-                }
+                    .labelsHidden().controlSize(.small)
+                }.width(50)
                 TableColumn("") { (a: Alert) in
                     HStack(spacing: 4) {
                         Button { editing = a } label: { Image(systemName: "pencil") }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.borderless).accessibilityLabel(L("action.edit"))
                         Button(role: .destructive) {
                             do {
                                 try container?.alertsRepo.delete(id: a.id)
                                 container?.refresher.portfolioDidChange()
                             } catch { NSAlert(error: error).runModal() }
                         } label: { Image(systemName: "trash") }
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.borderless).accessibilityLabel(L("action.delete"))
                     }
-                }
+                }.width(54)
             }
 
             if alerts.isEmpty {

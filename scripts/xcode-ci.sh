@@ -11,3 +11,6 @@ if ! xcodebuild "$@" 2>&1 | tee "$log"; then
     }' "$log"
     exit 1
 fi
+# Keep the XCTest summary visible even if the full runner logs expire.
+awk '/Executed [0-9]+ tests?,.*[0-9]+ failures?/ { summary=$0 }
+     END { if (summary) print "::notice::XCTest " summary }' "$log"

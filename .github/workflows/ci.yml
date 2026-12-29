@@ -45,6 +45,8 @@ jobs:
 
   build:
     name: Debug Build
+    outputs:
+      rendered: ${{ steps.screens.outcome == 'success' && 'true' || 'false' }}
     runs-on: macos-26-intel
     timeout-minutes: 20
     steps:
@@ -70,7 +72,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             test
       - uses: actions/upload-artifact@v4
-        if: inputs.screen_review
+        id: screens
+        if: ${{ !cancelled() && inputs.screen_review }}
         with:
           name: screen-review
           path: build/screen-review/*.png
@@ -79,7 +82,7 @@ jobs:
 
   review:
     needs: build
-    if: inputs.screen_review && github.event_name == 'workflow_dispatch' && github.repository == 'RoyalLiang/PanBar'
+    if: ${{ !cancelled() && inputs.screen_review && github.event_name == 'workflow_dispatch' && github.repository == 'RoyalLiang/PanBar' && needs.build.outputs.rendered == 'true' }}
     runs-on: ubuntu-latest
     permissions:
       actions: read

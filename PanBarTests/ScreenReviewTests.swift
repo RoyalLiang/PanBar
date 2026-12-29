@@ -19,6 +19,7 @@ final class ScreenReviewTests: XCTestCase {
         let f = ResearchFixture()
         let symbol = f.symbol
         let other = SymbolID(code: "300750", market: .a)
+        try deps.settingsRepo.setBaseCurrency(.cny)
         try deps.holdingsRepo.upsert(Holding(symbol: symbol, name: "贵州茅台", quantity: 200, costPrice: 101))
         try deps.watchlistRepo.upsert(WatchItem(symbol: other, name: "宁德时代"))
         try deps.alertsRepo.upsert(Alert(symbol: symbol, name: "贵州茅台", condition: .priceAbove, threshold: 125))
@@ -29,6 +30,7 @@ final class ScreenReviewTests: XCTestCase {
         _ = try await deps.portfolios.saveResearch(sample)
         deps.refresher.setOffline(true)
         try await Task.sleep(nanoseconds: 450_000_000)
+        deps.refresher.watchAssistant.loadReports(for: deps.refresher)
         let vm = PopoverViewModel(
             refresher: deps.refresher, holdingsRepo: deps.holdingsRepo,
             watchlistRepo: deps.watchlistRepo, settingsRepo: deps.settingsRepo)
@@ -42,23 +44,41 @@ final class ScreenReviewTests: XCTestCase {
                 .environmentObject(deps.tickerPrefs).environment(\.container, deps)
                 .frame(width: width, height: height).background(Color(nsColor: .windowBackgroundColor))
                 .environment(\.colorScheme, theme)
-            let host = NSHostingView(rootView: body)
+            let controller = NSHostingController(rootView: body)
+            let host = controller.view
             let rect = NSRect(x: 0, y: 0, width: width, height: height)
             let window = NSWindow(
                 contentRect: rect, styleMask: [.titled, .closable, .resizable],
                 backing: .buffered, defer: false)
             window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            window.contentView = host
+            window.contentViewController = controller
+            window.setContentSize(rect.size)
             window.center()
             window.makeKeyAndOrderFront(nil)
             defer {
                 window.orderOut(nil)
-                window.contentView = nil
+                window.contentViewController = nil
                 window.close()
             }
-            try await Task.sleep(nanoseconds: 450_000_000)
+            let settle: UInt64 =
+                name == "settings-research" || name == "settings-assistant" ? 1_700_000_000 : 500_000_000
+            try await Task.sleep(nanoseconds: settle)
             host.layoutSubtreeIfNeeded()
+            if name == "watch-1" {
+                @MainActor func minuteFields(in view: NSView) -> [NSDatePicker] {
+                    if let field = view as? NSDatePicker { return [field] }
+                    return view.subviews.flatMap { minuteFields(in: $0) }
+                }
+                let fields = minuteFields(in: host)
+                if !fields.isEmpty {
+                    let times = fields.map { field -> Int in
+                        let parts = Calendar.current.dateComponents([.hour, .minute], from: field.dateValue)
+                        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+                    }
+                    XCTAssertEqual(times.sorted(), [565, 890, 915])
+                }
+            }
             host.displayIfNeeded()
             let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
             host.cacheDisplay(in: host.bounds, to: rep)
@@ -69,6 +89,7 @@ final class ScreenReviewTests: XCTestCase {
 
         for pane in SettingsRootView.Pane.allCases where pane.rawValue != "debug" {
             nav.selectedPane = pane
+            if pane == .research { nav.researchTarget = symbol }
             try await capture(SettingsRootView(), "settings-" + pane.rawValue)
         }
         for tab in PopoverViewModel.Tab.allCases {
@@ -82,12 +103,24 @@ final class ScreenReviewTests: XCTestCase {
         options.profit.enabled = true
         options.focus.enabled = true
         options.monitoring = true
+        options.reviewMoves = true
         for section in 1...2 {
             try await capture(
                 WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: options)
                     .panBarControls(), "watch-\(section)", 540, 640, dark: section == 2)
         }
+        options.profit.minutes = [9 * 60 + 31, 13 * 60, 15 * 60 + 30]
+        options.focus.minutes = [9 * 60 + 20, 13 * 60 + 5, 14 * 60 + 55]
+        try await capture(
+            WatchDesk(assistant: deps.refresher.watchAssistant, tab: 1, initial: options)
+                .panBarControls(), "watch-full", 510, 720, dark: true)
         let snap = deps.refresher.snapshot
+        let choices = [symbol, other].map { ChoiceItem(id: $0, symbol: $0, name: snap.instrumentName($0)) }
+        try await capture(
+            VStack {
+                SearchBox(title: L("control.filter"), text: .constant(""))
+                ChoiceRows(items: choices, cursor: .constant(0), selected: symbol, pick: { _ in })
+            }.padding(12), "symbols", 340, 205)
         try await capture(
             AutomationSheet(snapshot: snap, symbols: [symbol, other], finish: { _ in }),
             "plans", 536, 576, dark: true)
@@ -102,7 +135,7 @@ final class ScreenReviewTests: XCTestCase {
         try await capture(
             QuoteDepthView(quote: price, scheme: .east, now: Date(), estimated: false, open: true),
             "depth", 340, 392, dark: true)
-        for section in 1...3 {
+        for section in 0...3 {
             try await capture(
                 ResearchDesk(book: sample, changed: { _ in }, section: section).panBarControls(),
                 "research-\(section)", 542, 630)

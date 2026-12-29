@@ -2,9 +2,10 @@ import SwiftUI
 
 extension PortfolioSnapshot {
     func instrumentName(_ symbol: SymbolID) -> String {
-        if let name = allQuotes[symbol]?.name, !name.isEmpty { return name }
-        if let holding = positions.first(where: { $0.holding.symbol == symbol }) { return holding.holding.name }
-        return watchlist.first { $0.symbol == symbol }?.name ?? ""
+        let names = [allQuotes[symbol]?.name,
+                     positions.first { $0.holding.symbol == symbol }?.holding.name,
+                     watchlist.first { $0.symbol == symbol }?.name]
+        return names.compactMap { $0 }.first { !$0.isEmpty && $0 != symbol.code } ?? ""
     }
 }
 

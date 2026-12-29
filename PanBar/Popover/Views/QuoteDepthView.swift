@@ -49,7 +49,7 @@ struct QuoteDepthView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text(verbatim: quote.symbol.code + " " + quote.name).lineLimit(1).font(.headline)
+                Text(verbatim: quote.symbol.code + (quote.name == quote.symbol.code ? "" : " " + quote.name)).lineLimit(1).font(.headline)
                 Spacer()
                 Text(verbatim: quote.currency.format(quote.price)).bold()
             }
