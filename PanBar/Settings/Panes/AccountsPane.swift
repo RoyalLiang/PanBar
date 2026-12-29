@@ -228,32 +228,34 @@ private extension Trade {
     }
 }
 
-private struct AccountEditor: View {
+struct AccountEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var account: Portfolio
     var save: (Portfolio) throws -> Void
     @State private var errorMessage: String?
 
     var body: some View {
-        Form {
-            TextField(L("col.name"), text: $account.name)
-            Picker(L("settings.baseCurrency"), selection: $account.baseCurrency) {
-                ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        VStack(alignment: .leading, spacing: 14) {
+            Form {
+                TextField(L("col.name"), text: $account.name)
+                Picker(L("settings.baseCurrency"), selection: $account.baseCurrency) {
+                    ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }
+                Toggle(L("portfolio.include"), isOn: $account.included)
+                if let errorMessage { Text(errorMessage).foregroundColor(.red) }
             }
-            Toggle(L("portfolio.include"), isOn: $account.included)
-            if let errorMessage { Text(errorMessage).foregroundColor(.red) }
-            HStack {
-                Button(L("action.cancel")) { dismiss() }
-                Button(L("action.save")) {
-                    do { try save(account); dismiss() }
-                    catch { errorMessage = error.localizedDescription }
-                }.keyboardShortcut(.defaultAction)
-            }
-        }.padding(24).frame(width: 380)
+            EditorActions(cancel: { dismiss() }, save: commit)
+        }
+        .panBarControls().padding(PaneMetrics.inset).frame(width: 400)
+    }
+
+    private func commit() {
+        do { try save(account); dismiss() }
+        catch { errorMessage = error.localizedDescription }
     }
 }
 
-private struct TradeEditor: View {
+struct TradeEditor: View {
     @Environment(\.dismiss) private var dismiss
     let accounts: [Portfolio]
     let holdings: [Holding]
@@ -274,41 +276,41 @@ private struct TradeEditor: View {
     private var candidates: [Holding] { holdings.filter { $0.account == account } }
 
     var body: some View {
-        Form {
-            Picker(L("portfolio.account"), selection: $account) {
-                ForEach(accounts) { Text($0.name).tag($0.id) }
-            }.onChange(of: account) { _ in selection = nil }
-            DatePicker(L("trade.executionDate"), selection: $executed, in: ...Date())
-            Picker(L("trade.kind"), selection: $kind) {
-                ForEach(Trade.Kind.allCases, id: \.self) { Text(L("trade." + $0.rawValue)).tag($0) }
-            }.onChange(of: kind) { next in
-                if next != .buy && selection == nil { selection = candidates.first?.id }
-            }
-            SearchableChoice(title: L("col.symbol"), items: candidates.map { holding in
-                ChoiceItem(id: holding.id, symbol: holding.symbol, name: holding.name, detail: "\(holding.quantity)")
-            }, selection: $selection, emptyTitle: kind == .buy ? L("trade.new") : L("trade.select"))
-            if selection == nil && kind == .buy {
-                Picker(L("col.market"), selection: $market) {
-                    ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
+        VStack(alignment: .leading, spacing: 14) {
+            Form {
+                Picker(L("portfolio.account"), selection: $account) {
+                    ForEach(accounts) { Text($0.name).tag($0.id) }
+                }.onChange(of: account) { _ in selection = nil }
+                DatePicker(L("trade.executionDate"), selection: $executed, in: ...Date())
+                Picker(L("trade.kind"), selection: $kind) {
+                    ForEach(Trade.Kind.allCases, id: \.self) { Text(L("trade." + $0.rawValue)).tag($0) }
+                }.onChange(of: kind) { next in
+                    if next != .buy && selection == nil { selection = candidates.first?.id }
                 }
-                TextField(L("col.symbol"), text: $code)
+                SearchableChoice(title: L("col.symbol"), items: candidates.map { holding in
+                    ChoiceItem(id: holding.id, symbol: holding.symbol, name: holding.name, detail: "\(holding.quantity)")
+                }, selection: $selection, emptyTitle: kind == .buy ? L("trade.new") : L("trade.select"))
+                if selection == nil && kind == .buy {
+                    Picker(L("col.market"), selection: $market) {
+                        ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                    }
+                    TextField(L("col.symbol"), text: $code)
+                }
+                if kind != .dividend {
+                    TextField(kind == .split ? L("trade.ratio") : L("col.qty"), text: $quantity)
+                }
+                if kind == .split {
+                    TextField(L("day.previousClose"), text: $preSplit)
+                }
+                if kind != .split {
+                    TextField(kind == .dividend ? L("trade.gross") : L("trade.price"), text: $price)
+                    TextField(L("trade.fee"), text: $fee)
+                }
+                if let errorMessage { Text(errorMessage).foregroundColor(.red) }
             }
-            if kind != .dividend {
-                TextField(kind == .split ? L("trade.ratio") : L("col.qty"), text: $quantity)
-            }
-            if kind == .split {
-                TextField(L("day.previousClose"), text: $preSplit)
-            }
-            if kind != .split {
-                TextField(kind == .dividend ? L("trade.gross") : L("trade.price"), text: $price)
-                TextField(L("trade.fee"), text: $fee)
-            }
-            if let errorMessage { Text(errorMessage).foregroundColor(.red) }
-            HStack {
-                Button(L("action.cancel")) { dismiss() }
-                Button(L("action.save"), action: submit).keyboardShortcut(.defaultAction)
-            }
-        }.padding(24).frame(width: 420)
+            EditorActions(cancel: { dismiss() }, save: submit)
+        }
+        .panBarControls().padding(PaneMetrics.inset).frame(width: 460)
         .onAppear { account = initial ?? Portfolio.defaultID }
     }
 

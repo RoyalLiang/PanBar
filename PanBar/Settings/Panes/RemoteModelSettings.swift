@@ -124,7 +124,7 @@ struct RemoteModelSettings: View {
     }
 }
 
-private struct ProfileDraft: Identifiable {
+struct ProfileDraft: Identifiable {
     let id = UUID()
     let original: RemoteProfile?
     var api: RemoteAPI
@@ -146,7 +146,7 @@ private struct ProfileDraft: Identifiable {
     }
 }
 
-private struct RemoteProfileEditor: View {
+struct RemoteProfileEditor: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var refresher: QuoteRefresher
     @State var draft: ProfileDraft
@@ -180,13 +180,9 @@ private struct RemoteProfileEditor: View {
             }
             Text(L("remote.keyHint")).font(.caption).foregroundColor(.secondary)
             if let problem { Text(problem).font(.caption).foregroundColor(.red) }
-            HStack {
-                Spacer()
-                Button(L("action.cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(L("action.save")) { commit() }.keyboardShortcut(.defaultAction)
-            }
+            EditorActions(cancel: { dismiss() }, save: commit)
         }
-        .padding(22).frame(width: 480)
+        .panBarControls().padding(PaneMetrics.inset).frame(width: 480)
         .onChange(of: draft.address) { _ in draft.key = ""; problem = nil }
         .onChange(of: draft.api) { _ in draft.key = ""; problem = nil }
         .onChange(of: refresher.privacyHidden) { hidden in if hidden { dismiss() } }

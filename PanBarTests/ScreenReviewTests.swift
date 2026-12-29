@@ -235,6 +235,30 @@ final class ScreenReviewTests: XCTestCase {
             nav.selectedPane = pane
             try await capture(SettingsRootView(), "narrow-" + pane.rawValue, 600, 480, dark: true)
         }
+        // Present editors using the same synthetic data, without submitting changes.
+        try await capture(
+            HoldingEditorSheet(initial: nil, onSaved: {}, onCancel: {}), "edit-holding", 460, 420)
+        try await capture(
+            WatchEditorSheet(initial: nil, onSaved: {}, onCancel: {}), "edit-watch", 460, 270, dark: true)
+        try await capture(
+            AlertEditorSheet(initial: nil, onSaved: {}, onCancel: {}), "edit-alert", 520, 580)
+        try await capture(AlertHistoryView(), "edit-history", 520, 360, dark: true)
+        try await capture(AccountEditor(account: account, save: { _ in }), "edit-account", 400, 220)
+        let portfolios = try deps.portfolios.accounts()
+        try await capture(
+            TradeEditor(accounts: portfolios, holdings: [], initial: account.id, save: { _, _ in }),
+            "edit-trade", 460, 425, dark: true)
+        try await capture(
+            RemoteProfileEditor(draft: ProfileDraft(), save: { _ in }), "edit-model", 480, 370)
+        try await capture(
+            DecisionEditor(note: DecisionNote(scope: account.id, market: .a, now: Date()),
+                           original: nil, saved: {}), "edit-notes", 490, 530, dark: true)
+        try await capture(
+            CashLedgerSheet(account: account, currency: .cny), "edit-cash", 660, 605)
+        try await capture(
+            CloseHistorySheet(scope: account.id, selection: ReviewSelection()),
+            "edit-calendar", 610, 565, dark: true)
+        try await capture(PortfolioDesk(assistant: deps.refresher.watchAssistant), "desk-long", 608, 602)
         nav.selectedPane = .analysis
         try await capture(SettingsRootView(), "wide-analysis", 1240, 720)
     }

@@ -187,7 +187,7 @@ struct AlertsPane: View {
     }
 }
 
-private struct AlertHistoryView: View {
+struct AlertHistoryView: View {
     @Environment(\.container) private var container
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var refresher: QuoteRefresher
@@ -240,7 +240,7 @@ private struct AlertHistoryView: View {
 
 // MARK: - 编辑 sheet
 
-private struct AlertEditorSheet: View {
+struct AlertEditorSheet: View {
     @Environment(\.container) private var container
     let initial: Alert?
     var onSaved: () -> Void
@@ -271,39 +271,37 @@ private struct AlertEditorSheet: View {
     @StateObject private var searchVM = SymbolSearchViewModel()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                Text(initial == nil ? L("alerts.addTitle", comment: "") : L("alerts.editTitle", comment: ""))
-                    .font(.title3)
-
-                SymbolSearchField(vm: searchVM, onPick: { result in
-                    market = result.symbol.market
-                    code = result.symbol.code
-                    name = result.name
-                })
-
-                basicSection
-                primaryConditionSection
-                secondaryConditionSection
-                if condition.needsPosition || (hasSecondary && secondaryCondition.needsPosition) {
-                    Text(L("alerts.positionHint")).font(.caption).foregroundColor(.secondary)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(initial == nil ? L("alerts.addTitle") : L("alerts.editTitle"))
+                .font(.title3.bold())
+                .padding(.horizontal, PaneMetrics.inset).padding(.vertical, 16)
+            Divider()
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    SymbolSearchField(vm: searchVM, onPick: { result in
+                        market = result.symbol.market
+                        code = result.symbol.code
+                        name = result.name
+                    })
+                    basicSection
+                    primaryConditionSection
+                    secondaryConditionSection
+                    if condition.needsPosition || (hasSecondary && secondaryCondition.needsPosition) {
+                        Text(L("alerts.positionHint")).font(.caption).foregroundColor(.secondary)
+                    }
+                    advancedDisclosure
                 }
-                advancedDisclosure
-
-                if let error = error {
-                    Text(error).foregroundColor(.red).font(.caption)
-                }
-
-                HStack {
-                    Spacer()
-                    Button(L("action.cancel", comment: ""), action: onCancel)
-                    Button(L("action.save", comment: ""), action: save)
-                        .keyboardShortcut(.defaultAction)
-                }
+                .padding(PaneMetrics.inset)
             }
-            .padding(24)
+            Divider()
+            VStack(alignment: .leading, spacing: 8) {
+                if let error { Text(error).foregroundColor(.red).font(.caption) }
+                EditorActions(cancel: onCancel, save: save)
+            }
+            .padding(.horizontal, PaneMetrics.inset).padding(.vertical, 14)
         }
-        .frame(width: 520, height: 620)
+        .panBarControls()
+        .frame(width: 520, height: 580)
         .onAppear {
             prefill()
             searchVM.bind(container?.symbolSearch)
@@ -312,7 +310,7 @@ private struct AlertEditorSheet: View {
 
     private var basicSection: some View {
         GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
+            Form {
                 Picker(L("col.market", comment: ""), selection: $market) {
                     ForEach(Market.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
@@ -324,7 +322,7 @@ private struct AlertEditorSheet: View {
 
     private var primaryConditionSection: some View {
         GroupBox(label: Text(L("alerts.primary", comment: "")).font(.system(size: 12, weight: .semibold))) {
-            VStack(alignment: .leading, spacing: 8) {
+            Form {
                 Picker(L("col.condition", comment: ""), selection: $condition) {
                     ForEach(AlertCondition.allCases, id: \.self) { Text($0.displayName).tag($0) }
                 }
@@ -344,7 +342,7 @@ private struct AlertEditorSheet: View {
             }
         ) {
             if hasSecondary {
-                VStack(alignment: .leading, spacing: 8) {
+                Form {
                     Picker(L("alerts.logic", comment: ""), selection: $conditionLogic) {
                         ForEach(ConditionLogic.allCases, id: \.self) { Text($0.displayName).tag($0) }
                     }
@@ -376,17 +374,15 @@ private struct AlertEditorSheet: View {
         ) {
             if showAdvanced {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Text(L("alerts.cooldown", comment: ""))
-                        Spacer()
-                        TextField("", text: $cooldownText).textFieldStyle(.roundedBorder).frame(width: 80)
+                    SettingsControlRow(L("alerts.cooldown")) {
+                        TextField(L("alerts.cooldown"), text: $cooldownText)
+                            .labelsHidden().multilineTextAlignment(.trailing).frame(width: 80)
                     }
                     HStack {
                         Toggle(L("alerts.dailyCap", comment: ""), isOn: $hasDailyCap)
                         Spacer()
-                        TextField("", text: $dailyCapText)
-                            .textFieldStyle(.roundedBorder)
-                            .frame(width: 60)
+                        TextField(L("alerts.dailyCap"), text: $dailyCapText)
+                            .labelsHidden().multilineTextAlignment(.trailing).frame(width: 80)
                             .disabled(!hasDailyCap)
                     }
                     Toggle(L("alerts.crossing"), isOn: $crossingOnly)

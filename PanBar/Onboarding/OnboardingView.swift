@@ -48,7 +48,7 @@ struct OnboardingView: View {
             }
             .keyboardShortcut(.defaultAction)
         }
-        .padding(.horizontal, 24)
+        .padding(.horizontal, PaneMetrics.inset)
         .padding(.vertical, 14)
         .background(Color.primary.opacity(0.04))
     }
@@ -118,7 +118,7 @@ private struct AddStockStep: View {
             }
             Spacer()
         }
-        .padding(24)
+        .padding(PaneMetrics.inset)
     }
 
     private func addToWatchlist() {
@@ -153,7 +153,7 @@ private struct ColorSchemeStep: View {
             .padding(.top, 8)
             Spacer()
         }
-        .padding(24)
+        .padding(PaneMetrics.inset)
     }
 
     private func schemeCard(_ scheme: TickerColorScheme) -> some View {
@@ -183,6 +183,7 @@ private struct ColorSchemeStep: View {
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(prefs.colorScheme == scheme ? .isSelected : [])
     }
 
     private func upColor(_ s: TickerColorScheme) -> Color {

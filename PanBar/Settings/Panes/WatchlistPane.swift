@@ -24,15 +24,15 @@ struct WatchlistPane: View {
                 }
             }
             watchlistList
-            .overlay {
-                if items.isEmpty {
-                    Text(L("watchlist.empty", comment: ""))
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .padding()
-                        .allowsHitTesting(false)
+                .overlay {
+                    if items.isEmpty {
+                        Text(L("watchlist.empty", comment: ""))
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                            .padding()
+                            .allowsHitTesting(false)
+                    }
                 }
-            }
         }
         .padding(PaneMetrics.inset)
         .onAppear {
@@ -221,7 +221,7 @@ struct WatchlistPane: View {
     }
 }
 
-private struct WatchEditorSheet: View {
+struct WatchEditorSheet: View {
     @Environment(\.container) private var container
     let initial: WatchItem?
     var onSaved: () -> Void
@@ -237,7 +237,7 @@ private struct WatchEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(initial == nil ? L("watchlist.addTitle", comment: "") : L("watchlist.editTitle", comment: ""))
-                .font(.title3)
+                .font(.title3.bold())
 
             SymbolSearchField(vm: searchVM, onPick: { result in
                 market = result.symbol.market
@@ -259,13 +259,10 @@ private struct WatchEditorSheet: View {
             if let error = error {
                 Text(error).foregroundColor(.red).font(.caption)
             }
-            HStack {
-                Spacer()
-                Button(L("action.cancel", comment: ""), action: onCancel)
-                Button(L("action.save", comment: ""), action: save).keyboardShortcut(.defaultAction)
-            }
+            EditorActions(cancel: onCancel, save: save)
         }
-        .padding(24)
+        .panBarControls()
+        .padding(PaneMetrics.inset)
         .frame(width: 460)
         .onAppear {
             prefill()

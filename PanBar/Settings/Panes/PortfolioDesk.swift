@@ -87,15 +87,17 @@ struct PortfolioDesk: View {
         VStack(spacing: 0) {
             HStack {
                 Label(L("desk.title"), systemImage: "chart.xyaxis.line").font(.headline)
-                Text(snap.portfolioName ?? L("portfolio.all")).lineLimit(1).foregroundColor(.secondary)
+                Text(snap.portfolioName ?? L("portfolio.all")).lineLimit(1)
+                    .truncationMode(.middle).foregroundColor(.secondary)
+                    .help(snap.portfolioName ?? L("portfolio.all"))
                 Spacer()
                 Button(L("history.done")) { dismiss() }.keyboardShortcut(.cancelAction)
-            }.padding(16)
+            }.padding(.horizontal, PaneMetrics.inset).padding(.vertical, 14)
             Picker(L("desk.title"), selection: $page) {
                 Text(L("desk.total")).tag(0)
                 Text(L("desk.eval")).tag(1)
                 Text(L("desk.reports")).tag(2)
-            }.pickerStyle(.segmented).labelsHidden().padding(.horizontal, 16).padding(.bottom, 10)
+            }.pickerStyle(.segmented).labelsHidden().padding(.horizontal, PaneMetrics.inset).padding(.bottom, 10)
             if page == 0 {
                 PortfolioBriefView(snapshot: snap, reports: rows, tolerance: state.grant?.options.tolerance ?? 8)
             } else if page == 1 {

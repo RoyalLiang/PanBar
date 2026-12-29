@@ -105,7 +105,7 @@ struct NotesPane: View {
     }
 }
 
-private struct DecisionEditor: View {
+struct DecisionEditor: View {
     @Environment(\.container) private var container
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var refresher: QuoteRefresher
@@ -147,7 +147,7 @@ private struct DecisionEditor: View {
                     catch { problem = error.localizedDescription }
                 }.disabled(!note.valid).keyboardShortcut(.defaultAction)
             }
-        }.padding(20).frame(width: 490)
+        }.panBarControls().padding(PaneMetrics.inset).frame(width: 490)
         .onChange(of: after) { _ in note.schedule(after: after, from: note.created) }
         .onChange(of: note.market) { _ in note.schedule(after: after, from: note.created) }
         .onChange(of: refresher.privacyHidden) { hide in if hide { dismiss() } }

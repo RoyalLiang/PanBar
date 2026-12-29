@@ -66,6 +66,19 @@ struct PaneToolbar<Actions: View>: View {
     }
 }
 
+struct EditorActions: View {
+    let cancel: () -> Void
+    let save: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Spacer()
+            Button(L("action.cancel"), action: cancel).keyboardShortcut(.cancelAction)
+            Button(L("action.save"), action: save).keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
 extension View {
     /// Use the same choices and binding when a segmented control can't fit.
     func adaptiveSegments() -> some View {

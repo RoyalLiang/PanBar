@@ -33,6 +33,7 @@ struct CashLedgerSheet: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text(L("cash.title") + " · " + account.name).font(.title2.bold()).lineLimit(1)
+                    .truncationMode(.middle).help(account.name)
                 Spacer()
                 Picker(L("cash.currency"), selection: $currency) {
                     ForEach(Currency.allCases, id: \.self) { Text($0.rawValue).tag($0) }
