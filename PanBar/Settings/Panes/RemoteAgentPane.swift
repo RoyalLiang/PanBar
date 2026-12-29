@@ -130,6 +130,7 @@ struct RemoteAgentPane: View {
             cycles + " · " + options.style.title,
             L("auto.tolerance") + " \(options.tolerance)% · " + L("auto.cap") + " \(options.limit)",
             L("auto.privacy"),
+            state.grant != nil && proposed != state.grant ? L("auto.replaces") : "",
         ].joined(separator: "\n")
     }
 
@@ -161,6 +162,9 @@ private struct AgentStatus: View {
             Text(verbatim: "\(L("auto.used")) \(state.used(at: Date())) / \(grant.options.limit)")
                 .monospacedDigit()
         }.font(.callout)
+        if state.used(at: Date()) >= grant.options.limit {
+            Text(L("auto.budget")).font(.caption).foregroundColor(.secondary)
+        }
         if let problem = state.failure { Text(verbatim: problem).foregroundColor(.orange).font(.caption) }
         if let until = state.retryAfter, until > Date() {
             Text(verbatim: L("auto.retry") + " " + until.formatted(date: .abbreviated, time: .shortened))
@@ -217,17 +221,39 @@ struct AgentReportRow: View {
                     )
                     .monospacedDigit().font(.caption)
                 }
-                if report.breached {
-                    Label(L("auto.breach") + " \(report.threshold)%", systemImage: "exclamationmark.triangle")
-                        .foregroundColor(.orange)
+                if let distances = report.range?.distances {
+                    Text(verbatim: distances.detail).font(.caption).foregroundColor(.secondary)
+                }
+                if let retest = report.retest {
+                    Text(verbatim: L("auto.retest") + " · " + retest.detail).font(.callout)
+                        .foregroundColor(retest.invalidated == nil ? Color.secondary : .orange)
+                }
+                if let conflict = report.counterpoint, !report.sections.contains(where: { $0.signal == conflict }) {
+                    Text(verbatim: L("auto.conflict") + " · " + conflict.detail).font(.callout).foregroundColor(
+                        .orange)
+                }
+                if let risk = report.riskSummary {
+                    Label(
+                        risk,
+                        systemImage: report.breached ? "exclamationmark.triangle" : "chart.line.downtrend.xyaxis"
+                    )
+                    .font(.callout).foregroundColor(report.breached ? Color.orange : .secondary)
                 }
                 if let impact = report.impact(snapshot) { Text(verbatim: impact).font(.callout) }
                 ForEach(Array(report.sections.enumerated()), id: \.offset) { _, pick in
-                    Text(verbatim: pick.signal.detail).fontWeight(.medium)
+                    let headline =
+                        report.counterpoint == pick.signal
+                        ? L("auto.conflict") + " · " + pick.signal.detail : pick.signal.detail
+                    Text(verbatim: headline).fontWeight(.medium)
+                        .foregroundColor(report.counterpoint == pick.signal ? Color.orange : .primary)
                     Text(verbatim: pick.note).font(.callout).foregroundColor(.secondary)
                 }
-                Text(verbatim: "\(report.style.title) · \(L("auto.basis")) \(report.day) · v\(report.revision)")
-                    .font(.caption).foregroundColor(.secondary)
+                if report.day.isEmpty {
+                    Text(L("auto.liveOnly")).font(.caption).foregroundColor(.orange)
+                } else {
+                    Text(verbatim: "\(report.style.title) · \(L("auto.basis")) \(report.day) · v\(report.revision)")
+                        .font(.caption).foregroundColor(.secondary)
+                }
                 Text(L("watch.caution")).font(.caption).foregroundColor(.secondary)
             }.padding(.vertical, 6).textSelection(.enabled)
         } label: {

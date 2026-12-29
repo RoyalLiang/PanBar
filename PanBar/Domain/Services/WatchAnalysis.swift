@@ -137,6 +137,8 @@ struct WatchEvent: Identifiable, Equatable, Sendable {
     let kind: Kind
     let value: Double
     let at: Date
+    var sessionChange: Double?
+    var fromHigh: Double?
     var id: String { signalKey + "." + MarketClock.dateString(at, tz: symbol.market.timeZone) }
     var signalKey: String { symbol.storageKey + "." + kind.rawValue }
     var title: String { "\(symbol.code) · \(kind.title) \(ResearchSignal.pct(value))" }
@@ -166,7 +168,11 @@ struct MarketWatch: Codable, Sendable {
             else { continue }
             let day = MarketClock.dateString(now, tz: id.market.timeZone)
             func record(_ kind: WatchEvent.Kind, _ value: Double) {
-                let event = WatchEvent(symbol: id, kind: kind, value: value, at: q.timestamp)
+                var event = WatchEvent(symbol: id, kind: kind, value: value, at: q.timestamp)
+                event.sessionChange = q.changePct
+                if let high = q.high, high >= q.price {
+                    event.fromHigh = NSDecimalNumber(decimal: (q.price - high) / high).doubleValue
+                }
                 let key = (snap.portfolioID?.uuidString ?? "all") + "." + event.signalKey
                 guard delivered[key] != day else { return }
                 delivered[key] = day

@@ -1,6 +1,96 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "auto.sessionRisk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "From session high" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "距盘中高点" } }
+      }
+    },
+    "auto.closeRisk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "20-session max drawdown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "20 日最大回撤" } }
+      }
+    },
+    "auto.periods" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Periods tracked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟踪期数" } }
+      }
+    },
+    "auto.criteria" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Watch for a close above the prior high with a higher fast average and at least 1.2× volume. A close below the prior low with a lower fast average flags risk." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘站上前高、短均线在上且相对成交量至少 1.2 倍时观察突破。收盘跌破前低且短均线在下时观察风险。" } }
+      }
+    },
+    "auto.needBars" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check for missing history. Daily setups need 21 closes and weekly setups need 11 full weeks." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先检查历史行情是否连续。日线至少需要 21 个收盘，周线至少需要 11 个完整交易周。" } }
+      }
+    },
+    "auto.replaces" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Changing the grant clears these personalized reports. Today’s usage is retained." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更改授权会清除本组合已有的个性化研报，保留今日已用额度。" } }
+      }
+    },
+    "auto.retest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prior setup check" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次信号复查" } }
+      }
+    },
+    "auto.failedLevel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "First close back across the level" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "首次收盘回到边界或反向越界" } }
+      }
+    },
+    "auto.heldLevel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closes stayed beyond the level" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘仍在原方向" } }
+      }
+    },
+    "auto.budget" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daily remote limit reached. Resets tomorrow in local time. Local monitoring continues." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "今日远端额度已用完。明天按本机时间恢复，本地盯盘继续运行。" } }
+      }
+    },
+    "auto.liveRange" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Intraday change / move from high" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "盘中涨跌幅 / 距日内高点" } }
+      }
+    },
+    "auto.distance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close vs prior high / low" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘相对前期高点 / 低点" } }
+      }
+    },
+    "auto.channelHelp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Range position alone is inconclusive. Check moving averages, volume and price adjustments." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "收盘与区间高低点的距离只反映位置，需结合均线、成交量和复权方式核实。" } }
+      }
+    },
+    "auto.liveOnly" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Intraday evidence only. Previous close unavailable." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅盘中信号，缺少已核实的前一收盘记录。" } }
+      }
+    },
+    "auto.conflict" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Conflicting evidence" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分歧提示" } }
+      }
+    },
     "auto.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote agent" } },
@@ -1707,8 +1797,8 @@
     },
     "lab.scheduleHelp" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save per portfolio and instrument. Checks start 15 minutes after close, on launch or wake. Keeps 21 sessions. Paused in privacy mode. No automatic remote AI." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存后按组合和标的生效。交易所收市 15 分钟后、启动或唤醒时检查，保留最近 21 个交易日。隐私模式暂停。不会自动调用远端 AI。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save per portfolio and instrument. Checks start 15 minutes after close, on launch or wake. Keeps 21 sessions. Paused in privacy mode. Automatic remote analysis needs separate approval in Market assistant." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存后按组合和标的生效。交易所收市 15 分钟后、启动或唤醒时检查，保留最近 21 个交易日。隐私模式暂停。远端自动分析需在盯盘助手中单独授权。" } }
       }
     },
     "lab.yahooHelp" : {

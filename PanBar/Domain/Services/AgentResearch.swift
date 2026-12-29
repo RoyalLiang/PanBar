@@ -74,8 +74,8 @@ struct AgentContext: Sendable {
         case .live:
             purpose =
                 chinese
-                ? "首条引用 F1 盘中异动，其余为此前收盘证据。盘中变化尚未收盘确认。"
-                : "Cite F1 first. It is an unconfirmed intraday move. Other observations are from the prior close."
+                ? "首条引用 F1 盘中异动。盘中变化尚未收盘确认。未标注盘中的指标来自前一收盘日。"
+                : "Cite F1 first. Intraday observations are unconfirmed. Non-intraday facts are from the previous close."
         case .daily:
             purpose =
                 chinese
@@ -107,6 +107,7 @@ struct AgentRange: Codable, Equatable, Sendable {
     let high, low: Double
     let count: Int
     let adjusted: Bool
+    let distances: ResearchSignal?
 
     init?(book: ResearchBook, calendar: ResearchCalendar, card: ResearchCard, cycle: AgentCycle) {
         let series = ResearchSeries(rows: book.rows, calendar: calendar, through: card.day)
@@ -120,10 +121,68 @@ struct AgentRange: Codable, Equatable, Sendable {
         guard rows.count == n, let ceiling = rows.map(\.high).max(), let floor = rows.map(\.low).min() else {
             return nil
         }
+        if cycle != .live, let current = slots.last?.bar {
+            distances = .channel(n, current.close / ceiling - 1, current.close / floor - 1)
+        } else {
+            distances = nil
+        }
         high = ceiling
         low = floor
         count = n
         adjusted = card.adjusted
+    }
+}
+
+/// Retest a previous setup only against closes known when this report was prepared.
+/// Neither the original level nor the subsequent outcome enters a model prompt.
+struct AgentRetest: Codable, Equatable, Sendable {
+    let day: String
+    let side: CandleSetup.Side
+    let level: Double
+    let periods: Int
+    let invalidated: String?
+
+    init?(book: ResearchBook, calendar: ResearchCalendar, through card: ResearchCard) {
+        let weekly = card.cadence == .weekly
+        let series = ResearchSeries(rows: book.rows, calendar: calendar, through: card.day)
+        let slots = weekly ? series.weekly : series.daily
+        guard slots.last?.day == card.day else { return nil }
+        let recent = slots.dropLast().suffix(5)
+        for slot in recent.reversed() {
+            guard let prior = book.cards.first(where: { $0.day == slot.day && $0.cadence == card.cadence }),
+                prior.verified, prior.complete, prior.adjusted == card.adjusted,
+                prior.priceSource == card.priceSource
+            else { return nil }
+            guard
+                let setup = prior.signals.compactMap({ signal -> CandleSetup? in
+                    if case .setup(let setup) = signal { return setup }
+                    return nil
+                }).first
+            else { continue }
+            let cycle: AgentCycle = weekly ? .weekly : .daily
+            guard let range = AgentRange(book: book, calendar: calendar, card: prior, cycle: cycle) else {
+                return nil
+            }
+            let after = slots.filter { $0.day > slot.day }
+            guard after.allSatisfy({ $0.bar != nil && !calendar.uncertain.contains($0.day) }) else { return nil }
+            let boundary = setup.side == .entry ? range.high : range.low
+            day = prior.day
+            side = setup.side
+            level = boundary
+            periods = after.count
+            invalidated =
+                after.compactMap(\.bar).first {
+                    setup.side == .entry ? $0.close <= boundary : $0.close >= boundary
+                }?.day
+            return
+        }
+        return nil
+    }
+
+    var detail: String {
+        let signal = side == .entry ? L("watch.entry") : L("watch.exit")
+        let result = invalidated.map { L("auto.failedLevel") + " " + $0 } ?? L("auto.heldLevel")
+        return "\(day) · \(signal) · \(String(format: "%.3f", level)) · \(L("auto.periods")) \(periods) · \(result)"
     }
 }
 
@@ -140,22 +199,32 @@ struct AgentReport: Codable, Equatable, Identifiable, Sendable {
     let generated: Date
     let style: AgentStyle
     let threshold: Int
-    let breached: Bool
+    let drawdown: Double?
+    var breached: Bool { (drawdown ?? 0) <= -Double(threshold) / 100 }
+    var riskSummary: String? {
+        guard let drawdown else { return nil }
+        let window = cycle == .live ? L("auto.sessionRisk") : L("auto.closeRisk")
+        return window + " " + ResearchSignal.pct(drawdown) + " · " + L("auto.tolerance") + " " + String(threshold)
+            + "%"
+    }
     let range: AgentRange?
     let setup: CandleSetup?
+    let retest: AgentRetest?
+    let counterpoint: ResearchSignal?
     let sections: [Selection]
     let remote: Bool
     let revision: Int
 
     var summary: String {
-        if cycle == .live { return L("auto.intraday") }
+        if cycle == .live { return sections.first?.signal.detail ?? L("auto.intraday") }
         guard let setup else { return range == nil ? L("auto.gap") : L("auto.neutral") }
         return setup.detail
     }
 
     var validation: String {
         if cycle == .live { return L("watch.liveWhy") }
-        guard let setup else { return L("watch.levelHelp") }
+        guard range != nil else { return L("auto.needBars") }
+        guard let setup else { return L("auto.criteria") }
         return setup.side == .entry ? L("auto.invalidateEntry") : L("auto.invalidateExit")
     }
 
@@ -175,12 +244,22 @@ struct AgentReport: Codable, Equatable, Identifiable, Sendable {
 struct AgentWork: Sendable {
     let request: InsightRequest
     let context: AgentContext
-    let card: ResearchCard
+    let card: ResearchCard?
     let symbol: SymbolID
     let event: WatchEvent?
     let signals: [ResearchSignal]
     let range: AgentRange?
+    let retest: AgentRetest?
     let key: String
+
+    // Build the trading calendar and rolling statistics off the main actor.
+    static func prepare(
+        grant: AgentGrant, book: ResearchBook, cycle: AgentCycle, event: WatchEvent?,
+        now: Date, clock: MarketClock
+    ) async -> AgentWork? {
+        guard !Task.isCancelled else { return nil }
+        return AgentWork(grant: grant, book: book, cycle: cycle, event: event, now: now, clock: clock)
+    }
 
     init?(
         grant: AgentGrant, book: ResearchBook, cycle: AgentCycle, event: WatchEvent? = nil,
@@ -192,39 +271,67 @@ struct AgentWork: Sendable {
         let market = book.symbol.market
         let grid = ResearchCalendar(market: market, now: now, clock: clock)
         let cadence: ResearchCard.Cadence = cycle == .weekly ? .weekly : .daily
-        guard cycle == .live || (book.plan.frequency ?? .both).includes(cadence),
-            let latest = book.cards.first(where: { $0.cadence == cadence }),
-            latest.complete, latest.verified, !grid.uncertain.contains(latest.day)
-        else { return nil }
+        guard cycle == .live || (book.plan.frequency ?? .both).includes(cadence) else { return nil }
         let expected =
             cycle == .weekly
             ? grid.weeks.last(where: { ($0.days.last ?? "") <= (grid.last ?? "") })?.days.last : grid.last
-        guard expected == latest.day else { return nil }
-
-        var selected = latest.signals.filter { $0.topic != .exposure }
+        var latest = book.cards.first { $0.cadence == cadence }
+        if let card = latest,
+            !card.complete || !card.verified || grid.uncertain.contains(card.day) || card.day != expected
+        {
+            latest = nil
+        }
         if let event {
             guard event.symbol == book.symbol, (-5...60).contains(now.timeIntervalSince(event.at)),
                 clock.status(market, at: now) == .open, clock.status(market, at: event.at) == .open,
-                latest.day == MarketClock.dateString(clock.referenceClose(market, at: now), tz: market.timeZone)
+                MarketClock.dateString(event.at, tz: market.timeZone)
+                    == MarketClock.dateString(now, tz: market.timeZone)
             else { return nil }
+            if latest?.day != MarketClock.dateString(clock.referenceClose(market, at: now), tz: market.timeZone) {
+                latest = nil
+            }
+            // Without a verified prior close, only same-session telemetry is eligible.
+            if latest == nil && (event.sessionChange == nil || event.fromHigh == nil) { return nil }
+        } else if latest == nil {
+            return nil
+        }
+
+        var selected = latest?.signals.filter { $0.topic != .exposure } ?? []
+        let priceRange = latest.flatMap { AgentRange(book: book, calendar: grid, card: $0, cycle: cycle) }
+        if let distances = priceRange?.distances { selected.append(distances) }
+        if let event {
             selected.insert(.intraday(event.kind, event.value), at: 0)
+            if let move = event.sessionChange, let drop = event.fromHigh {
+                selected.insert(.liveRange(move, drop), at: 1)
+            }
         }
         guard !selected.isEmpty else { return nil }
         let options = grant.options
         let lens = AgentContext(cycle: cycle, style: options.style, tolerance: options.tolerance)
-        var evidence = ResearchEvidence(latest, symbol: book.symbol)
-        evidence.signals = Array(selected.prefix(24))
+        let evidence = ResearchEvidence(
+            symbol: book.symbol, day: latest?.day ?? "", signals: Array(selected.prefix(24)))
         let base = InsightRequest(research: evidence, chinese: chinese, at: now)
         let focus: AnalysisFocus = cycle == .live ? .verify : (options.style == .defense ? .risk : .highlights)
         request = base.selecting(Set(base.facts.map(\.id)), focus: focus).forAgent(lens)
-        range = AgentRange(book: book, calendar: grid, card: latest, cycle: cycle)
+        range = priceRange
+        retest = event == nil ? latest.flatMap { AgentRetest(book: book, calendar: grid, through: $0) } : nil
         context = lens
         card = latest
         self.event = event
         symbol = book.symbol
         signals = evidence.signals
         // Rebuilding a card after a data correction permits one fresh analysis.
-        key = event?.id ?? "\(book.symbol.storageKey).\(latest.id).\(latest.revision)"
+        if let event {
+            key = event.id
+        } else if let latest {
+            key = Self.closeKey(book.symbol, latest)
+        } else {
+            return nil
+        }
+    }
+
+    static func closeKey(_ symbol: SymbolID, _ card: ResearchCard) -> String {
+        "\(symbol.storageKey).\(card.id).\(card.revision)"
     }
 
     func report(_ response: [InsightFinding]?, at now: Date) throws -> AgentReport {
@@ -254,15 +361,25 @@ struct AgentWork: Sendable {
             if case .setup(let point) = signal { return point }
             return nil
         }.first
-        let breach = signals.contains {
-            if case .windowRisk(let drop, _) = $0 { return drop <= -Double(context.tolerance) / 100 }
-            if case .intraday(.pullback, let drop) = $0 { return drop <= -Double(context.tolerance) / 100 }
-            return false
+        let conflicts = signals.first { signal in
+            switch signal {
+            case .divergence, .mismatch: return true
+            case .reports(_, let pos, let neg, _, _): return pos > 0 && neg > 0
+            default: return false
+            }
         }
+        let drawdown = signals.compactMap { signal -> Double? in
+            switch signal {
+            case .liveRange(_, let drop), .intraday(.pullback, let drop): return drop
+            case .windowRisk(let drop, _) where event == nil: return drop
+            default: return nil
+            }
+        }.first
         return AgentReport(
-            id: key, symbol: symbol, cycle: context.cycle, day: card.day, generated: now,
-            style: context.style, threshold: context.tolerance, breached: breach, range: range,
-            setup: event == nil ? setup : nil, sections: picks, remote: response != nil, revision: card.revision)
+            id: key, symbol: symbol, cycle: context.cycle, day: card?.day ?? "", generated: now,
+            style: context.style, threshold: context.tolerance, drawdown: drawdown, range: range,
+            setup: event == nil ? setup : nil, retest: retest, counterpoint: conflicts, sections: picks,
+            remote: response != nil, revision: card?.revision ?? 0)
     }
 
     private func score(_ signal: ResearchSignal) -> Int {

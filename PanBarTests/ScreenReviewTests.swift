@@ -106,8 +106,8 @@ final class ScreenReviewTests: XCTestCase {
         options.reviewMoves = true
         for section in 1...3 {
             try await capture(
-                WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: options)
-                    .panBarControls(), "watch-\(section)", 540, 640, dark: section == 2)
+                WatchDesk(assistant: deps.refresher.watchAssistant, tab: section, initial: section == 3 ? nil : options)
+                    .panBarControls(), "watch-\(section)", 540, section == 3 ? 980 : 640, dark: section == 2)
         }
         options.profit.minutes = [9 * 60 + 31, 13 * 60, 15 * 60 + 30]
         options.focus.minutes = [9 * 60 + 20, 13 * 60 + 5, 14 * 60 + 55]

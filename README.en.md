@@ -12,6 +12,12 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
+## 2.8 development · Remote agent and mainland quote checks
+
+1. Enable automated reviews under **Research → Batch plans**. Open **Market assistant → Remote agent** and review the endpoint, instruments, tasks and request limit. Background requests are off by default. Intraday checks also need **Live monitor**.
+2. The **Brief** tab shows personalized reports, conditional setups, previous signal checks and local position scenarios. The model ranks anonymized evidence. PanBar calculates price levels locally and never places orders. The default cap is ten requests per portfolio per local day. Keep the app running. See the [agent guide in Chinese](docs/AGENT.md).
+3. Mainland quotes with steep moves, sudden changes to the session high or a revised previous close require corroboration. The data source settings show delayed and rejected rows. Public feeds can lag or fail.
+
 ## Live markets and automation in 2.7
 
 - In **Settings → Market assistant → Notifications** enable Today’s P&L and Trade watch separately, set one to three local times each, and choose a shared repeat rule. Allow macOS notifications. Details are hidden by default. The app renews a seven-day queue while running.
@@ -24,7 +30,7 @@
 
 ## Automated reviews
 
-Choose a holding or watchlist symbol under Review → Research. Inspect daily and weekly bars, indicators, and close reviews. Bring authorized CSV trade prints and analyst ratings. For Shanghai and Shenzhen stocks, optionally fetch Tencent adjusted bars, Sina closing trade samples and Eastmoney research ratings. See saved highlights across plans. Schedule daily and weekly evidence reviews with Apple’s on-device model or a trusted local Ollama installation. Remote AI still requires explicit confirmation. Model-backed follow-ups are limited to supplied facts. See the [guide and file layouts](docs/RESEARCH.md) in Chinese.
+Choose a holding or watchlist symbol under Review → Research. Inspect daily and weekly bars, indicators, and close reviews. Bring authorized CSV trade prints and analyst ratings. For Shanghai and Shenzhen stocks, optionally fetch Tencent adjusted bars, Sina closing trade samples and Eastmoney research ratings. See saved highlights across plans. Schedule daily and weekly evidence reviews with Apple’s on-device model or a trusted local Ollama installation. Manual requests require confirmation each time. Background access needs a separate grant. Model-backed follow-ups are limited to supplied facts. See the [guide and file layouts](docs/RESEARCH.md) in Chinese.
 
 ---
 
@@ -36,7 +42,7 @@ The popover shows the source and retrieval time. Tencent fills gaps in Eastmoney
 
 ## Review your portfolio
 
-This branch contains the 2.7 source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
+This branch contains the 2.8 development source. See the [milestones and calculation guide in Chinese](docs/EVOLUTION.md).
 
 1. Open **Review → Breakdown** to rank contributions and inspect trades, fees and dividends. **Activity** shows sampled moves, alert evidence and closing summaries.
 2. Open **Settings → Performance** to compare linked returns, benchmark spreads and drawdown across two consecutive windows of recorded closes. Benchmark returns appear only when all selected sessions match. Edit a holding to set its industry.
@@ -63,7 +69,7 @@ Requires macOS 13 or later on Apple silicon or Intel. Export a JSON backup befor
 
 ```bash
 brew install xcodegen
-git clone --branch feature/panbar-2.7 https://github.com/RoyalLiang/PanBar.git
+git clone --branch feature/panbar-2.8 https://github.com/RoyalLiang/PanBar.git
 cd PanBar
 make run         # build & launch
 ```

@@ -27,11 +27,22 @@ struct MainlandQuoteGate {
             if quote.timestamp == last.timestamp && quote.price != last.price { return false }
         }
         let changedClose = last.map { !near($0.prevClose, quote.prevClose, tolerance: 0.001) } ?? false
+        // Use a wider guard after a polling gap. Otherwise the first delayed
+        // tick could bypass all checks immediately after a rejected burst.
         let jump =
-            last.map {
-                quote.timestamp.timeIntervalSince($0.timestamp) <= 15 && !near($0.price, quote.price, tolerance: 0.02)
+            last.map { tick in
+                let threshold: Decimal = quote.timestamp.timeIntervalSince(tick.timestamp) <= 15 ? 0.02 : 0.04
+                return abs(quote.price - tick.price) >= tick.price * threshold
             } ?? (abs(quote.changePct) >= 0.095)
-        if changedClose || jump {
+        // A spurious session high can create a false drawdown even when price is stable.
+        let highSpike: Bool
+        if let high = quote.high, let last, let previous = last.high {
+            let factor: Decimal = quote.timestamp.timeIntervalSince(last.timestamp) <= 15 ? 1.02 : 1.04
+            highSpike = high >= previous * factor
+        } else {
+            highSpike = false
+        }
+        if changedClose || jump || highSpike {
             let other = candidates[symbol, default: [:]]
             let confirmed = other.contains { pid, tick in
                 let elapsed = quote.timestamp.timeIntervalSince(tick.timestamp)
@@ -39,6 +50,10 @@ struct MainlandQuoteGate {
                 // A revised previous close always requires two independent sources.
                 let independent = pid != source && abs(elapsed) <= 5
                 let persisted = pid == source && !changedClose && elapsed > 0 && elapsed <= 15
+                if highSpike {
+                    guard let high = quote.high, let otherHigh = tick.high, near(high, otherHigh, tolerance: 0.005)
+                    else { return false }
+                }
                 return (independent || persisted) && tick.isRecent(at: now)
                     && near(tick.prevClose, quote.prevClose, tolerance: 0.001)
                     && near(tick.price, quote.price, tolerance: 0.005)

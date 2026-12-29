@@ -14,27 +14,33 @@ JSON 备份是明文，包含组合、交易、收盘数据及修订记录、组
 
 ## 盯盘通知与本机复核
 
-提醒时间、盯盘开关、阈值和近期的组合、标的、触发类型与交易日去重记录存入本机 UserDefaults，组合导出不包含这些设置。盘中复核结果仅保存在内存。自动复核仅使用所选本机模型，输入是触发类型、比例及上次收盘的统计，不含账户、代码、绝对价格和原始成交。自动化不会调用远端 AI。
+提醒时间、盯盘开关、阈值和近期的组合、标的、触发类型与交易日去重记录存入本机 UserDefaults，组合导出不包含这些设置。本机盘中复核结果仅保存在内存。此项复核使用所选本机模型，输入是触发类型、比例及上次收盘的统计，不含账户、代码、绝对价格和原始成交。没有单独授权远端 Agent 时，自动化不会调用远端 AI。
 
 系统通知中心保留已登记和送达的提醒。默认隐藏详情。启用详情可能在横幅、锁屏和通知历史中显示组合名称、盈亏、代码及交易关注。隐私模式下，应用尝试将待发通知更新为通用内容。已送达或即将送达的内容可能保留，请按需在系统设置中关闭预览、清理通知记录。
 
+## 2.8 远端 Agent
+
+默认关闭。在「盯盘助手 → 远端 Agent」核对授权后，运行中的应用可按所选组合、标的和任务自动请求所选 HTTPS 模型。无需逐次确认，每次尝试均可能计费。服务商会收到认证信息、模型 ID、指令、任务周期、分析偏好和回撤阈值，以及涨跌幅、区间偏离、成交量比率、样本数量、评级分布等统计。统计和请求时间可能透露投资偏好。请求正文不含标的代码或名称、组合和账户、具体交易日期、绝对价格、金额、原始成交、研报文本或备注。价格边界、持仓和情景影响留在本机。服务商可看到 IP 和其他网络元数据，按其条款记录和计费。
+
+本机 UserDefaults 存储组合和标的、授权配置的标识与版本、偏好、请求日期、去重标识、错误状态，以及每组合最近 40 份结构化研报。研报可能含代码、收盘日期、区间价格与统计。以上内容不随组合备份和设备副本迁移。停用并清除研报会删除授权和该组合的个性化研报，保留请求时间、短期去重标识和冷却记录以防重复计费。更改或删除已授权的模型会撤销相应授权并清除相应研报。取消无法撤回已发出的请求。本机系统备份仍可能包含偏好设置。
+
 ## 2.7 行情与批量设置
 
-沪深股票可单独启用新浪行情，默认关闭。报价滞后或缺失时，仅向该市场已启用的后续来源补查代码。五档挂单只用于本次运行的展示，不写入磁盘行情缓存，不提交给模型。研究和交易选择框的名称及拼音筛选在本机进行。手动 AI 分析上次选用的本机模型名称保存在本机偏好设置。批量复盘先预览再保存，网络来源与自动模型按清单生效。暂停计划保留历史数据。
+沪深股票可单独启用新浪行情，默认关闭。报价异常、滞后或缺失时，仅向该市场已启用的后续来源补查代码。五档挂单只用于本次运行的展示，不写入磁盘行情缓存，不提交给模型。研究和交易选择框的名称及拼音筛选在本机进行。手动 AI 分析上次选用的本机模型名称保存在本机偏好设置。批量复盘先预览再保存，网络来源与自动模型按清单生效。暂停计划保留历史数据。
 
-Sina stock quotes are opt-in. Delayed or missing symbols may be sent to other enabled providers for that market. Order books stay in memory and are excluded from model requests. Name and pinyin filtering in the research and trade selectors runs locally. The last manual on-device model choice is saved in local preferences. Batch plan changes take effect after preview and save. Pausing preserves previous observations.
+Sina stock quotes are opt-in. Anomalous, delayed or missing quotes may be sent to other enabled providers for that market. Order books stay in memory and are excluded from model requests. Name and pinyin filtering in the research and trade selectors runs locally. The last manual on-device model choice is saved in local preferences. Batch plan changes take effect after preview and save. Pausing preserves previous observations.
 
 ## 持仓研究
 
 研究计划、选定证券、关联组合、门槛、日线、逐笔样本、研报评级、来源、标题和链接编号、下载状态及时间、收盘卡、本机模型标识和排序及核对编号保存在本机 SQLite，不写入组合备份或设备副本。手动文件替换同类数据并关闭该类下载。新浪滚动保留最近 21 个交易日内的收盘样本及最近一次获取的样本。卖出不会自动清除研究。在持仓研究的自动化中可删除，完全替换组合数据也会清除研究。复查笔记独立保留。
 
-手动获取或单独启用定时下载时，日线来源 Yahoo 或腾讯财经收到标的代码，新浪财经的分笔样本和东方财富的研报请求还会附带查询日期。各来源分别授权，不自动切换。点击研报链接会在默认浏览器中打开东方财富。HTTPS 文件仅在手动点击时向填写的地址发起请求，地址不保存。请只使用可信且有权访问的来源。历史源与实时行情源设置独立。自动 AI 排序只用主动选择的 Apple 设备端模型或本机 Ollama。手动模型复核可见选定的收益、量价、评级数量、交易方向覆盖比例及情景比例，不发送研报来源和标题、价格、绝对金额、原始成交或日期。受限解释只保存自动排序的编号，不保存模型对话。
+手动获取或单独启用定时下载时，日线来源 Yahoo 或腾讯财经收到标的代码，新浪财经的分笔样本和东方财富的研报请求还会附带查询日期。各来源分别授权，不自动切换。点击研报链接会在默认浏览器中打开东方财富。HTTPS 文件仅在手动点击时向填写的地址发起请求，地址不保存。请只使用可信且有权访问的来源。历史源与实时行情源设置独立。本机自动排序只用主动选择的 Apple 设备端模型或本机 Ollama。手动模型复核可见选定的收益、量价、评级数量、交易方向覆盖比例及情景比例，不发送研报来源和标题、价格、绝对金额、原始成交或日期。受限解释只保存自动排序的编号，不保存模型对话。
 
 ## AI 分析与设备同步
 
 - 点击「准备分析数据」只读取本机记录。默认使用 Apple 设备端模型或本机 127.0.0.1 端口 11434 的 Ollama。模型不可用时不会自动切换到远端。第三方本机服务的日志和网络行为由该服务控制。
 - 选择远端服务后，接口地址、模型 ID、协议和密钥保存在本机 macOS 钥匙串的独立条目中，排除在数据库、备份和设备副本之外。保存配置不会发送请求。「测试连接」会发送认证信息、模型 ID 和固定测试语句，不包含组合统计，也可能产生费用。
-- 每次确认发送后，所选 HTTPS 服务会收到 API 密钥、模型 ID、指令和勾选的统计，还会看到 IP 地址和常规请求信息。应用拒绝重定向。统计可能含市场、币种、收益与费用占比、权重、回撤、涨跌幅、资金和时间加权收益率、核对区间及区间外流水条数、样本数量、预警与采样中断次数。提示词省略股票代码和名称、组合名、备注、交易明细、具体日期、绝对金额和密钥。比例仍可能反映投资偏好。Responses 请求会设置 store=false，不引用上一轮的回复 ID，服务商仍可能留存日志。
+- 手动分析每次确认发送后，所选 HTTPS 服务会收到 API 密钥、模型 ID、指令和勾选的统计，还会看到 IP 地址和常规请求信息。应用拒绝重定向。统计可能含市场、币种、收益与费用占比、权重、回撤、涨跌幅、资金和时间加权收益率、核对区间及区间外流水条数、样本数量、预警与采样中断次数。提示词省略股票代码和名称、组合名、备注、交易明细、具体日期、绝对金额和密钥。比例仍可能反映投资偏好。Responses 请求会设置 store=false，不引用上一轮的回复 ID，服务商仍可能留存日志。
 - PanBar 不保存对话。切换组合、离开分析页、关闭设置或开启隐私模式会清空预览和解读。取消不能撤回已经发出的内容。远端服务的留存、训练用途和计费受服务商条款约束。要移除远端配置，请在「AI 分析 → 远端服务」逐个删除模型，并在服务商处按需撤销密钥和删除数据。
 - 「发送本机副本」会将明文文件写入所选目录下的 PanBar-Sync 文件夹。副本包含持仓、组合、交易、调整记录、行业、自选、预警与触发记录、日市值、带修订记录的收益历史、组合风险规则和事件、资金流水编号、金额与总权益。行情缓存、异动采样、模型输出、设备设置和密钥不随副本发送。目录的同步服务可能将文件上传至其他设备或云端。断开连接后文件仍保留，请按需在共享目录和提供方的版本历史中删除副本。
 
@@ -48,7 +54,11 @@ Sina stock quotes are opt-in. Delayed or missing symbols may be sent to other en
 
 ## Privacy in English
 
-Research plans, symbols, portfolio references, thresholds, history, imported trades, analyst sources and ratings, close cards and ranked indices stay in local SQLite. They are excluded from portfolio exports and device copies. Selling does not remove them. Clear a plan under Research → Schedule or replace portfolio data to remove research. Private notes are kept separately. With separate manual or scheduled permission, historical bars send tickers to Yahoo or Tencent, trades to Sina and research to Eastmoney. The latter two requests specify dates. Report titles, IDs, update times and model selections stay on this Mac. Opening a report visits Eastmoney in the default browser. Sina samples roll over 21 sessions. A custom HTTPS CSV address is accessed manually and is not saved. Scheduled ranking uses only the selected Apple on-device model or local Ollama. Confirmed manual research requests can include selected ratios, analyst counts, direction coverage and scenario statistics. No trade rows, raw prices, amounts, source names or dates are included.
+The optional remote agent is off by default. A separate grant lets the running app call one HTTPS model automatically for chosen instruments, tasks and portfolio. Each attempt may incur fees. The provider receives credentials, model ID, instructions, task period, style, drawdown threshold, ratios, trade sample counts and rating summaries. Timing, statistics and IP metadata may reveal preferences. Prompts omit tickers, names, accounts, exact dates, prices, amounts, raw trades, notes and analyst text. Position impact stays local.
+
+Local UserDefaults stores portfolio and instrument IDs, grant and profile references, usage, retries, status and up to 40 structured reports per portfolio. These may include local prices, codes, dates and evidence. Portfolio exports and device copies exclude them. Disabling the agent clears its grant and reports and retains attempt times, short-term identifiers and cooldowns. Editing or deleting the model also revokes related grants and clears associated reports. System backups may retain local preferences. Cancellation cannot recall submitted requests.
+
+Research plans, symbols, portfolio references, thresholds, history, imported trades, analyst sources and ratings, close cards and ranked indices stay in local SQLite. They are excluded from portfolio exports and device copies. Selling does not remove them. Clear a plan under Research → Schedule or replace portfolio data to remove research. Private notes are kept separately. With separate manual or scheduled permission, historical bars send tickers to Yahoo or Tencent, trades to Sina and research to Eastmoney. The latter two requests specify dates. Report titles, IDs, update times and model selections stay on this Mac. Opening a report visits Eastmoney in the default browser. Sina samples roll over 21 sessions. A custom HTTPS CSV address is accessed manually and is not saved. On-device scheduled ranking uses only the selected Apple on-device model or local Ollama. Confirmed manual research requests can include selected ratios, analyst counts, direction coverage and scenario statistics. No trade rows, raw prices, amounts, source names or dates are included.
 
 PanBar stores portfolios, trades, valuations, alerts, history, preferences and caches locally in SQLite and UserDefaults. Debug and release builds have separate storage. PanBar has no advertising, telemetry or automatic cloud sync.
 
@@ -62,7 +72,7 @@ AI previews are prepared locally. The default options are Apple’s on-device mo
 
 Remote endpoints, protocols, model IDs and keys are stored separately in this Mac’s Keychain and excluded from the database, backups and device copies. Saving a profile does not make an API request. A connection test sends authentication, a model ID and a fixed test prompt without portfolio facts. It may incur charges.
 
-After each confirmation, the selected HTTPS endpoint receives the API key, model ID, instructions and checked statistics. It also sees normal request metadata and your IP address. Redirects are blocked. Market and currency identifiers, percentages, drawdowns, weighted returns, statement counts, sampling and alert counts can reveal investment preferences. Responses requests set store=false and omit previous response IDs. The provider can still retain logs. Prompts exclude tickers, names, notes, trade details, exact dates, monetary amounts and keys.
+After each manual confirmation, the selected HTTPS endpoint receives the API key, model ID, instructions and checked statistics. It also sees normal request metadata and your IP address. Redirects are blocked. Market and currency identifiers, percentages, drawdowns, weighted returns, statement counts, sampling and alert counts can reveal investment preferences. Responses requests set store=false and omit previous response IDs. The provider can still retain logs. Prompts exclude tickers, names, notes, trade details, exact dates, monetary amounts and keys.
 
 PanBar keeps no conversation history. Switching portfolios, leaving analysis, closing settings or enabling privacy mode clears the preview and interpretation. Cancelling cannot recall submitted data. Provider terms govern retention, training and billing. To remove credentials, delete each profile in AI analysis → Remote service. Revoke keys and request deletion with the provider as needed.
 

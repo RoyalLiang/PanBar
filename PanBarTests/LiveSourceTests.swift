@@ -12,6 +12,16 @@ private struct CapturedBatches: ResearchFeed {
     }
 }
 
+private struct CapturedMainlandFeed: QuoteProvider {
+    let id: String
+    let supportedMarkets: Set<Market> = [.a]
+    let ticks: [SymbolID: Quote]
+    func fetch(_ symbols: [SymbolID]) async throws -> [SymbolID: Quote] {
+        let requested = Set(symbols)
+        return ticks.filter { requested.contains($0.key) }
+    }
+}
+
 private struct DiagnosticIndexFeed: IndexProviding {
     let name: String
     let provider: any IndexProviding
@@ -34,9 +44,13 @@ final class LiveSourceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["PANBAR_LIVE_SMOKE"] == "1" else { throw XCTSkip() }
         let symbols = ["600519", "000001", "300750"].map { SymbolID(code: $0, market: .a) }
         let sources: [any QuoteProvider] = [TencentProvider(), EastMoneyProvider(), SinaProvider()]
+        var feeds: [ProviderID: any QuoteProvider] = [:]
         for source in sources {
             do {
                 let result = try await source.fetch(symbols)
+                if let id = ProviderID(rawValue: source.id) {
+                    feeds[id] = CapturedMainlandFeed(id: source.id, ticks: result)
+                }
                 let now = Date()
                 let valid = result.values.filter { $0.isValid && $0.timestamp > Quote.unknownTime }
                 let books = valid.filter { $0.depth != nil }.count
@@ -50,6 +64,23 @@ final class LiveSourceTests: XCTestCase {
             }
             fflush(stdout)
         }
+        // Exercise the production fallback and corroboration logic on the same
+        // public responses, with no second network request or personal symbols.
+        let pref = ProviderPreference(order:[.tencent,.eastmoney,.sina],enabled:[.tencent:true,.eastmoney:true,.sina:true])
+        let captured = feeds
+        let at = Date()
+        let router = ProviderOrchestrator(providers: captured, preferences: [.a:pref], now:{at})
+        let result = (try? await router.fetch(symbols)) ?? [:]
+        let clock = MarketClock()
+        let open = clock.status(.a,at:at) == .open
+        let close = open ? nil : clock.referenceClose(.a,at:at)
+        let usable = result.values.filter { $0.isTimely(at:at,sessionClose:close) }
+        XCTAssertTrue(result.allSatisfy { symbols.contains($0.key) && $0.key == $0.value.symbol && $0.value.isValid })
+        if open {
+            XCTAssertTrue(usable.allSatisfy { clock.status(.a,at:$0.timestamp) == .open })
+        }
+        let level = usable.count == symbols.count ? "notice" : "warning"
+        print("::\(level)::A-share routed \(result.count)/3 timely \(usable.count)/3 open \(open)")
     }
 
     func testPublicMainlandSearchAndIndices() async throws {
@@ -128,6 +159,17 @@ final class LiveSourceTests: XCTestCase {
                 return false
             })
         XCTAssertFalse(card.rulePicks.isEmpty)
+        // Validate a real close through the agent without contacting any language model.
+        let profile = try RemoteProfile(api: .chat, address: "https://example.invalid", model: "mock", key: "fixture")
+        let grant = AgentGrant(scope: nil, symbols: [book.symbol], options: AgentOptions(), profile: profile)
+        let work = try XCTUnwrap(AgentWork(grant: grant, book: book, cycle: .daily, now: now, clock: MarketClock()))
+        let report = try work.report(nil, at: now)
+        XCTAssertFalse(report.remote)
+        XCTAssertFalse(work.request.prompt.contains(book.symbol.code))
+        XCTAssertFalse(work.request.prompt.contains(card.day))
+        XCTAssertEqual(report.day,card.day)
+        XCTAssertFalse(report.sections.isEmpty)
+        print("::notice::A-share agent close \(report.day) local report, \(work.signals.count) eligible facts")
         let blob = try JSONEncoder().encode(book)
         let saved = try JSONDecoder().decode(ResearchBook.self, from: blob)
         XCTAssertEqual(saved, book)

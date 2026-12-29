@@ -72,6 +72,7 @@ final class RemoteAgent {
     private var ledgers: [String: AgentLedger]
     private var pending = [Job]()
     private var task: Task<Void, Never>?
+    var isBusy: Bool { task != nil }
     var onChange: (() -> Void)?
     private(set) var running: SymbolID?
 
@@ -167,20 +168,23 @@ final class RemoteAgent {
         let state = ledger(scope)
         let live = !events.isEmpty
         guard let grant = state.grant, grant.scope == scope, grant.valid, !state.disabled,
-            (state.retryAfter ?? .distantPast) <= now(),
+            (state.retryAfter ?? .distantPast) <= now(), state.used(at: now()) < grant.options.limit,
             live ? grant.options.live : (grant.options.daily || grant.options.weekly)
         else { return }
         let authorized = grant.symbols.intersection(active)
         let selected = Set(keys)
         var additions = [Job]()
         if live {
+            var seen = Set(pending.compactMap { $0.event?.id })
             for event in events where authorized.contains(event.symbol) {
                 let id = ResearchBook(scope: scope, symbol: event.symbol).id
-                if !pending.contains(where: { $0.event?.id == event.id }) {
+                if seen.insert(event.id).inserted {
                     additions.append(Job(bookID: id, grant: grant, event: event))
                 }
             }
-            pending.insert(contentsOf: additions.prefix(12), at: 0)
+            // Keep the newest burst bounded without dropping close reviews.
+            let intraday = additions + pending.filter { $0.event != nil }
+            pending = Array(intraday.prefix(12)) + pending.filter { $0.event == nil }
         } else {
             for symbol in authorized.sorted(by: { $0.storageKey < $1.storageKey }) {
                 let id = ResearchBook(scope: scope, symbol: symbol).id
@@ -206,17 +210,29 @@ final class RemoteAgent {
         let grant = job.grant
         let id = scopeID(grant.scope)
         guard !Task.isCancelled, let current = ledgers[id], current.grant == grant, !current.disabled,
-            (current.retryAfter ?? .distantPast) <= now(),
+            (current.retryAfter ?? .distantPast) <= now(), current.used(at: now()) < grant.options.limit,
             let book = try? await books(job.bookID), book.id == job.bookID, !Task.isCancelled
         else { return }
         let cycles: [AgentCycle] = job.event == nil ? [.daily, .weekly] : [.live]
         for cycle in cycles {
-            guard !Task.isCancelled,
-                let work = AgentWork(
+            guard !Task.isCancelled, let active = ledgers[id], !active.disabled,
+                (active.retryAfter ?? .distantPast) <= now(), active.used(at: now()) < grant.options.limit
+            else { return }
+            let key: String
+            if let event = job.event {
+                key = event.id
+            } else if let card = book.cards.first(where: { $0.cadence.rawValue == cycle.rawValue }) {
+                key = AgentWork.closeKey(book.symbol, card)
+            } else {
+                continue
+            }
+            guard active.completed[key] == nil, grant.options.allows(cycle),
+                let work = await AgentWork.prepare(
                     grant: grant, book: book, cycle: cycle,
                     event: job.event, now: now(), clock: clock)
             else { continue }
-            guard var state = ledgers[id], state.grant == grant else { return }
+            guard !Task.isCancelled, var state = ledgers[id], state.grant == grant else { return }
+            if let event = job.event, now().timeIntervalSince(event.at) > 60 { return }
             let wasLimited = state.budgetReached
             guard state.reserve(work, at: now()) else {
                 if wasLimited != state.budgetReached {

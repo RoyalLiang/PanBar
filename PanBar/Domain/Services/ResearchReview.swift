@@ -18,6 +18,8 @@ enum ResearchQuestion: String, CaseIterable, Codable, Sendable, Identifiable {
 /// timestamp, analyst text, account, and the original file never enter it.
 enum ResearchSignal: Codable, Equatable, Sendable {
     case intraday(WatchEvent.Kind, Double)
+    case liveRange(Double, Double)
+    case channel(Int, Double, Double)
     case setup(CandleSetup)
     case horizons(Double, Double)
     case windowRisk(Double, Double)
@@ -59,6 +61,10 @@ enum ResearchSignal: Codable, Equatable, Sendable {
         let pct = Self.pct
         switch self {
         case .intraday(let kind, let change): return L("watch.live") + " · " + kind.title + " " + pct(change)
+        case .liveRange(let change, let drawdown):
+            return L("auto.liveRange") + " " + pct(change) + " / " + pct(drawdown)
+        case .channel(let count, let upper, let lower):
+            return L("auto.distance") + " (\(count)) " + pct(upper) + " / " + pct(lower)
         case .setup(let trigger): return trigger.detail
         case .horizons(let short, let long):
             return L("feed.returns") + " " + pct(short) + " / " + pct(long)
@@ -99,7 +105,8 @@ enum ResearchSignal: Codable, Equatable, Sendable {
     }
     var explanation: String {
         switch self {
-        case .intraday: return L("watch.liveWhy")
+        case .intraday, .liveRange: return L("watch.liveWhy")
+        case .channel: return L("auto.channelHelp")
         case .setup(let trigger): return trigger.side == .entry ? L("watch.entryWhy") : L("watch.exitWhy")
         case .windowRisk: return L("feed.riskHelp")
         case .horizons: return L("feed.horizonHelp")
@@ -329,6 +336,11 @@ struct ResearchEvidence: Sendable {
     let symbol: SymbolID
     let day: String
     var signals: [ResearchSignal]
+    init(symbol: SymbolID, day: String, signals: [ResearchSignal]) {
+        self.symbol = symbol
+        self.day = day
+        self.signals = signals
+    }
     init(event: WatchEvent, previous: ResearchCard) {
         symbol = event.symbol
         day = previous.day
