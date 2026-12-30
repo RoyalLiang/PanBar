@@ -72,6 +72,7 @@ struct AccountsPane: View {
     @State private var daily: [DailyValue] = []
     @State private var editing: Portfolio?
     @State private var showTrade = false
+    @State private var showPractice = false
     @State private var cashAccount: Portfolio?
     @State private var days = 30
     @State private var errorMessage: String?
@@ -99,6 +100,12 @@ struct AccountsPane: View {
             }
             if let errorMessage { Text(errorMessage).foregroundColor(.red) }
             if !refresher.privacyHidden {
+                Section {
+                    SettingsControlRow(L("paper.title")) {
+                        Button(L("paper.enter")) { showPractice = true }
+                    }
+                    Text(L("paper.notice")).font(.caption).foregroundColor(.secondary)
+                }
                 trend
                 ledger
             } else { Text(L("privacy.hidden")) }
@@ -125,6 +132,7 @@ struct AccountsPane: View {
                 }
             }
         }
+        .sheet(isPresented: $showPractice) { BrokerPracticeSheet() }
         .sheet(isPresented: $showTrade) {
             if let container {
                 TradeEditor(accounts: accounts, holdings: holdings, initial: refresher.snapshot.portfolioID) { entry, holding in

@@ -1,6 +1,252 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "paper.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A-share order simulator" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "A 股模拟委托" } }
+      }
+    },
+    "paper.eastmoney" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "East Money Securities" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "东方财富证券" } }
+      }
+    },
+    "paper.cms" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "China Merchants Securities" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "招商证券" } }
+      }
+    },
+    "paper.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use the sample UTF-8 CSV format (up to 2 MiB). Check the broker, source, Shanghai time and available CNY." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请使用示例格式的 UTF-8 CSV（不超过 2 MiB）。检查券商、来源、上海时间和人民币可用资金。" } }
+      }
+    },
+    "paper.wrongBroker" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The file belongs to a different broker. Check the source." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "文件与所选券商不符，请核对来源。" } }
+      }
+    },
+    "paper.invalidCode" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a six-digit Shanghai or Shenzhen main board A-share code." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅支持沪深主板普通 A 股，请输入六位代码。" } }
+      }
+    },
+    "paper.invalidQuantity" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter 1 to 1,000,000 shares in lots of 100. A sale may also cover the entire sellable balance." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请输入 1 至 100 万股，按 100 股整数倍委托。卖出可一次卖完全部可卖股数。" } }
+      }
+    },
+    "paper.invalidPrice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a price above zero and below CNY 1,000,000 with up to two decimal places." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "限价须大于 0 元且小于 100 万元，最多两位小数。" } }
+      }
+    },
+    "paper.noCash" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insufficient simulated cash. Check funds held for pending buys." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟可用资金不足。请检查未成交买单占用的金额。" } }
+      }
+    },
+    "paper.noShares" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insufficient sellable shares. Same-day purchases and reserved shares are unavailable." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "超过模拟可卖数量。当日买入和已冻结的股份不可卖。" } }
+      }
+    },
+    "paper.changed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Account or order state changed. Review it again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "账户或委托状态已变更，请重新核对。" } }
+      }
+    },
+    "paper.enter" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open simulator" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开模拟交易" } }
+      }
+    },
+    "paper.reset" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start over" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新选择账户" } }
+      }
+    },
+    "paper.discard" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Starting over clears all simulated orders and balances." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新选择会清空本次模拟委托和余额。" } }
+      }
+    },
+    "paper.notice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local practice only. No login, orders sent or portfolio changes. Closing clears the simulation." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅本机演练，不登录券商、不发送委托、不改动持仓和盈亏。关闭后清空模拟数据。" } }
+      }
+    },
+    "paper.broker" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Broker" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "券商" } }
+      }
+    },
+    "paper.snapshot" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Import a read-only snapshot of one cash account" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导入单个普通账户的只读快照" } }
+      }
+    },
+    "paper.importHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use the sample CSV for available cash, total and sellable shares at a single point in time. Include only main board A-shares. Omit account IDs and passwords." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "使用示例 CSV，填入同一时点的可用资金、持仓和可卖数量。仅导入沪深主板 A 股，请勿填写账号或密码。" } }
+      }
+    },
+    "paper.emtNote" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authorized EMT users can also import query results converted to this template." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已获授权的东财 EMT 用户也可导入按模板转换的查询结果。" } }
+      }
+    },
+    "paper.cmsNote" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify cash and sellable shares in the official CMS client. Confirm API access with your broker." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请在招商证券官方客户端核对可用资金与可卖数量。接口权限须向券商确认。" } }
+      }
+    },
+    "paper.open" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Import snapshot" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导入快照" } }
+      }
+    },
+    "paper.template" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save sample CSV" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存 CSV 示例" } }
+      }
+    },
+    "paper.rules" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fill manually at the limit. Same-day buys cannot be sold. Fees, taxes, halts, price bands and market hours are excluded." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟单按限价手动成交，当日买入不可卖。未计税费，不校验停牌、涨跌停和交易时段。" } }
+      }
+    },
+    "paper.demo" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try sample cash and holdings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "使用示例资金与持仓" } }
+      }
+    },
+    "paper.cash" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Available" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可用资金" } }
+      }
+    },
+    "paper.holdings" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Positions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择持仓" } }
+      }
+    },
+    "paper.limit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Limit (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "限价（元）" } }
+      }
+    },
+    "paper.shares" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shares" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "委托股数" } }
+      }
+    },
+    "paper.side" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Side" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买卖方向" } }
+      }
+    },
+    "paper.position" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Held %ld  \u00b7  Sellable %ld" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "持仓 %ld 股  ·  可卖 %ld 股" } }
+      }
+    },
+    "paper.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm simulation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认模拟委托" } }
+      }
+    },
+    "paper.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review simulated order" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预览模拟委托" } }
+      }
+    },
+    "paper.sample" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sample account" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟账户 · 示例数据" } }
+      }
+    },
+    "paper.manual" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Manual" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手工快照" } }
+      }
+    },
+    "paper.history" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Simulated orders" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次模拟委托" } }
+      }
+    },
+    "paper.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirmation reserves cash or shares. Fill in stages or cancel the remainder." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认后会冻结模拟资金或可卖股份。可分批模拟成交，或撤销未成交部分。" } }
+      }
+    },
+    "paper.filled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Filled %ld / %ld" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已成交 %ld / %ld 股" } }
+      }
+    },
+    "paper.cancelled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remainder cancelled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已撤余单" } }
+      }
+    },
+    "paper.fillLot" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fill 100" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟成交 100 股" } }
+      }
+    },
+    "paper.fill" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fill remainder" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟全部成交" } }
+      }
+    },
+    "paper.cancel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel remainder" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟撤单" } }
+      }
+    },
     "audit.previewOnly" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview only. Past events are never replayed." } },

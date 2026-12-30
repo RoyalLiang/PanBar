@@ -107,6 +107,13 @@ final class ScreenReviewTests: XCTestCase {
             try data.write(to: output.appendingPathComponent(name + ".png"))
         }
 
+        try await capture(BrokerPracticeSheet(), "broker-setup", 640, 590)
+        var paper = BrokerSimulation.sample(.cms)
+        let buy = try paper.preview(.buy, code: "600000", quantity: "300", limit: "10.00")
+        try paper.confirm(buy)
+        try paper.fill(buy, shares: 100)
+        try await capture(BrokerPracticeSheet(initial: paper), "broker-orders", 640, 590, dark: true)
+
         for pane in SettingsRootView.Pane.allCases where pane.rawValue != "debug" {
             nav.selectedPane = pane
             if pane == .research { nav.researchTarget = symbol }
