@@ -1,89 +1,75 @@
-name: CI
-
+name: PanBar Universal package verification
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      screen_review:
-        description: Render synthetic settings and popover screens for private release review
-        type: boolean
-        default: false
-      market_smoke:
-        description: Check public research sources using fixed sample tickers (no credentials)
-        type: boolean
-        default: false
-
+permissions:
+  contents: read
+  actions: read
 jobs:
-  core:
-    runs-on: ubuntu-latest
+  build:
+    if: github.repository == 'RoyalLiang/PanBar' && github.ref == 'refs/heads/verify/web-3.3-smoke'
+    runs-on: macos-26-intel
+    timeout-minutes: 55
+    env:
+      VERSION: 3.3.0
+      TAG: 3.3.0-rc.1
+      REQUIRE_NOTARIZATION: '0'
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/check-localizations.py
-      - run: python3 -B scripts/test_broker_snapshot.py
-      - name: Test Swift core and optionally check public research sources
+        with:
+          persist-credentials: false
+          ref: 469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676
+      - name: Generate project
+        run: |
+          xcodebuild -version
+          scripts/generate-project-ci.sh
+
+      - name: Build an ad hoc release candidate
+        run: |
+          scripts/xcode-ci.sh -project PanBar.xcodeproj -scheme PanBar -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/dd \
+            MARKETING_VERSION="$VERSION" PANBAR_RELEASE_TAG="$TAG" CURRENT_PROJECT_VERSION="$(date +%s)" \
+            ONLY_ACTIVE_ARCH=NO ARCHS='arm64 x86_64' CODE_SIGNING_ALLOWED=NO build
+          mkdir -p build/Release
+          ditto build/dd/Build/Products/Release/PanBar.app build/Release/PanBar.app
+          codesign --force --sign - --timestamp=none --options runtime \
+            --entitlements PanBar/Resources/PanBar.entitlements build/Release/PanBar.app
+
+      - name: Require the full macOS suite and screenshot review on this commit
         env:
-          PANBAR_LIVE_SMOKE: ${{ inputs.market_smoke && '1' || '0' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          log="$RUNNER_TEMP/swift-test.log"
-          test_core() {
-            swift test -j 4 --skip LiveSourceTests || return 1
-            if [[ "$PANBAR_LIVE_SMOKE" == 1 ]]; then
-              swift test --skip-build --filter LiveSourceTests
-            fi
-          }
-          if ! test_core 2>&1 | tee "$log"; then
-            awk '/error:|Test Case .* failed|[Ff]atal|[Aa]bort|[Cc]rash|[Ss]ignal|[Aa]ssert|terminate|double free|Could not cast|[Tt]rap|[Ee]xception|[Cc]onflict detected|[Nn]o such file/ && !seen[$0]++ {
-              gsub(/%/, "%25")
-              print "::error::" substr($0, 1, 750)
-              if (++n == 12) exit
-            }' "$log"
-            exit 1
-          fi
+          for n in {1..45}; do
+            [[ "$(gh api repos/RoyalLiang/PanBar/actions/runs/52701489449 --jq .status)" == completed ]] && break
+            sleep 20
+          done
+          test "$(git rev-parse HEAD)" = "469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676"
+          gh api repos/RoyalLiang/PanBar/actions/runs/52701489449 |
+            jq -e '.head_sha == "469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676" and .conclusion == "success" and .path == ".github/workflows/ci.yml"'
+          gh api repos/RoyalLiang/PanBar/actions/runs/52701489449/jobs |
+            jq -e '(.jobs | map(.name) | sort) == ["Debug Build","core","review"] and all(.jobs[]; .conclusion == "success")'
 
-  build:
-    name: Debug Build
-    outputs:
-      rendered: ${{ steps.screens.outcome == 'success' && 'true' || 'false' }}
-    runs-on: macos-26-intel
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode.app && xcodebuild -version
-      - name: Generate project
-        run: scripts/generate-project-ci.sh
-      - name: Enable isolated screen review
-        if: inputs.screen_review
+      - name: Package and verify the DMG
         run: |
-          mkdir -p build/screen-review
-          touch build/screen-review/enabled
-          defaults write app.panbar.PanBar.debug AppleLanguages -array zh-Hans
-      - name: Build & Test
-        run: |
-          scripts/xcode-ci.sh \
-            -project PanBar.xcodeproj \
-            -scheme PanBar \
-            -configuration Debug \
-            -derivedDataPath build/dd \
-            -destination 'platform=macOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            test
-      - uses: actions/upload-artifact@v4
-        id: screens
-        if: ${{ !cancelled() && inputs.screen_review }}
+          scripts/package-dmg.sh "$VERSION" build/Release/PanBar.app "build/PanBar-$TAG.dmg"
+          cd build
+          ditto -c -k --keepParent --sequesterRsrc Release/PanBar.app "PanBar-$TAG.zip"
+          shasum -a 256 "PanBar-$TAG.dmg" "PanBar-$TAG.zip" | tee SHA256SUMS
+          echo "::notice::Verified Universal DMG. $(head -1 SHA256SUMS)"
+
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@v4
         with:
-          name: screen-review
-          path: build/screen-review/*.png
+          name: PanBar-3.3.0-rc.1
           if-no-files-found: error
-          retention-days: 3
+          path: |
+            build/PanBar-*.dmg
+            build/PanBar-*.zip
+            build/SHA256SUMS
 
   review:
     needs: build
-    if: ${{ !cancelled() && inputs.screen_review && github.event_name == 'workflow_dispatch' && github.repository == 'RoyalLiang/PanBar' && needs.build.outputs.rendered == 'true' }}
+    if: github.repository == 'RoyalLiang/PanBar' && github.ref == 'refs/heads/verify/web-3.3-smoke'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -91,14 +77,14 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: screen-review
-          path: screens
-      - name: Stage synthetic screenshots in an unpublished draft
+          name: PanBar-3.3.0-rc.1
+      - name: Verify and stage in an unpublished draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          zip -j review.zip screens/*.png
-          gh release create "ui-review-$GITHUB_RUN_ID" --target "$GITHUB_SHA" --draft --prerelease --latest=false \
-            --title "Internal screen review $GITHUB_RUN_ID" --notes "Synthetic fixtures for macOS layout checks." review.zip
+          sha256sum --check SHA256SUMS
+          gh release create "package-review-$GITHUB_RUN_ID" --target 469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676 --draft --prerelease --latest=false \
+            --title "Internal package verification $GITHUB_RUN_ID" --notes "Temporary unnotarized trial build for installation verification." \
+            PanBar-3.3.0-rc.1.dmg PanBar-3.3.0-rc.1.zip SHA256SUMS
