@@ -22,6 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/check-localizations.py
+      - run: python3 -B scripts/test_broker_snapshot.py
       - name: Test Swift core and optionally check public research sources
         env:
           PANBAR_LIVE_SMOKE: ${{ inputs.market_smoke && '1' || '0' }}

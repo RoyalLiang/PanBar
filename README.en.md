@@ -12,6 +12,10 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
+## Developer preview · A-share order simulator
+
+Open **Settings → Portfolios → Open simulator** to rehearse limit buys, sells, partial fills and cancellations for East Money Securities or China Merchants Securities. Use sample balances or import a read-only snapshot. The simulator clears on close and never submits orders. [Integration notes and CSV format in Chinese](docs/BROKER.md)
+
 ## 2.8.2 · Session P&L
 
 The popover, ticker and review can show **≈** estimates during a break, after the close or when a refresh misses a quote. Each market uses its own latest session and accounts for trades, fees and dividends. Estimates expire at the next open and stay out of closing records, notifications and AI analysis. Click **Session P&L** to see quote times or reasons for missing amounts.

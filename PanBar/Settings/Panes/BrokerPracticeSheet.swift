@@ -27,7 +27,7 @@ struct BrokerPracticeSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PaneToolbar(title: L("paper.title")) {
+            PaneToolbar(L("paper.title")) {
                 if session != nil { Button(L("paper.reset")) { resetting = true } }
                 Button(L("history.done")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -146,7 +146,7 @@ struct BrokerPracticeSheet: View {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = Market.a.timeZone
         formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return name + " · " + formatter.string(from: date) + " CST"
+        return name + " · " + formatter.string(from: date) + " UTC+8"
     }
 
     private func description(_ order: BrokerSimulation.Order) -> String {
