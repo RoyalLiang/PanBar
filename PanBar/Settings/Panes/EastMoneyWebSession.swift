@@ -2,6 +2,27 @@ import AppKit
 import WebKit
 import Combine
 
+extension WKWebView {
+    /// The overload with a defaulted completion handler can silently return
+    /// Void even with "try await". Require a string from the isolated world.
+    @MainActor func isolatedString(_ script: String) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            evaluateJavaScript(script, in: nil, in: .defaultClient) { result in
+                switch result {
+                case .success(let value):
+                    guard let string = value as? String else {
+                        continuation.resume(throwing: EastMoneyWeb.Failure.unreadable)
+                        return
+                    }
+                    continuation.resume(returning: string)
+                case .failure(let error):
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+}
+
 /// One visible, ephemeral browser per sheet. Only the user interacts with
 /// transaction forms. The timer may initiate exactly one GET, for positions.
 @MainActor
@@ -116,9 +137,8 @@ final class EastMoneyWebSession: NSObject, ObservableObject, WKNavigationDelegat
 
     private func sample(_ token: UUID) async throws -> EastMoneyWeb.Snapshot {
         guard token == generation, readable, !Task.isCancelled else { throw EastMoneyWeb.Failure.changed }
-        let raw = try await browser.evaluateJavaScript(EastMoneyWeb.readPositions, in: nil, in: .defaultClient)
-        guard token == generation, readable, !Task.isCancelled,
-              let json = raw as? String, !json.isEmpty else { throw EastMoneyWeb.Failure.unreadable }
+        let json = try await browser.isolatedString(EastMoneyWeb.readPositions)
+        guard token == generation, readable, !Task.isCancelled, !json.isEmpty else { throw EastMoneyWeb.Failure.unreadable }
         return try EastMoneyWeb.Snapshot(json: json)
     }
 
