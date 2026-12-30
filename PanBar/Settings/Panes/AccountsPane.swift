@@ -74,6 +74,7 @@ struct AccountsPane: View {
     @State private var showTrade = false
     @State private var showPractice = false
     @State private var showOrdinary = false
+    @State private var showWebTrading = false
     @State private var cashAccount: Portfolio?
     @State private var days = 30
     @State private var errorMessage: String?
@@ -103,9 +104,12 @@ struct AccountsPane: View {
             if !refresher.privacyHidden {
                 Section {
                     SettingsControlRow(L("ordinary.title")) {
+                        Button(L("web.open")) { showWebTrading = true }
+                    }
+                    SettingsControlRow(L("web.files")) {
                         Button(L("ordinary.open")) { showOrdinary = true }
                     }
-                    Text(L("ordinary.summary")).font(.caption).foregroundColor(.secondary)
+                    Text(L("web.summary")).font(.caption).foregroundColor(.secondary)
                 }
                 Section {
                     SettingsControlRow(L("paper.title")) {
@@ -139,6 +143,7 @@ struct AccountsPane: View {
                 }
             }
         }
+        .sheet(isPresented: $showWebTrading) { EastMoneyWebSheet(changed: refresh) }
         .sheet(isPresented: $showOrdinary) { EastMoneyAccountSheet(changed: refresh) }
         .sheet(isPresented: $showPractice) { BrokerPracticeSheet() }
         .sheet(isPresented: $showTrade) {

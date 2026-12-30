@@ -1,6 +1,198 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "web.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "East Money web trading · Preview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "东方财富网页交易 · 试用" } }
+      }
+    },
+    "web.open" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Web trading" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开网页交易" } }
+      }
+    },
+    "web.files" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "App and positions file" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "客户端与持仓表" } }
+      }
+    },
+    "web.summary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in and trade on the broker site. Reading positions requires separate consent and depends on the account and page version." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本人在券商网页登录和交易。持仓读取需另行授权，支持情况取决于账户权限和网页版本。" } }
+      }
+    },
+    "web.login" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "证券账户登录" } }
+      }
+    },
+    "web.positions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Positions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资金持仓" } }
+      }
+    },
+    "web.trading" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Buy and sell" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买入与卖出" } }
+      }
+    },
+    "web.orders" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Orders and cancellations" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "委托与撤单" } }
+      }
+    },
+    "web.browser" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in browser" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在浏览器登录" } }
+      }
+    },
+    "web.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "End session" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结束会话" } }
+      }
+    },
+    "web.welcome" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use the East Money trading website" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "使用东方财富网页交易" } }
+      }
+    },
+    "web.access" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check eligibility with your broker. Choose Sign in and authenticate only on the verified jywg.18.cn page. This window uses an isolated temporary session. PanBar does not enter or save passwords." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先向券商核实网页版支持你的普通账户。点击「证券账户登录」，只在核实过的 jywg.18.cn 页面完成登录和验证。窗口使用独立的临时会话，PanBar 不代填或保存密码。" } }
+      }
+    },
+    "web.manual" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm on the broker site" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本人在网页确认交易" } }
+      }
+    },
+    "web.tradeHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trading opens the buy page. Select Sell or use the broker’s order and cancellation menu as needed. Review and submit on the site. Check the actual order status before trying again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买卖入口打开买入页，卖出请在网页选「卖出」。查询或撤单请进入券商的委托或撤单菜单。请逐笔核对并在网页提交，结果以券商回报为准。状态不明先查询，切勿重复提交。" } }
+      }
+    },
+    "web.separate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "If the page is incompatible, use the system browser or official app. PanBar cannot read positions from a separate browser session." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "如网页不兼容，可改用系统浏览器或官方客户端。浏览器会话独立，PanBar 无法读取外部浏览器中的持仓。" } }
+      }
+    },
+    "web.rules" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "On Positions, select Compare positions. With consent the page refreshes every 60 seconds for up to 30 minutes. Only reviewed quantities and costs update. A different masked account, symbol set or local edit stops sync. Stop sync before trading." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在资金持仓页点击「读取并核对」。授权后每 60 秒重新打开持仓页，最多 30 分钟，仅更新已核对股票的股数和成本。脱敏账号、股票范围或本地持仓变化时停止。交易前请先停止同步。" } }
+      }
+    },
+    "web.inspect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compare positions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "读取并核对" } }
+      }
+    },
+    "web.stop" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop sync" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止自动同步" } }
+      }
+    },
+    "web.running" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sync active" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动同步中" } }
+      }
+    },
+    "web.compare" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compare web and local positions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对网页持仓与本地组合" } }
+      }
+    },
+    "web.noMask" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No masked account found" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未识别到脱敏资金账号" } }
+      }
+    },
+    "web.noAuto" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Account continuity cannot be checked. Verify that the positions belong to this account before updating once." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法持续核对账户。请手动核实网页持仓归属，仅可确认单次更新。" } }
+      }
+    },
+    "web.auto" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Update and enable sync" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认并开启自动同步" } }
+      }
+    },
+    "web.once" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Update once" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅更新一次" } }
+      }
+    },
+    "web.confirmSite" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm site prompt" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认网页提示" } }
+      }
+    },
+    "web.updated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last checked %@ · %ld updated" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次核对 %@ · 更新 %ld 项" } }
+      }
+    },
+    "web.unreadable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No stable visible positions table found. Verify sign-in and open Positions. Use file import for pagination, empty accounts or incompatible layouts." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未能读取稳定、完整的可见持仓表。请确认已登录并进入资金持仓页。分页、空仓或布局不兼容时请改用持仓表导入。" } }
+      }
+    },
+    "web.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unable to load a supported page. Verify availability and any pending orders through the broker." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法加载受支持的交易网页。请在官方渠道核实可用性和原委托状态。" } }
+      }
+    },
+    "web.blocked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Blocked an outside domain, new window or download. Verify in a separate browser." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已拦截非交易域名、新窗口或下载。请在独立浏览器中核实。" } }
+      }
+    },
+    "web.changed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The account, symbol list, positions or consent changed. Sync stopped. Review again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "账户、股票范围、持仓数据或授权已变化。已停止，请重新核对。" } }
+      }
+    },
+    "web.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review expired, the day changed or a refresh timed out. Sync stopped. Review again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对已超时或跨日，自动同步已停止。请重新核对。" } }
+      }
+    },
+    "web.stopped" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sync stopped. Review the web positions again to resume." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次同步已停止。如需继续，请重新核对网页持仓。" } }
+      }
+    },
     "ordinary.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "East Money cash account" } },
@@ -9,8 +201,8 @@
     },
     "ordinary.open" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Access and compare" } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "登录与持仓核对" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Switch and import" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "切换与导入" } }
       }
     },
     "ordinary.summary" : {

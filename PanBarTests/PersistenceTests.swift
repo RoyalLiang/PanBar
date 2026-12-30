@@ -84,6 +84,33 @@ final class PersistenceTests: XCTestCase {
         XCTAssertEqual(after.trades.count, 1)
     }
 
+    func testWebSyncPersistsOnlyBoundPositionsAndStopsOnLocalChange() throws {
+        let account = Portfolio(name: "Web", baseCurrency: .cny)
+        try store.save(account)
+        try store.select(account.id)
+        let initial = try EastMoneyWeb.Snapshot(json:
+            #"{"mask":"12****5678","rows":[["600000","示例","700","200","9.812"]]}"#)
+        let next = try EastMoneyWeb.Snapshot(json:
+            #"{"mask":"12****5678","rows":[["600000","示例","800","200","9.805"]]}"#)
+        let now = try XCTUnwrap(QuoteClock.compact("20260605103000", market: .a))
+        let review = try MainlandPositions.Review(initial.positions, account: account, holdings: [])
+        let saved = try store.applyPositions(review)
+        var grant = try EastMoneyWeb.Grant(snapshot: initial, account: account, saved: saved, now: now)
+        XCTAssertEqual(try grant.update(next, at: now.addingTimeInterval(60), save: store.applyPositions), 1)
+        XCTAssertEqual(try grant.update(next, at: now.addingTimeInterval(120), save: store.applyPositions), 0)
+        let original = try XCTUnwrap(store.loadPortfolio().holdings.first)
+        XCTAssertEqual(original.quantity, 800)
+        XCTAssertEqual(original.costPrice, 9.805)
+        var edited = original
+        edited.quantity = 900
+        try HoldingsRepository(dbPool: pool).upsert(edited, editing: original)
+        XCTAssertThrowsError(try grant.update(initial, at: now.addingTimeInterval(180), save: store.applyPositions))
+        XCTAssertEqual(try store.loadPortfolio().holdings.first?.quantity, 900)
+        XCTAssertTrue(try store.loadPortfolio().trades.isEmpty)
+        try store.select(nil)
+        XCTAssertThrowsError(try grant.update(next, at: now.addingTimeInterval(180), save: store.applyPositions))
+    }
+
     func testMigratingV6PreservesCostAndAccount() throws {
         let legacy = try DatabasePool(path: dir.appendingPathComponent("v6.sqlite").path)
         try Migrations.migrations().migrate(legacy, upTo: "v6_holding_sort_order")

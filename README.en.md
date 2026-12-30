@@ -12,6 +12,10 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
+## 3.3 developer preview · East Money web trading
+
+Use the broker’s own interface in a temporary WebKit session. Review visible positions and optionally refresh a fixed set of stocks every minute. Eligibility and page compatibility are unverified. All trade and cancellation actions remain manual on the broker site. [Guide in Chinese](docs/WEB-TRADING.md)
+
 ## 3.2 developer preview · A-share reconciliation and simulated trading
 
 Open **Settings → Portfolios → Open simulator** to rehearse limit buys, sells, partial fills and cancellations for East Money Securities or China Merchants Securities. Use sample balances or reconcile positions and fills from a local file produced by an authorized terminal. Review plans based on existing Agent evidence, set exposure limits and try one-shot conditional orders. The simulator clears on close and never sends orders to a broker. [Walkthrough in Chinese](docs/TRADING.md) · [Integration notes and CSV format in Chinese](docs/BROKER.md)

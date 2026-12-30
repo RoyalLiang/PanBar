@@ -328,6 +328,12 @@ final class ScreenReviewTests: XCTestCase {
                                     name: "浦发银行", quantity: 700, costPrice: 10.3)
         let comparison = try MainlandPositions.Review(stockTable, account: account, holdings: [previousStock])
         try await capture(EastMoneyAccountSheet(preview: comparison) {}, "ordinary-review", 620, 560, dark: true)
+        try await capture(EastMoneyWebSheet {}, "web-start", 1120, 730)
+        let webSample = try EastMoneyWeb.Snapshot(json:
+            #"{"mask":"12****5678","rows":[["600000","浦发银行","800","500","9.856"],["000001","平安银行","200","200","12.03"]]}"#)
+        let samplePreview = EastMoneyWebSession.Preview(snapshot: webSample, review: comparison, readAt: Date())
+        try await capture(WebPositionReview(preview: samplePreview, busy: false, cancel: {}, apply: { _ in }),
+                          "web-review", 900, 460, dark: true)
         // Present editors using the same synthetic data, without submitting changes.
         try await capture(
             HoldingEditorSheet(initial: nil, onSaved: {}, onCancel: {}), "edit-holding", 460, 420)
