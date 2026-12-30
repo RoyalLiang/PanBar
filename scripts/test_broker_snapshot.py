@@ -1,11 +1,15 @@
 """Offline contract tests. Clients expose read methods only."""
 import csv
 import io
+import json
+from datetime import datetime
+from tempfile import TemporaryDirectory
+from pathlib import Path
 import unittest
 from types import SimpleNamespace as Row
 from unittest.mock import patch
 
-from broker_snapshot import EmtSnapshot, xtquant_snapshot
+from broker_snapshot import EmtSnapshot, EmtFeedCycle, ReadOnlyLink, publish, xtquant_snapshot
 
 
 class EmtClient:
@@ -33,6 +37,12 @@ class XtClient:
 
     def query_stock_positions(self, account):
         return self.positions
+
+
+class ContractTests(unittest.TestCase):
+    def test_swift_inputs_match_read_only_adapters(self):
+        from broker_scenarios import FIXTURE, examples
+        self.assertEqual(json.loads(FIXTURE.read_text(encoding="utf8")), examples())
 
 
 class SnapshotTests(unittest.TestCase):
@@ -122,6 +132,102 @@ class SnapshotTests(unittest.TestCase):
         xt.asset.account_id = "another"
         with self.assertRaises(ValueError):
             xtquant_snapshot(xt, xt.account, broker="cms")
+
+
+
+@patch("broker_snapshot._stamp", return_value="20260605103030")
+class LinkTests(unittest.TestCase):
+    def test_xtquant_account_binding_roundtrip_and_repeated_fills(self, _):
+        xt = XtClient()
+        trade = Row(account_id="redacted", account_type=2, traded_id="private-01", order_id=87654321,
+                    stock_code="000001.SZ", order_type=23, traded_volume=100, traded_price=12.34,
+                    traded_amount=1234, traded_time=int(datetime.fromisoformat("2026-06-05T10:30:05+08:00").timestamp()),
+                    commission=5.10)
+        xt.query_stock_trades = lambda account: [trade, trade]
+        channel = ReadOnlyLink("cms")
+        first = channel.xtquant(xt, xt.account)
+        self.assertNotIn(b"redacted", first)
+        self.assertNotIn(b"private-01", first)
+        self.assertNotIn(b"87654321", first)
+        parsed = json.loads(first)
+        self.assertEqual(len(parsed["fills"]), 1)
+        self.assertEqual(parsed["fills"][0]["fee"], "5.10")
+        self.assertEqual(parsed["fills"][0]["time"], "20260605103005")
+        self.assertEqual(first, channel.xtquant(xt, xt.account))
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "account.panbar.json"
+            publish(path, first)
+            self.assertEqual(path.read_bytes(), first)
+            with self.assertRaises(ValueError):
+                publish(path.with_name("another.json"), first)
+        xt.account.account_id = "other"
+        with self.assertRaises(ValueError):
+            channel.xtquant(xt, xt.account)
+
+    def test_slow_query_cannot_relabel_old_balances_as_fresh(self, stamp):
+        xt = XtClient()
+        xt.query_stock_trades = lambda account: []
+        stamp.side_effect = ["20260605103000", "20260605103201"]
+        with self.assertRaises(ValueError):
+            ReadOnlyLink("cms").xtquant(xt, xt.account)
+
+    def test_xtquant_rejects_mismatched_execution_and_bad_amount(self, _):
+        xt = XtClient()
+        trade = Row(account_id="other", account_type=2)
+        xt.query_stock_trades = lambda account: [trade]
+        link = ReadOnlyLink("cms")
+        with self.assertRaises(ValueError):
+            link.xtquant(xt, xt.account)
+        trade = Row(account_id="redacted", account_type=2, traded_id="X", order_id=10,
+                    stock_code="000001.SZ", order_type=24, traded_volume=100, traded_price=12.34,
+                    traded_amount=1235, traded_time=1780626600)
+        with self.assertRaises(ValueError):
+            link.xtquant(xt, xt.account)
+
+    def cycle(self):
+        client = EmtClient()
+        client.queryTradesByPage = lambda params, session, request: 0
+        cycle = EmtFeedCycle(101, 21, 22)
+        cycle.query(client)
+        cycle.onQueryPositionByPage(dict(market=2, ticker="600000", total_qty=100, sellable_qty=0),
+                                    200, 1, 1, 22, True, 101)
+        self.assertFalse(cycle.needs_trades)
+        cycle.onQueryAsset(dict(buying_power=8900, account_type=0), {}, 21, True, 101)
+        self.assertTrue(cycle.needs_trades)
+        self.assertFalse(cycle.ready)
+        cycle.query_trades(client, 23)
+        self.assertFalse(cycle.ready)
+        return cycle
+
+    def test_emt_waits_for_complete_trade_pages_and_preserves_unknown_fees(self, _):
+        channel = ReadOnlyLink("eastmoney")
+        cycle = self.cycle()
+        with self.assertRaises(ValueError):
+            channel.emt(cycle)
+        trade = dict(ticker="600000", market=2, trade_time=20260605103015000, business_type=0, side=1,
+                     quantity=100, price=11, trade_amount=1100, exec_id="private", order_emt_id=123)
+        cycle.onQueryTradeByPage(trade, 200, 1, 1, 23, True, 101)
+        self.assertTrue(cycle.ready)
+        packet = channel.emt(cycle)
+        self.assertNotIn(b"private", packet)
+        fill = json.loads(packet)["fills"][0]
+        self.assertIsNone(fill["fee"])
+        self.assertEqual((fill["time"], fill["side"], fill["price"]), ("20260605103015", "buy", "11.00"))
+        with self.assertRaises(ValueError):
+            ReadOnlyLink("cms").emt(cycle)
+
+    def test_emt_rejects_incorrect_session_and_phase(self, _):
+        channel = ReadOnlyLink("eastmoney")
+        for request, session in [(22, 101), (23, 102)]:
+            cycle = self.cycle()
+            cycle.onQueryTradeByPage({}, 200, 0, 0, request, True, session)
+            self.assertFalse(cycle.ready)
+            with self.assertRaises(ValueError):
+                channel.emt(cycle)
+        cycle = self.cycle()
+        cycle.onQueryPositionByPage({}, 200, 0, 0, 23, True, 101)
+        with self.assertRaises(ValueError):
+            channel.emt(cycle)
 
 
 if __name__ == "__main__":

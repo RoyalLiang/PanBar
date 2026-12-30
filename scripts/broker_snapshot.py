@@ -1,6 +1,6 @@
 """Read-only adapters for an existing authorized cash-account session.
 
-Return only PanBar's simulation CSV in memory. No login, credentials, network
+Return a simulation CSV or read-only JSON snapshot in memory. No login, credentials, network
 server or trading methods. Only publish() writes a local file. See docs/BROKER.md before integration.
 """
 import csv
@@ -199,6 +199,10 @@ class EmtFeedCycle(EmtSnapshot):
     def needs_trades(self):
         return not self._failed and self._last and self._cash is not None and not self._trades
 
+    @property
+    def ready(self):
+        return self._trades and self._last and not self._failed
+
     def query_trades(self, client, request):
         _check(self.needs_trades and type(request) is int and request > 0 and request not in self._requests)
         self._trades = True
@@ -268,13 +272,15 @@ class ReadOnlyLink:
         return self._packet("xtquant", stamp, cash, positions, fills)
 
     def emt(self, cycle):
-        _check(self.broker == "eastmoney" and cycle._trades and cycle._last and not cycle._failed)
+        _check(self.broker == "eastmoney" and cycle.ready)
         self._bind("emt", cycle._session)
         return self._packet("emt", cycle._stamp, cycle._cash, cycle._positions, cycle._fills)
 
     def _packet(self, source, start, cash, positions, fills):
         stamp = _stamp()
         _check(start[:8] == stamp[:8] and start <= stamp)
+        fmt = "%Y%m%d%H%M%S"
+        _check(datetime.strptime(stamp, fmt) - datetime.strptime(start, fmt) <= timedelta(seconds=120))
         _check(len({p[0] for p in positions}) == len(positions))
         unique = {}
         for identity, fill in fills:

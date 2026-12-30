@@ -82,6 +82,11 @@ struct BrokerFeed: Sendable {
             self.fills = fills
         }
 
+        func isCurrent(at now: Date) -> Bool {
+            (0...120).contains(now.timeIntervalSince(date)) &&
+                MarketClock.dateString(date, tz: Market.a.timeZone) == MarketClock.dateString(now, tz: Market.a.timeZone)
+        }
+
         var simulation: BrokerSimulation {
             BrokerSimulation(broker: broker, source: source, capturedAt: capturedAt, cash: cash, positions: positions)
         }
@@ -104,7 +109,7 @@ struct BrokerFeed: Sendable {
     init(preview: Snapshot) { opening = preview; current = preview }
 
     mutating func authorize(at now: Date) throws {
-        guard (0...120).contains(now.timeIntervalSince(current.date)) else { throw Failure.stale }
+        guard current.isCurrent(at: now) else { throw Failure.stale }
         authorized = true
     }
 
@@ -118,7 +123,7 @@ struct BrokerFeed: Sendable {
             let next = try Snapshot(data, broker: current.broker, now: now)
             guard next.connection == opening.connection, next.source == opening.source,
                   next.capturedAt.prefix(8) == opening.capturedAt.prefix(8) else { throw Failure.changed }
-            guard now.timeIntervalSince(next.date) <= 120, next.date >= current.date else { throw Failure.stale }
+            guard next.isCurrent(at: now), next.date >= current.date else { throw Failure.stale }
             guard next != current else { return }
             guard next.date > current.date,
                   current.fills.allSatisfy({ next.fills[$0.key] == $0.value }) else { throw Failure.conflict }

@@ -27,18 +27,19 @@ struct TradingMarket: Sendable {
     }
 
     static func sample(step: Int) -> Self {
-        let path = [10.00, 9.90, 9.50, 9.48, 10.20, 10.80, 10.90]
+        let path = sampleCents
         let i = max(0, min(step, path.count - 1))
         let date = QuoteClock.compact("20260605103000", market: .a)!.addingTimeInterval(Double(i * 5))
         func mark(_ code: String, _ price: Decimal) -> Quote {
             Quote(symbol: SymbolID(code: code, market: .a), name: "", price: price, prevClose: 10,
                   open: nil, high: nil, low: nil, volume: 1000, currency: .cny, timestamp: date, isClosed: false)
         }
-        let price = Decimal(Int((path[i] * 100).rounded())) / 100
+        let price = Decimal(path[i]) / 100
         return Self(now: date, demo: true, quotes: ["600000": mark("600000", price), "000001": mark("000001", 12)])
     }
 
-    static let lastStep = 6
+    private static let sampleCents = [1000, 990, 950, 948, 1020, 1080, 1090]
+    static let lastStep = sampleCents.count - 1
 }
 
 /// Local synthesis only. A model can select existing evidence, never supply a
@@ -201,13 +202,19 @@ struct TradingDesk: Sendable {
         else { throw Failure.limits }
         guard order.side == .buy else { return }
         guard book.cash - order.amount >= limits.reserve else { throw Failure.cash }
-        guard limits.weight < 100 else { return }
+        try checkWeight(order, market: market, reserved: false)
+    }
+
+    // Once a buy is reserved, its remaining shares and cash are already
+    // reflected in open orders and available cash. Never count them twice.
+    private func checkWeight(_ order: Order, market: TradingMarket, reserved: Bool) throws {
+        guard order.side == .buy, limits.weight < 100 else { return }
         var shares = book.positions.mapValues(\.total)
         for held in book.orders where held.active && held.side == .buy {
             shares[held.code, default: 0] += held.remaining
         }
-        shares[order.code, default: 0] += order.shares
-        var equity = book.cash - order.amount
+        if !reserved { shares[order.code, default: 0] += order.shares }
+        var equity = book.cash - (reserved ? 0 : order.amount)
         var exposure = Decimal.zero
         for (code, count) in shares where count > 0 {
             let value = try mark(code, market).price * Decimal(count)
@@ -258,11 +265,12 @@ struct TradingDesk: Sendable {
         log(L("paper.confirm") + " · " + expected.order.code, at: market.now)
     }
 
-    mutating func fill(_ order: Order, shares: Int, at date: Date) throws {
+    mutating func fill(_ order: Order, shares: Int, market: TradingMarket) throws {
         guard working?.id != order.id else { throw Failure.active }
+        try checkWeight(order, market: market, reserved: true)
         try book.fill(order, shares: shares)
         draft = nil
-        log(L("paper.fill") + " · \(order.code) × \(shares)", at: date)
+        log(L("plan.filled") + " · \(order.code) × \(shares)", at: market.now)
     }
 
     mutating func cancel(_ order: Order, at date: Date) throws {
@@ -311,6 +319,7 @@ struct TradingDesk: Sendable {
             lastTick = q.timestamp
             if let working {
                 guard working.side == .buy ? q.price <= working.price : q.price >= working.price else { return }
+                try checkWeight(working, market: market, reserved: true)
                 try book.fill(working, shares: working.remaining)
                 self.working = nil
                 draft = nil

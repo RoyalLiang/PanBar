@@ -6,15 +6,15 @@ struct BrokerPracticeSheet: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var refresher: QuoteRefresher
     @State private var broker: BrokerSimulation.Broker
-    @State private var session: BrokerSimulation?
+    @State private var session: TradingDesk?
     @State var page = 0
     @State private var showLink = false
     @State private var problem: String?
     @State private var busy = false
     @State private var resetting = false
 
-    init(initial: BrokerSimulation? = nil, page: Int = 0) {
-        _broker = State(initialValue: initial?.broker ?? .eastmoney)
+    init(initial: TradingDesk? = nil, page: Int = 0) {
+        _broker = State(initialValue: initial?.book.broker ?? .eastmoney)
         _session = State(initialValue: initial)
         _page = State(initialValue: page)
     }
@@ -30,7 +30,7 @@ struct BrokerPracticeSheet: View {
             Divider()
             if !refresher.privacyHidden {
                 if let session {
-                    BrokerDeskView(desk: TradingDesk(book: session), page: $page)
+                    BrokerDeskView(desk: session, page: $page)
                 } else {
                     setup
                 }
@@ -45,7 +45,7 @@ struct BrokerPracticeSheet: View {
         .onChange(of: refresher.snapshot.portfolioID) { _ in session = nil; dismiss() }
         .sheet(isPresented: $showLink) {
             BrokerFeedView(broker: broker) { copy in
-                session = copy
+                session = TradingDesk(book: copy)
                 problem = nil
             }
         }
@@ -77,7 +77,7 @@ struct BrokerPracticeSheet: View {
             Button(L("link.title")) { showLink = true }
             Text(L("paper.rules")).font(.callout).foregroundColor(.secondary)
             Button(L("paper.demo")) {
-                session = .sample(broker)
+                session = TradingDesk(book: .sample(broker))
                 problem = nil
             }
             Spacer(minLength: 0)
@@ -107,7 +107,7 @@ struct BrokerPracticeSheet: View {
                     return try BrokerSimulation(csv: bytes, broker: selected)
                 }.value
                 guard !refresher.privacyHidden, broker == selected else { return }
-                session = imported
+                session = TradingDesk(book: imported)
             } catch { problem = error.localizedDescription }
         }
     }

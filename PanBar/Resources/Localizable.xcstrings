@@ -139,6 +139,12 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次同步未授权。" } }
       }
     },
+    "plan.filled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Simulated fill" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟成交" } }
+      }
+    },
     "plan.advance" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Next sample tick" } },
@@ -555,8 +561,8 @@
     },
     "paper.rules" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fill manually at the limit. Same-day buys cannot be sold. Fees, taxes, halts, price bands and market hours are excluded." } },
-        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模拟单按限价手动成交，当日买入不可卖。未计税费，不校验停牌、涨跌停和交易时段。" } }
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Manual orders fill at the limit. Same-day buys cannot be sold. No fees, taxes, price bands or exchange matching." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手动委托按限价模拟成交，当日买入不可卖。未计税费及涨跌停，不模拟交易所撮合。" } }
       }
     },
     "paper.demo" : {

@@ -12,9 +12,9 @@
 
 ![Preview](docs/screenshots/preview.gif)
 
-## Developer preview · A-share order simulator
+## 3.2 developer preview · A-share reconciliation and simulated trading
 
-Open **Settings → Portfolios → Open simulator** to rehearse limit buys, sells, partial fills and cancellations for East Money Securities or China Merchants Securities. Use sample balances or import a read-only snapshot. The simulator clears on close and never submits orders. [Integration notes and CSV format in Chinese](docs/BROKER.md)
+Open **Settings → Portfolios → Open simulator** to rehearse limit buys, sells, partial fills and cancellations for East Money Securities or China Merchants Securities. Use sample balances or reconcile positions and fills from a local file produced by an authorized terminal. Review plans based on existing Agent evidence, set exposure limits and try one-shot conditional orders. The simulator clears on close and never sends orders to a broker. [Walkthrough in Chinese](docs/TRADING.md) · [Integration notes and CSV format in Chinese](docs/BROKER.md)
 
 ## 2.8.2 · Session P&L
 

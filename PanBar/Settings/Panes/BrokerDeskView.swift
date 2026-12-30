@@ -3,7 +3,7 @@ import SwiftUI
 import Combine
 
 struct BrokerDeskView: View {
-    @State var desk: TradingDesk
+    @State private var desk: TradingDesk
     @Binding var page: Int
     @Environment(\.container) private var container
     @EnvironmentObject private var refresher: QuoteRefresher
@@ -28,6 +28,30 @@ struct BrokerDeskView: View {
         var side = BrokerSimulation.Side.buy
     }
 
+    init(desk: TradingDesk, page: Binding<Int>) {
+        _desk = State(initialValue: desk)
+        _page = page
+        var ticket = Entry()
+        let last = desk.rule?.order ?? desk.book.orders.first
+        ticket.code = last?.code ?? (desk.demo ? "600000" : desk.book.positions.keys.sorted().first ?? "")
+        if let last {
+            ticket.price = NSDecimalNumber(decimal: last.price).stringValue
+            ticket.shares = String(last.shares)
+            ticket.side = last.side
+        } else if desk.demo {
+            ticket.price = "10.00"
+        }
+        _entry = State(initialValue: ticket)
+        if let rule = desk.rule {
+            _automatic = State(initialValue: rule.automatic)
+            _lower = State(initialValue: rule.lower.map { NSDecimalNumber(decimal: $0).stringValue } ?? "")
+            _upper = State(initialValue: rule.upper.map { NSDecimalNumber(decimal: $0).stringValue } ?? "")
+        } else if desk.demo {
+            _lower = State(initialValue: "9.50")
+            _upper = State(initialValue: "10.80")
+        }
+    }
+
     private var market: TradingMarket {
         if desk.demo { return .sample(step: step) }
         return TradingMarket(snapshot: refresher.snapshot, now: Date(), clock: container?.clock ?? MarketClock(),
@@ -42,9 +66,11 @@ struct BrokerDeskView: View {
             Text(L("plan.rules")).tag(2)
             Text(L("plan.risk")).tag(3)
         }.labelsHidden().adaptiveSegments()
-        .onAppear(perform: initialize)
         .onChange(of: entry) { _ in desk.clearDraft(); problem = nil }
         .onChange(of: budget) { _ in desk.clearDraft(); problem = nil }
+        .onChange(of: lower) { _ in desk.clearDraft(); problem = nil }
+        .onChange(of: upper) { _ in desk.clearDraft(); problem = nil }
+        .onChange(of: automatic) { _ in desk.clearDraft(); problem = nil }
         .onChange(of: page) { _ in problem = nil }
         .onChange(of: refresher.lastUpdated) { _ in observe() }
         .onReceive(Timer.publish(every: 5, on: .main, in: .common).autoconnect()) { _ in
@@ -75,20 +101,6 @@ struct BrokerDeskView: View {
                     if page == 2 { conditions }
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 4)
-        }
-    }
-
-    private func initialize() {
-        let last = desk.book.orders.first
-        entry.code = last?.code ?? (desk.demo ? "600000" : desk.book.positions.keys.sorted().first ?? "")
-        if let last {
-            entry.price = NSDecimalNumber(decimal: last.price).stringValue
-            entry.shares = String(last.shares)
-            entry.side = last.side
-        } else if desk.demo {
-            entry.price = "10.00"
-            lower = "9.50"
-            upper = "10.80"
         }
     }
 
@@ -340,12 +352,7 @@ struct BrokerDeskView: View {
     private func origin(_ book: BrokerSimulation) -> String {
         if book.source == "demo" { return L("paper.sample") }
         let name = book.source == "manual" ? L("paper.manual") : book.source.uppercased()
-        guard let date = QuoteClock.compact(book.capturedAt, market: .a) else { return name }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = Market.a.timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return name + " · " + formatter.string(from: date) + " UTC+8"
+        return name + " · " + BrokerTime.display(book.capturedAt)
     }
 
     private func description(_ order: BrokerSimulation.Order) -> String {
@@ -370,9 +377,9 @@ struct BrokerDeskView: View {
                                 Spacer()
                                 if order.active && order.id != desk.working?.id {
                                     if order.remaining > 100 {
-                                        Button(L("paper.fillLot")) { attempt { try desk.fill(order, shares: 100, at: market.now) } }
+                                        Button(L("paper.fillLot")) { attempt { try desk.fill(order, shares: 100, market: market) } }
                                     }
-                                    Button(L("paper.fill")) { attempt { try desk.fill(order, shares: order.remaining, at: market.now) } }
+                                    Button(L("paper.fill")) { attempt { try desk.fill(order, shares: order.remaining, market: market) } }
                                     Button(L("paper.cancel")) { attempt { try desk.cancel(order, at: market.now) } }
                                 }
                             }.foregroundColor(.secondary).font(.callout).controlSize(.small)

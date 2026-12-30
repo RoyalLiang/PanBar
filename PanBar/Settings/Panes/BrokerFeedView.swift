@@ -53,7 +53,7 @@ struct BrokerFeedView: View {
         HStack {
             Text(item.source.uppercased() + " · " + String(item.connection.uuidString.prefix(8))).font(.headline)
             Spacer()
-            Text(item.capturedAt + " UTC+8").monospacedDigit()
+            Text(BrokerTime.display(item.capturedAt)).monospacedDigit()
         }
         HStack {
             Text(L("paper.cash") + " " + Currency.cny.format(item.cash)).monospacedDigit()
@@ -106,7 +106,7 @@ struct BrokerFeedView: View {
                 Divider()
                 ForEach(value.current.fills.values.sorted { $0.time > $1.time }, id: \.reference) { fill in
                     HStack {
-                        Text(String(fill.time.suffix(6)))
+                        Text(BrokerTime.display(fill.time, timeOnly: true))
                         Text(fill.code)
                         Text(fill.side == "buy" ? L("trade.buy") : L("trade.sell"))
                         Spacer()
@@ -154,7 +154,10 @@ struct BrokerFeedView: View {
                         try next.refresh(data, now: Date())
                         return next
                     }
-                    return try BrokerFeed(preview: BrokerFeed.Snapshot(data, broker: selectedBroker, now: Date()))
+                    let now = Date()
+                    let preview = try BrokerFeed.Snapshot(data, broker: selectedBroker, now: now)
+                    guard preview.isCurrent(at: now) else { throw BrokerFeed.Failure.stale }
+                    return BrokerFeed(preview: preview)
                 }.value
                 guard !Task.isCancelled, generation == token, !refresher.privacyHidden else { return }
                 feed = update
@@ -170,5 +173,18 @@ struct BrokerFeedView: View {
                 return
             }
         }
+    }
+}
+
+enum BrokerTime {
+    // ISO-like local display for timestamps already validated by the importer.
+    static func display(_ stamp: String, timeOnly: Bool = false) -> String {
+        guard stamp.count == 14 else { return "—" }
+        let clock = [stamp.dropFirst(8).prefix(2), stamp.dropFirst(10).prefix(2), stamp.suffix(2)]
+            .joined(separator: ":")
+        if timeOnly { return clock }
+        let day = [stamp.prefix(4), stamp.dropFirst(4).prefix(2), stamp.dropFirst(6).prefix(2)]
+            .joined(separator: "-")
+        return day + " " + clock + " UTC+8"
     }
 }

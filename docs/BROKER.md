@@ -1,6 +1,6 @@
 # 东方财富证券与招商证券的 A 股账户接入验证
 
-开发分支支持**单账户只读快照和本机模拟委托**。普通用户可以从示例账户开始，无需开通量化接口。模拟委托不会到达券商，真实买卖、撤单和成交确认仍在券商官方客户端完成。盘中行情、估算盈亏、盯盘通知和远端 Agent 都没有交易权限。
+开发分支支持**单账户只读快照和本机模拟委托**。连续同步、自动成交对账、Agent 计划和条件单见 [3.2 演练与接线](TRADING.md)。普通用户可以从示例账户开始，无需开通量化接口。模拟委托不会到达券商，真实买卖、撤单和成交确认仍在券商官方客户端完成。盘中行情、估算盈亏、盯盘通知和远端 Agent 都没有交易权限。
 
 ## 怎么选接入方式
 
@@ -44,14 +44,14 @@ eastmoney,manual,20260605103000,20000.00,000001,200,200
 
 ## 给已有授权终端的开发者
 
-[只读适配器](../scripts/broker_snapshot.py) 仅依赖 Python 标准库，嵌入已获授权、已有登录会话的券商环境。它只在内存返回 CSV 文本，不启动服务，不收集凭据，不自动写文件。请按授权要求在本机保存到新文件并手动转移至 Mac。不要在网络共享目录或公共仓库运行。
+[只读适配器](../scripts/broker_snapshot.py) 仅依赖 Python 标准库，嵌入已获授权、已有登录会话的券商环境。以下单次查询在内存返回 CSV 文本，不启动服务，不收集凭据。连续查询另用 `ReadOnlyLink`，只有调用 `publish` 才写入指定文件。请按授权要求在本机保存到新文件并手动转移至 Mac。不要在网络共享目录或公共仓库运行。
 
 **东财 EMT**。已核对 [vnpy_emt 2.10.0 发布包](https://pypi.org/project/vnpy-emt/2.10.0/) 的交易头文件和 Python 封装。以下是接线步骤，需由现有终端负责会话、事件循环和请求编号。勿修改原有交易回调。
 
 1. 创建 `reader = EmtSnapshot(session, asset_request, position_request)`。为此次查询单独分配两个不同的正整数请求编号。先将对应请求的 `onQueryAsset` 和 `onQueryPositionByPage` 回报按原参数顺序串行转给同名方法，再调用 `reader.query(client)`。
 2. 资金取普通账户的 `buying_power`。持仓取 `ticker / market / total_qty / sellable_qty`。交易接口市场编码 1 为深圳、2 为上海，与该版本行情接口的交易所编码相反。
 3. 每页 200 条。若 `reader.needs_page` 为真，在回调之外用新请求号调用 `reader.next_page(client, next_request)`。整页满时仍需继续请求。等待资金与末页都完整后再读取 `reader.snapshot()`。连接断开、超时、请求错配或查询错误应丢弃整批。不要重用对象。
-4. 下一阶段接成交时，EMT 的部分成交要根据 `OnTradeEvent` 核对。只监听 `OnOrderEvent` 会遗漏部分成交。收到撤单请求返回值后仍需等待确认和处理在途成交。
+4. 连续查询使用 `EmtFeedCycle` 读取当日分页成交。若将来接入实时推送，EMT 的部分成交要根据 `OnTradeEvent` 核对。只监听 `OnOrderEvent` 会遗漏部分成交。收到撤单请求返回值后仍需等待确认和处理在途成交。
 
 **XtQuant**。已核对 [xtquant 250807.1.2](https://pypi.org/project/xtquant/250807.1.2/) 的 `xttrader.py`、`xttype.py` 与 `xtconstant.py`。以下示例仅适用于券商明确授权该接口的账户。券商标记由调用方指定，SDK 不负责辨认券商品牌。
 
@@ -71,4 +71,4 @@ csv_text = xtquant_snapshot(trader, account, broker="cms")
 3. **核实回报再记账。** 保存不可重复的本地请求号和券商委托编号。超时先查原单，禁止自动重发。按券商、账户、交易日、市场和成交标识去重，只将核实过的新增成交写入交易账本。资金流水继续独立对账，防止重复扣款或加仓。
 4. **实盘单独评估。** 先向券商确认接入许可与合规要求，再验证人工逐笔授权、断线恢复、撤单竞态、异常停用、日志脱敏和密钥保护。远端模型只可生成研究与风险提示，不可接触券商凭据或直接触发委托。
 
-离线回归使用 `swift test --filter BrokerSimulationTests` 和 `python3 -B scripts/test_broker_snapshot.py`。测试数据均为虚构，不连接证券终端。
+离线回归使用 `swift test --filter 'BrokerSimulationTests|BrokerFeedTests|TradingDeskTests'` 和 `python3 -B scripts/test_broker_snapshot.py`。测试数据均为虚构，不连接证券终端。

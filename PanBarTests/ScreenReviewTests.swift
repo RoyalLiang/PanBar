@@ -112,21 +112,30 @@ final class ScreenReviewTests: XCTestCase {
         let buy = try paper.preview(.buy, code: "600000", quantity: "300", limit: "10.00")
         try paper.confirm(buy)
         try paper.fill(buy, shares: 100)
-        try await capture(BrokerPracticeSheet(initial: paper), "broker-orders", 640, 612, dark: true)
+        try await capture(BrokerPracticeSheet(initial: TradingDesk(book: paper)), "broker-orders", 640, 612, dark: true)
 
-        for (i, name) in [(1, "agent"), (2, "rules"), (3, "risk")] {
-            try await capture(BrokerPracticeSheet(initial: .sample(.eastmoney), page: i),
-                              "broker-" + name, 640, 612, dark: i == 2)
-        }
-        let sampleFeed = """
-        {"version":1,"broker":"eastmoney","source":"emt","connection":"BCED4081-B5FD-4693-87A4-EA1342A47090",
-         "capturedAt":"20260605103000","cash":"12000.00","positions":[{"code":"600000","total":800,"sellable":500}],
-         "fills":[]}
-        """
+        var plan = TradingDesk(book: .sample(.eastmoney))
+        try plan.propose(.sample, budget: 3000, market: .sample(step: 0))
+        try await capture(BrokerPracticeSheet(initial: plan, page: 1), "broker-agent", 640, 612)
+        var rules = TradingDesk(book: .sample(.eastmoney))
+        try await capture(BrokerPracticeSheet(initial: rules, page: 2), "broker-rules", 640, 612, dark: true)
+        let sell = try rules.book.preview(.sell, code: "600000", quantity: "100", limit: "9.50")
+        try rules.arm(.init(order: sell, lower: 9.50, upper: 10.80, automatic: true), market: .sample(step: 0))
+        try await capture(BrokerPracticeSheet(initial: rules, page: 2), "broker-armed", 640, 612)
+        rules.observe(.sample(step: 2))
+        rules.observe(.sample(step: 3))
+        rules.stop(at: TradingMarket.sample(step: 3).now, reason: L("plan.stopped"))
+        try await capture(BrokerPracticeSheet(initial: rules, page: 3), "broker-risk", 640, 612)
+
+        let samplesURL = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("scripts/broker_scenarios.json")
+        let packets = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(contentsOf: samplesURL)) as? [String: Any])
+        let base = try JSONSerialization.data(withJSONObject: XCTUnwrap(packets["emt-0"]))
+        let update = try JSONSerialization.data(withJSONObject: XCTUnwrap(packets["emt-1"]))
         let markTime = try XCTUnwrap(QuoteClock.compact("20260605103030", market: .a))
-        var feed = try BrokerFeed(preview: BrokerFeed.Snapshot(Data(sampleFeed.utf8), broker: .eastmoney, now: markTime))
+        var feed = try BrokerFeed(preview: BrokerFeed.Snapshot(base, broker: .eastmoney, now: markTime))
         try feed.authorize(at: markTime)
-        try feed.refresh(Data(sampleFeed.replacingOccurrences(of: "103000", with: "103010").utf8), now: markTime)
+        try feed.refresh(update, now: markTime)
         try await capture(BrokerFeedView(broker: .eastmoney, preview: feed) { _ in }, "broker-sync", 596, 510)
         for pane in SettingsRootView.Pane.allCases where pane.rawValue != "debug" {
             nav.selectedPane = pane

@@ -1,0 +1,86 @@
+{
+  "emt-0": {
+    "version": 1,
+    "broker": "eastmoney",
+    "connection": "c0324215-e446-4ebb-86af-7d5e42d49eb0",
+    "source": "emt",
+    "capturedAt": "20260605103000",
+    "cash": "20000.00",
+    "positions": [
+      {
+        "code": "600000",
+        "total": 800,
+        "sellable": 500
+      }
+    ],
+    "fills": []
+  },
+  "xt-0": {
+    "version": 1,
+    "broker": "cms",
+    "connection": "109fd0ec-0788-49e9-9309-da909d02fb3d",
+    "source": "xtquant",
+    "capturedAt": "20260605103000",
+    "cash": "20000.00",
+    "positions": [
+      {
+        "code": "600000",
+        "total": 800,
+        "sellable": 500
+      }
+    ],
+    "fills": []
+  },
+  "emt-1": {
+    "version": 1,
+    "broker": "eastmoney",
+    "connection": "c0324215-e446-4ebb-86af-7d5e42d49eb0",
+    "source": "emt",
+    "capturedAt": "20260605103010",
+    "cash": "18998.00",
+    "positions": [
+      {
+        "code": "600000",
+        "total": 900,
+        "sellable": 500
+      }
+    ],
+    "fills": [
+      {
+        "reference": "c13f8da48830fa64376ac5cb6b1b1347c846f26373d447de9f0006b1f79ba14b",
+        "code": "600000",
+        "time": "20260605103005",
+        "side": "buy",
+        "shares": 100,
+        "price": "10.00",
+        "fee": null
+      }
+    ]
+  },
+  "xt-1": {
+    "version": 1,
+    "broker": "cms",
+    "connection": "109fd0ec-0788-49e9-9309-da909d02fb3d",
+    "source": "xtquant",
+    "capturedAt": "20260605103010",
+    "cash": "18998.00",
+    "positions": [
+      {
+        "code": "600000",
+        "total": 900,
+        "sellable": 500
+      }
+    ],
+    "fills": [
+      {
+        "reference": "fc516a3bbe48c57950f0acc4fe07f052a40036fa894c0c78dec76cdf5dba471b",
+        "code": "600000",
+        "time": "20260605103005",
+        "side": "buy",
+        "shares": 100,
+        "price": "10.00",
+        "fee": "2.00"
+      }
+    ]
+  }
+}
