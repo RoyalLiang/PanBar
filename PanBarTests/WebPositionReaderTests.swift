@@ -38,10 +38,9 @@ final class WebPositionReaderTests: XCTestCase {
         for _ in 0..<200 {
             try await Task.sleep(nanoseconds: 50_000_000)
             if web.isLoading { continue }
-            let rendered = try await web.evaluateJavaScript(
-                "document.readyState === 'complete' && document.querySelector('table')?.offsetWidth > 0",
-                in: nil, in: .defaultClient)
-            if rendered as? Bool == true {
+            let rendered = try await web.isolatedString(
+                "String(document.readyState === 'complete' && document.querySelector('table')?.offsetWidth > 0)")
+            if rendered == "true" {
                 ready = true
                 break
             }
@@ -52,19 +51,19 @@ final class WebPositionReaderTests: XCTestCase {
                 origin:"https://jywg.18.cn", pathname:"/Search/Position", search:"", hash:""
             })
             """
-        let first = try await web.evaluateJavaScript(script, in: nil, in: .defaultClient)
-        let json = try XCTUnwrap(first as? String)
+        let json = try await web.isolatedString(script)
         guard !json.isEmpty else { return XCTFail("Isolated reader rejected the visible synthetic table") }
         XCTAssertFalse(json.contains("do-not-export"))
         let result = try EastMoneyWeb.Snapshot(json: json)
         XCTAssertEqual(result.mask, "12****5678")
         XCTAssertEqual(result.positions.rows.first?.shares, 800)
         XCTAssertEqual(result.positions.rows.first?.sellable, 500)
-        let actual = try await web.evaluateJavaScript(EastMoneyWeb.readPositions, in: nil, in: .defaultClient)
-        XCTAssertEqual(actual as? String, "")
-        _ = try await web.evaluateJavaScript("document.body.appendChild(document.createElement('input')).type='password'")
-        let hidden = try await web.evaluateJavaScript(script, in: nil, in: .defaultClient)
-        XCTAssertEqual(hidden as? String, "")
+        let actual = try await web.isolatedString(EastMoneyWeb.readPositions)
+        XCTAssertEqual(actual, "")
+        let field = try await web.isolatedString("document.body.appendChild(document.createElement('input')).type='password'")
+        XCTAssertEqual(field, "password")
+        let hidden = try await web.isolatedString(script)
+        XCTAssertEqual(hidden, "")
     }
 }
 #endif
