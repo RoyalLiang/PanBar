@@ -1,109 +1,90 @@
-name: WebKit local document rendering diagnostics
+name: PanBar Universal package verification
 on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
-  render:
+  build:
     if: github.repository == 'RoyalLiang/PanBar' && github.ref == 'refs/heads/verify/web-3.3-smoke'
     runs-on: macos-26-intel
-    timeout-minutes: 5
+    timeout-minutes: 55
+    env:
+      VERSION: 3.3.0
+      TAG: 3.3.0-rc.1
+      REQUIRE_NOTARIZATION: '0'
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Test a local fixture in isolated WKWebView
+          ref: abc456c2b648dd98ae1395ee845459509f0c7d99
+      - name: Generate project
         run: |
-          set -eu -o pipefail
-          cat > Probe.swift <<'SWIFT'
-          import AppKit
-          import WebKit
-          enum EastMoneyWeb { enum Failure: Error { case unreadable } }
-          extension WKWebView {
-              /// The overload with a defaulted completion handler can silently return
-              /// Void even with "try await". Require a string from the isolated world.
-              @MainActor func isolatedString(_ script: String) async throws -> String {
-                  try await withCheckedThrowingContinuation { continuation in
-                      evaluateJavaScript(script, in: nil, in: .defaultClient) { result in
-                          switch result {
-                          case .success(let value):
-                              guard let string = value as? String else {
-                                  continuation.resume(throwing: EastMoneyWeb.Failure.unreadable)
-                                  return
-                              }
-                              continuation.resume(returning: string)
-                          case .failure(let error):
-                              continuation.resume(throwing: error)
-                          }
-                      }
-                  }
-              }
-          }
+          xcodebuild -version
+          scripts/generate-project-ci.sh
 
+      - name: Build an ad hoc release candidate
+        run: |
+          scripts/xcode-ci.sh -project PanBar.xcodeproj -scheme PanBar -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath build/dd \
+            MARKETING_VERSION="$VERSION" PANBAR_RELEASE_TAG="$TAG" CURRENT_PROJECT_VERSION="$(date +%s)" \
+            ONLY_ACTIVE_ARCH=NO ARCHS='arm64 x86_64' CODE_SIGNING_ALLOWED=NO build
+          mkdir -p build/Release
+          ditto build/dd/Build/Products/Release/PanBar.app build/Release/PanBar.app
+          codesign --force --sign - --timestamp=none --options runtime \
+            --entitlements PanBar/Resources/PanBar.entitlements build/Release/PanBar.app
 
-          @MainActor
-          final class Delegate: NSObject, WKNavigationDelegate, WKUIDelegate {
-              var state = "initial"
-              func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { state = "finished" }
-              func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { state="failed \(error)" }
-              func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { state="failed provisional \(error)" }
-              func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { state="terminated" }
-          }
-          @main struct Probe {
-              @MainActor static func main() {
-                  let app = NSApplication.shared
-                  app.setActivationPolicy(.accessory)
-                  Task { @MainActor in
-                      for i in 0...2 {
-                          do { try await probe(i) } catch { print("::error::Test \(i) \(error)"); exit(1) }
-                      }
-                      exit(0)
-                  }
-                  app.run()
-              }
-              @MainActor static func probe(_ index: Int) async throws {
-                  let config = WKWebViewConfiguration()
-                  config.websiteDataStore = .nonPersistent()
-                  config.preferences.javaScriptCanOpenWindowsAutomatically = false
-                  let bounds = NSRect(x: 0, y: 0, width: 800, height: 500)
-                  let web = WKWebView(frame: .zero, configuration: config)
-                  let delegate = Delegate()
-                  web.navigationDelegate = delegate
-                  web.uiDelegate = delegate
-                  web.allowsBackForwardNavigationGestures = false
-                  web.allowsLinkPreview = false
-                  let window = NSWindow(contentRect: bounds, styleMask: [.titled], backing: .buffered, defer: false)
-                  window.isReleasedWhenClosed = false
-                  defer { window.close() }
-                  web.frame = bounds
-                  window.contentView = web
-                  window.makeKeyAndOrderFront(nil)
-                  if index == 0 { web.navigationDelegate = nil }
-                  let html = """
-                  <!DOCTYPE html><meta charset="utf-8">
-                  <span>资金账号：12****5678</span>
-                  <table><tr><th>证券代码</th><th>股东代码</th><th>证券名称</th><th>股票余额</th><th>可用数量</th><th>成本价</th></tr>
-                  <tr><td>600000</td><td>do-not-export</td><td>示例</td><td>800</td><td>500</td><td>9.856</td></tr></table>
-                  """
-                  web.loadHTMLString(html, baseURL: index == 2 ? URL(string:"about:blank") : nil)
-                  try await Task.sleep(nanoseconds: 2_000_000_000)
-                  print("::notice::Test \(index) loading=\(web.isLoading) delegate=\(delegate.state) width=\(web.bounds.width)")
-                  let script = """
-                  ((location) => \(EastMoneyWeb.readPositions))({
-                      origin:"https://jywg.18.cn", pathname:"/Search/Position", search:"", hash:""
-                  })
-                  """
-                  let json = try await web.isolatedString(script)
-                  let actual = try await web.isolatedString(EastMoneyWeb.readPositions)
-                  let field = try await web.isolatedString("document.body.appendChild(document.createElement('input')).type='password'")
-                  let hidden = try await web.isolatedString(script)
-                  print("::notice::Test \(index) result=\(json) field=\(field) locationBlocked=\(actual.isEmpty) loginBlocked=\(hidden.isEmpty)")
-                  guard json.contains("12****5678"), json.contains("600000"), !json.contains("do-not-export"), field == "password", actual.isEmpty, hidden.isEmpty else { exit(1) }
-              }
-          }
-          SWIFT
-          if ! swiftc -parse-as-library Probe.swift PanBar/Domain/Services/WebPositionReader.swift -o Probe 2>&1 | tee build.log; then
-            grep 'error:' build.log|sed 's/^/::error::/'
-            exit 1
-          fi
-          ./Probe
+      - name: Require the full macOS suite and screenshot review on this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for n in {1..45}; do
+            [[ "$(gh api repos/RoyalLiang/PanBar/actions/runs/52706541585 --jq .status)" == completed ]] && break
+            sleep 20
+          done
+          test "$(git rev-parse HEAD)" = "abc456c2b648dd98ae1395ee845459509f0c7d99"
+          gh api repos/RoyalLiang/PanBar/actions/runs/52706541585 |
+            jq -e '.head_sha == "abc456c2b648dd98ae1395ee845459509f0c7d99" and .conclusion == "success" and .path == ".github/workflows/ci.yml"'
+          gh api repos/RoyalLiang/PanBar/actions/runs/52706541585/jobs |
+            jq -e '(.jobs | map(.name) | sort) == ["Debug Build","core","review"] and all(.jobs[]; .conclusion == "success")'
+
+      - name: Package and verify the DMG
+        run: |
+          scripts/package-dmg.sh "$VERSION" build/Release/PanBar.app "build/PanBar-$TAG.dmg"
+          cd build
+          ditto -c -k --keepParent --sequesterRsrc Release/PanBar.app "PanBar-$TAG.zip"
+          shasum -a 256 "PanBar-$TAG.dmg" "PanBar-$TAG.zip" | tee SHA256SUMS
+          echo "::notice::Verified Universal DMG. $(head -1 SHA256SUMS)"
+
+      - name: Upload verified artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: PanBar-3.3.0-rc.1
+          if-no-files-found: error
+          path: |
+            build/PanBar-*.dmg
+            build/PanBar-*.zip
+            build/SHA256SUMS
+
+  review:
+    needs: build
+    if: github.repository == 'RoyalLiang/PanBar' && github.ref == 'refs/heads/verify/web-3.3-smoke'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: PanBar-3.3.0-rc.1
+      - name: Verify and stage in an unpublished draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha256sum --check SHA256SUMS
+          gh release create "package-review-$GITHUB_RUN_ID" --target abc456c2b648dd98ae1395ee845459509f0c7d99 --draft --prerelease --latest=false \
+            --title "Internal package verification $GITHUB_RUN_ID" --notes "Temporary unnotarized trial build for installation verification." \
+            PanBar-3.3.0-rc.1.dmg PanBar-3.3.0-rc.1.zip SHA256SUMS
