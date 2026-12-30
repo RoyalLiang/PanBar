@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-          ref: 469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676
+          ref: 139924d2c8f11b1574a2f7ed6d761f3796ea3328
       - name: Generate project
         run: |
           xcodebuild -version
@@ -40,13 +40,13 @@ jobs:
         run: |
           set -euo pipefail
           for n in {1..45}; do
-            [[ "$(gh api repos/RoyalLiang/PanBar/actions/runs/52701489449 --jq .status)" == completed ]] && break
+            [[ "$(gh api repos/RoyalLiang/PanBar/actions/runs/52702896561 --jq .status)" == completed ]] && break
             sleep 20
           done
-          test "$(git rev-parse HEAD)" = "469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676"
-          gh api repos/RoyalLiang/PanBar/actions/runs/52701489449 |
-            jq -e '.head_sha == "469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676" and .conclusion == "success" and .path == ".github/workflows/ci.yml"'
-          gh api repos/RoyalLiang/PanBar/actions/runs/52701489449/jobs |
+          test "$(git rev-parse HEAD)" = "139924d2c8f11b1574a2f7ed6d761f3796ea3328"
+          gh api repos/RoyalLiang/PanBar/actions/runs/52702896561 |
+            jq -e '.head_sha == "139924d2c8f11b1574a2f7ed6d761f3796ea3328" and .conclusion == "success" and .path == ".github/workflows/ci.yml"'
+          gh api repos/RoyalLiang/PanBar/actions/runs/52702896561/jobs |
             jq -e '(.jobs | map(.name) | sort) == ["Debug Build","core","review"] and all(.jobs[]; .conclusion == "success")'
 
       - name: Package and verify the DMG
@@ -85,6 +85,6 @@ jobs:
         run: |
           set -euo pipefail
           sha256sum --check SHA256SUMS
-          gh release create "package-review-$GITHUB_RUN_ID" --target 469b8d0fbf82a6762ba6bb203bc6b5d04e0d0676 --draft --prerelease --latest=false \
+          gh release create "package-review-$GITHUB_RUN_ID" --target 139924d2c8f11b1574a2f7ed6d761f3796ea3328 --draft --prerelease --latest=false \
             --title "Internal package verification $GITHUB_RUN_ID" --notes "Temporary unnotarized trial build for installation verification." \
             PanBar-3.3.0-rc.1.dmg PanBar-3.3.0-rc.1.zip SHA256SUMS

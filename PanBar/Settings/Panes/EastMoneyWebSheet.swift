@@ -58,7 +58,7 @@ struct EastMoneyWebSheet: View {
         .onChange(of: refresher.snapshot.portfolioID) { _ in finish() }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.willSleepNotification)) { _ in finish() }
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in session.tick() }
-        .confirmationDialog(L("ordinary.confirm"), isPresented: Binding(
+        .confirmationDialog(L("ordinary.confirm"), isPresented: Binding<Bool>(
             get: { confirmed != nil }, set: { if !$0 { confirmed = nil } }
         ), titleVisibility: .visible, presenting: confirmed) { continuous in
             Button(continuous ? L("web.auto") : L("web.once")) {
@@ -66,9 +66,14 @@ struct EastMoneyWebSheet: View {
             }
             Button(L("action.cancel"), role: .cancel) {}
         } message: { continuous in
-            Text((session.preview?.review.account.name ?? "") + "\n" +
-                 (continuous ? L("web.rules") : L("ordinary.warning")) + "\n" + L("ordinary.privacy"))
+            Text(verbatim: confirmationMessage(continuous))
         }
+    }
+
+    private func confirmationMessage(_ continuous: Bool) -> String {
+        let accountName: String = session.preview?.review.account.name ?? ""
+        let rules: String = continuous ? L("web.rules") : L("ordinary.warning")
+        return [accountName, rules, L("ordinary.privacy")].joined(separator: "\n")
     }
 
     private var navigation: some View {
@@ -132,12 +137,17 @@ struct WebPositionReview: View {
     let cancel: () -> Void
     let apply: (Bool) -> Void
 
+    private var accountLabel: String {
+        let marker = preview.snapshot.mask ?? L("web.noMask")
+        let account = preview.review.account
+        return "\(marker)  →  \(account.name) · \(account.id.uuidString.prefix(8))"
+    }
+
     var body: some View {
         let plan = preview.review
         VStack(alignment: .leading, spacing: 12) {
             Text(L("web.compare")).font(.title3.bold())
-            Text((preview.snapshot.mask ?? L("web.noMask")) + "  →  " + plan.account.name +
-                 " · " + String(plan.account.id.uuidString.prefix(8))).font(.headline)
+            Text(verbatim: accountLabel).font(.headline)
             Text(preview.snapshot.mask == nil ? L("web.noAuto") : L("web.rules"))
                 .foregroundColor(.secondary).font(.callout)
             ScrollView {
