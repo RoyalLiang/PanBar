@@ -1,6 +1,168 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "ordinary.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "East Money cash account" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "东方财富普通账户" } }
+      }
+    },
+    "ordinary.open" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Access and compare" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "登录与持仓核对" } }
+      }
+    },
+    "ordinary.summary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Switch to a running client or update one portfolio from a positions file. No automatic sign-in or order submission." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "切换到已打开的客户端，或用单账户持仓表更新本地组合。不会自动登录或发送委托。" } }
+      }
+    },
+    "ordinary.terminal" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in and trade in your broker’s app" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在券商官方客户端登录和买卖" } }
+      }
+    },
+    "ordinary.notice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open and verify the broker’s app first. Sign in, place or cancel orders and check executions there. Switching windows sends no credentials, symbols or orders." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先自行打开并核实东财客户端。登录、买卖、撤单和成交核对都在官方渠道完成。切换窗口不会传递账号、股票代码或订单。" } }
+      }
+    },
+    "ordinary.switch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Switch to running East Money app" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "切到已打开的东方财富" } }
+      }
+    },
+    "ordinary.noApp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cannot switch to a unique match. Open and verify the official app or switch with ⌘ Tab." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未能切换到唯一匹配的窗口。请手动打开并核实官方客户端，或用 ⌘ Tab 切换。" } }
+      }
+    },
+    "ordinary.checkApp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Matched by app name only. Verify the publisher and check that you opened this app before switching." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅按应用名匹配，无法验证发行方。确认是你打开的官方客户端后再切换。" } }
+      }
+    },
+    "ordinary.target" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local portfolio" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地组合" } }
+      }
+    },
+    "ordinary.select" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose positions file" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择持仓表" } }
+      }
+    },
+    "ordinary.sample" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save sample CSV" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存 CSV 示例" } }
+      }
+    },
+    "ordinary.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use one account’s UTF-8 CSV or tab-separated mainland stock positions. Include code, name, total shares and unit cost. Sellable shares are preview-only. Remove personal details first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "使用同一普通账户的沪深 A 股持仓表。支持 UTF-8 CSV 或制表符文本，须含证券代码、名称、总持仓和成本价。可卖数量仅供预览。请先删除账号等个人信息。" } }
+      }
+    },
+    "ordinary.privacy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirmed shares and costs become portfolio data for valuations, backups and enabled analysis. The original file is not sent to models. Do not include credentials." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认后数量和成本会写入所选组合，并用于估值、备份和已开启的分析。应用不会导入密码或将原始文件发给模型。" } }
+      }
+    },
+    "ordinary.warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the account and snapshot date. Stocks missing from the file are kept. No trades or cash flows are inferred. Changed share counts may leave session P&L incomplete." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请核对账户和快照日期。只更新表内数量与成本，保留表外持仓。未补记交易或现金，股数变动可能使当日盈亏暂缺。" } }
+      }
+    },
+    "ordinary.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Use the UTF-8 sample format up to 2 MiB. Check total shares, unit cost and duplicate columns." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请按示例准备 UTF-8 持仓表，文件不超过 2 MiB。请核对总持仓、成本价及重复列。" } }
+      }
+    },
+    "ordinary.sensitive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove account identifiers, shareholder codes, names and other sensitive columns first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请移除账号、股东代码、姓名和其他敏感列，再选择文件。" } }
+      }
+    },
+    "ordinary.row" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check row %ld for a six-digit mainland stock code, positive unit cost, total and sellable shares or a duplicate symbol." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "第 %ld 行无效。请检查六位沪深股票代码、正数成本、总持仓、可卖数量及重复股票。" } }
+      }
+    },
+    "ordinary.portfolio" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select one CNY portfolio before importing. The combined view cannot receive positions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先在投资组合中选择一个人民币组合。合并视图不能作为导入目标。" } }
+      }
+    },
+    "ordinary.ambiguous" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Multiple holdings or a conflicting asset class match a symbol. Review the portfolio first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同一组合内存在多笔同代码持仓或资产类型冲突。请先手动核对。" } }
+      }
+    },
+    "ordinary.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apply the reviewed changes to the local portfolio?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认将预览中的变更写入本地组合？" } }
+      }
+    },
+    "ordinary.apply" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Update local positions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更新本地持仓" } }
+      }
+    },
+    "ordinary.count" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld changes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "共 %ld 项变更" } }
+      }
+    },
+    "ordinary.available" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sellable in file · %ld" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "表内可卖 %ld 股" } }
+      }
+    },
+    "ordinary.keep" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Missing from file, kept" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "表中未列出，保留原持仓" } }
+      }
+    },
+    "ordinary.new" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New position" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新增持仓" } }
+      }
+    },
+    "ordinary.change" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pending" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "待更新" } }
+      }
+    },
+    "ordinary.same" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unchanged" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "一致" } }
+      }
+    },
     "link.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Read-only sync and reconciliation" } },

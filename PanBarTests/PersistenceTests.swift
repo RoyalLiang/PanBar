@@ -28,6 +28,62 @@ final class PersistenceTests: XCTestCase {
         if let dir { try FileManager.default.removeItem(at: dir) }
     }
 
+    func testMainlandPositionUpdateIsIdempotentAndDoesNotInventTrades() throws {
+        let account = Portfolio(name: "Ordinary", baseCurrency: .cny)
+        try store.save(account)
+        try store.select(account.id)
+        let table = try MainlandPositions(Data(MainlandPositions.example.utf8))
+        let lot = Holding(portfolioID: account.id, symbol: table.rows[0].symbol, name: "Alias", quantity: 700,
+                          costPrice: 11, note: "Keep", industry: "Banks", inTicker: false)
+        try store.append(holdings: [lot])
+        let review = try MainlandPositions.Review(table, account: account, holdings: store.loadPortfolio().holdings)
+        try store.applyPositions(review)
+        let updated = try store.loadPortfolio()
+        XCTAssertEqual(updated.holdings.count, 2)
+        let result = try XCTUnwrap(updated.holdings.first { $0.id == lot.id })
+        XCTAssertEqual(result.quantity, 800)
+        XCTAssertEqual(result.costPrice, 9.856)
+        XCTAssertEqual(result.name, "Alias")
+        XCTAssertEqual(result.note, "Keep")
+        XCTAssertEqual(result.industry, "Banks")
+        XCTAssertFalse(result.inTicker)
+        XCTAssertEqual(updated.adjustments.count, 2)
+        XCTAssertTrue(updated.trades.isEmpty)
+        XCTAssertThrowsError(try store.applyPositions(review))
+        let next = try MainlandPositions.Review(table, account: account, holdings: updated.holdings)
+        XCTAssertEqual(next.changeCount, 0)
+        try store.applyPositions(next)
+        let partial = try MainlandPositions(Data("证券代码,证券名称,股票余额,成本价\n600000,浦发银行,800,9.123".utf8))
+        try store.applyPositions(MainlandPositions.Review(partial, account: account, holdings: updated.holdings))
+        XCTAssertEqual(try store.loadPortfolio().holdings.count, 2)
+        XCTAssertEqual(try store.loadPortfolio().adjustments.count, 2)
+        XCTAssertEqual(try HoldingsRepository(dbPool: pool).all().count, 3)
+    }
+
+    func testMainlandReviewRejectsMergedScopeAndRollsBackIfTradeChangesLastRow() throws {
+        let account = Portfolio(name: "Ordinary", baseCurrency: .cny)
+        try store.save(account)
+        let table = try MainlandPositions(Data(MainlandPositions.example.utf8))
+        let lot = Holding(portfolioID: account.id, symbol: table.rows[1].symbol, name: "Second", quantity: 400, costPrice: 10)
+        try store.append(holdings: [lot])
+        let review = try MainlandPositions.Review(table, account: account, holdings: store.loadPortfolio().holdings)
+        try store.select(nil)
+        XCTAssertThrowsError(try store.applyPositions(review))
+        try store.select(Portfolio.defaultID)
+        XCTAssertThrowsError(try store.applyPositions(review))
+        try store.select(account.id)
+        let previous = try XCTUnwrap(store.loadPortfolio().holdings.first)
+        let sale = Trade(date: Date(), account: account.id, holdingID: previous.id, symbol: previous.symbol,
+                         kind: .sell, quantity: 100, price: 12, fee: 1)
+        try store.post(sale, against: previous)
+        XCTAssertThrowsError(try store.applyPositions(review))
+        let after = try store.loadPortfolio()
+        XCTAssertEqual(after.holdings.count, 1)
+        XCTAssertEqual(after.holdings.first?.quantity, 300)
+        XCTAssertTrue(after.adjustments.isEmpty)
+        XCTAssertEqual(after.trades.count, 1)
+    }
+
     func testMigratingV6PreservesCostAndAccount() throws {
         let legacy = try DatabasePool(path: dir.appendingPathComponent("v6.sqlite").path)
         try Migrations.migrations().migrate(legacy, upTo: "v6_holding_sort_order")

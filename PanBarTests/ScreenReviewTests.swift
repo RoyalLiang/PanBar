@@ -322,6 +322,12 @@ final class ScreenReviewTests: XCTestCase {
             nav.selectedPane = pane
             try await capture(SettingsRootView(), "narrow-" + pane.rawValue, 600, 480, dark: true)
         }
+        try await capture(EastMoneyAccountSheet {}, "ordinary-entry", 620, 560)
+        let stockTable = try MainlandPositions(Data(MainlandPositions.example.utf8))
+        let previousStock = Holding(portfolioID: account.id, symbol: stockTable.rows[0].symbol,
+                                    name: "浦发银行", quantity: 700, costPrice: 10.3)
+        let comparison = try MainlandPositions.Review(stockTable, account: account, holdings: [previousStock])
+        try await capture(EastMoneyAccountSheet(preview: comparison) {}, "ordinary-review", 620, 560, dark: true)
         // Present editors using the same synthetic data, without submitting changes.
         try await capture(
             HoldingEditorSheet(initial: nil, onSaved: {}, onCancel: {}), "edit-holding", 460, 420)
