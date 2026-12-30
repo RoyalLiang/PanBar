@@ -18,7 +18,29 @@ jobs:
           cat > Probe.swift <<'SWIFT'
           import AppKit
           import WebKit
-          enum EastMoneyWeb {}
+          enum EastMoneyWeb { enum Failure: Error { case unreadable } }
+          extension WKWebView {
+              /// The overload with a defaulted completion handler can silently return
+              /// Void even with "try await". Require a string from the isolated world.
+              @MainActor func isolatedString(_ script: String) async throws -> String {
+                  try await withCheckedThrowingContinuation { continuation in
+                      evaluateJavaScript(script, in: nil, in: .defaultClient) { result in
+                          switch result {
+                          case .success(let value):
+                              guard let string = value as? String else {
+                                  continuation.resume(throwing: EastMoneyWeb.Failure.unreadable)
+                                  return
+                              }
+                              continuation.resume(returning: string)
+                          case .failure(let error):
+                              continuation.resume(throwing: error)
+                          }
+                      }
+                  }
+              }
+          }
+
+
           @MainActor
           final class Delegate: NSObject, WKNavigationDelegate, WKUIDelegate {
               var state = "initial"
@@ -33,7 +55,7 @@ jobs:
                   app.setActivationPolicy(.accessory)
                   Task { @MainActor in
                       for i in 0...2 {
-                          do { try await probe(i) } catch { print("::error::Test \(i) \(error)") }
+                          do { try await probe(i) } catch { print("::error::Test \(i) \(error)"); exit(1) }
                       }
                       exit(0)
                   }
@@ -66,19 +88,17 @@ jobs:
                   web.loadHTMLString(html, baseURL: index == 2 ? URL(string:"about:blank") : nil)
                   try await Task.sleep(nanoseconds: 2_000_000_000)
                   print("::notice::Test \(index) loading=\(web.isLoading) delegate=\(delegate.state) width=\(web.bounds.width)")
-                  let rendered = try await web.evaluateJavaScript(
-                      "document.readyState === 'complete' && document.querySelector('table')?.offsetWidth > 0",
-                      in: nil, in: .defaultClient)
-                  print("::notice::Test \(index) rendered=\(String(describing:rendered)) type=\(type(of: rendered)) bool=\(rendered as? Bool == true)")
-                  let state = try await web.evaluateJavaScript("[document.readyState,document.querySelectorAll('table').length,document.querySelector('table')?.offsetWidth,window===window.top].join(',')", in:nil, in:.defaultClient)
-                  print("::notice::Test \(index) state=\(String(describing:state))")
                   let script = """
                   ((location) => \(EastMoneyWeb.readPositions))({
                       origin:"https://jywg.18.cn", pathname:"/Search/Position", search:"", hash:""
                   })
                   """
-                  let first = try await web.evaluateJavaScript(script, in: nil, in: .defaultClient)
-                  print("::notice::Test \(index) json=\(String(describing:first)) asString=\(first is String)")
+                  let json = try await web.isolatedString(script)
+                  let actual = try await web.isolatedString(EastMoneyWeb.readPositions)
+                  let field = try await web.isolatedString("document.body.appendChild(document.createElement('input')).type='password'")
+                  let hidden = try await web.isolatedString(script)
+                  print("::notice::Test \(index) result=\(json) field=\(field) locationBlocked=\(actual.isEmpty) loginBlocked=\(hidden.isEmpty)")
+                  guard json.contains("12****5678"), json.contains("600000"), !json.contains("do-not-export"), field == "password", actual.isEmpty, hidden.isEmpty else { exit(1) }
               }
           }
           SWIFT
