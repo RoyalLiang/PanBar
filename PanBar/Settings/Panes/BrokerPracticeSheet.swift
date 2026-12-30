@@ -7,26 +7,16 @@ struct BrokerPracticeSheet: View {
     @EnvironmentObject private var refresher: QuoteRefresher
     @State private var broker: BrokerSimulation.Broker
     @State private var session: BrokerSimulation?
-    @State private var preview: BrokerSimulation.Order?
-    @State private var entry = Entry()
+    @State var page = 0
+    @State private var showLink = false
     @State private var problem: String?
     @State private var busy = false
     @State private var resetting = false
 
-    private struct Entry: Equatable {
-        var code = ""
-        var price = ""
-        var shares = "100"
-        var side = BrokerSimulation.Side.buy
-    }
-
-    init(initial: BrokerSimulation? = nil) {
+    init(initial: BrokerSimulation? = nil, page: Int = 0) {
         _broker = State(initialValue: initial?.broker ?? .eastmoney)
         _session = State(initialValue: initial)
-        if let order = initial?.orders.first {
-            _entry = State(initialValue: Entry(code: order.code, price: NSDecimalNumber(decimal: order.price).stringValue,
-                                             shares: String(order.shares), side: order.side))
-        }
+        _page = State(initialValue: page)
     }
 
     var body: some View {
@@ -40,9 +30,7 @@ struct BrokerPracticeSheet: View {
             Divider()
             if !refresher.privacyHidden {
                 if let session {
-                    ticket(session)
-                    Divider()
-                    history(session.orders)
+                    BrokerDeskView(desk: TradingDesk(book: session), page: $page)
                 } else {
                     setup
                 }
@@ -51,13 +39,19 @@ struct BrokerPracticeSheet: View {
                 Text(verbatim: problem).foregroundColor(.red).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(PaneMetrics.inset).frame(width: 640, height: session == nil ? 456 : 538).panBarControls()
+        .padding(PaneMetrics.inset).frame(width: 640, height: session == nil ? 482 : 612).panBarControls()
         .interactiveDismissDisabled(busy)
         .onChange(of: refresher.privacyHidden) { hidden in if hidden { session = nil; dismiss() } }
-        .onChange(of: entry) { _ in preview = nil; problem = nil }
+        .onChange(of: refresher.snapshot.portfolioID) { _ in session = nil; dismiss() }
+        .sheet(isPresented: $showLink) {
+            BrokerFeedView(broker: broker) { copy in
+                session = copy
+                problem = nil
+            }
+        }
         .onChange(of: broker) { _ in problem = nil }
         .confirmationDialog(L("paper.discard"), isPresented: $resetting, titleVisibility: .visible) {
-            Button(L("paper.reset"), role: .destructive) { session = nil; clearTicket() }
+            Button(L("paper.reset"), role: .destructive) { session = nil; page = 0; problem = nil }
             Button(L("action.cancel"), role: .cancel) {}
         }
     }
@@ -80,135 +74,14 @@ struct BrokerPracticeSheet: View {
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(10)
             }
+            Button(L("link.title")) { showLink = true }
             Text(L("paper.rules")).font(.callout).foregroundColor(.secondary)
             Button(L("paper.demo")) {
                 session = .sample(broker)
-                clearTicket()
-                entry.code = "600000"
-                entry.price = "10.00"
+                problem = nil
             }
             Spacer(minLength: 0)
         }.disabled(busy)
-    }
-
-    @ViewBuilder private func ticket(_ book: BrokerSimulation) -> some View {
-        let position = book.positions[entry.code] ?? BrokerSimulation.Position()
-        HStack {
-            Text(book.broker.title).font(.headline)
-            Text(origin(book)).foregroundColor(.secondary).font(.callout)
-            Spacer()
-            Text(L("paper.cash") + "  " + Currency.cny.format(book.cash)).monospacedDigit()
-        }
-        HStack(alignment: .bottom, spacing: 12) {
-            field(L("col.symbol"), $entry.code)
-            Menu(L("paper.holdings")) {
-                ForEach(book.positions.keys.sorted(), id: \.self) { code in
-                    Button(code) { entry.code = code }
-                }
-            }.frame(width: 112).disabled(book.positions.isEmpty)
-            field(L("paper.limit"), $entry.price)
-            field(L("paper.shares"), $entry.shares)
-        }
-        HStack {
-            Picker(L("paper.side"), selection: $entry.side) {
-                Text(L("trade.buy")).tag(BrokerSimulation.Side.buy)
-                Text(L("trade.sell")).tag(BrokerSimulation.Side.sell)
-            }.labelsHidden().pickerStyle(.segmented).frame(width: 160)
-            Spacer()
-            if entry.code.isEmpty {
-                Text(L("paper.choose")).foregroundColor(.secondary)
-            } else if book.positions[entry.code] == nil {
-                Text(L("paper.unlisted")).foregroundColor(.secondary)
-            } else {
-                Text(String(format: L("paper.position"), position.total, position.sellable)).monospacedDigit()
-            }
-        }
-        Text(L("paper.rules")).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
-        if let preview {
-            HStack {
-                Text(description(preview)).fontWeight(.medium).monospacedDigit()
-                Spacer()
-                Button(L("action.cancel")) { self.preview = nil }
-                Button(L("paper.confirm")) { change { try $0.confirm(preview) } }.buttonStyle(.borderedProminent)
-            }
-        } else {
-            Button(L("paper.preview")) {
-                do {
-                    preview = try book.preview(entry.side, code: entry.code, quantity: entry.shares, limit: entry.price)
-                    problem = nil
-                } catch { problem = error.localizedDescription }
-            }.buttonStyle(.borderedProminent)
-        }
-    }
-
-    private func field(_ title: String, _ value: Binding<String>) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundColor(.secondary)
-            TextField(title, text: value).monospacedDigit()
-        }
-    }
-
-    private func origin(_ book: BrokerSimulation) -> String {
-        if book.source == "demo" { return L("paper.sample") }
-        let name = book.source == "manual" ? L("paper.manual") : book.source.uppercased()
-        guard let date = QuoteClock.compact(book.capturedAt, market: .a) else { return name }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = Market.a.timeZone
-        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return name + " · " + formatter.string(from: date) + " UTC+8"
-    }
-
-    private func description(_ order: BrokerSimulation.Order) -> String {
-        let side = order.side == .buy ? L("trade.buy") : L("trade.sell")
-        return "\(side) \(order.code) · \(order.shares) × \(Currency.cny.format(order.price)) = \(Currency.cny.format(order.amount))"
-    }
-
-    @ViewBuilder private func history(_ orders: [BrokerSimulation.Order]) -> some View {
-        Text(L("paper.history")).font(.headline)
-        if orders.isEmpty {
-            Text(L("paper.empty")).foregroundColor(.secondary).font(.callout)
-            Spacer(minLength: 0)
-        } else {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 10) {
-                    ForEach(orders) { order in
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(description(order)).monospacedDigit()
-                            HStack {
-                                Text(String(format: L("paper.filled"), order.filled, order.shares))
-                                if order.cancelled { Text(L("paper.cancelled")) }
-                                Spacer()
-                                if order.active {
-                                    if order.remaining > 100 {
-                                        Button(L("paper.fillLot")) { change { try $0.fill(order, shares: 100) } }
-                                    }
-                                    Button(L("paper.fill")) { change { try $0.fill(order, shares: order.remaining) } }
-                                    Button(L("paper.cancel")) { change { try $0.cancel(order) } }
-                                }
-                            }.foregroundColor(.secondary).font(.callout).controlSize(.small)
-                        }
-                        Divider()
-                    }
-                }
-            }
-        }
-    }
-
-    private func change(_ action: (inout BrokerSimulation) throws -> Void) {
-        guard !refresher.privacyHidden, var book = session else { return }
-        preview = nil
-        do {
-            try action(&book)
-            session = book
-            problem = nil
-        } catch { problem = error.localizedDescription }
-    }
-
-    private func clearTicket() {
-        entry = Entry()
-        preview = nil
-        problem = nil
     }
 
     private func open() {
@@ -217,7 +90,7 @@ struct BrokerPracticeSheet: View {
         guard panel.runModal() == .OK, let url = panel.url, !refresher.privacyHidden else { return }
         let selected = broker
         busy = true
-        clearTicket()
+        problem = nil
         Task { @MainActor in
             defer { busy = false }
             do {
@@ -235,7 +108,6 @@ struct BrokerPracticeSheet: View {
                 }.value
                 guard !refresher.privacyHidden, broker == selected else { return }
                 session = imported
-                entry.code = imported.positions.keys.sorted().first ?? ""
             } catch { problem = error.localizedDescription }
         }
     }

@@ -66,7 +66,7 @@ struct BrokerSimulation: Sendable {
                          "000001": Position(total: 200, sellable: 200)])
     }
 
-    private init(broker: Broker, source: String, capturedAt: String, cash: Decimal, positions: [String: Position]) {
+    init(broker: Broker, source: String, capturedAt: String, cash: Decimal, positions: [String: Position]) {
         self.broker = broker
         self.source = source
         self.capturedAt = capturedAt
@@ -100,7 +100,7 @@ struct BrokerSimulation: Sendable {
         self.init(broker: broker, source: first[1], capturedAt: first[2], cash: amount, positions: positions)
     }
 
-    private static func supports(_ code: String) -> Bool {
+    static func supports(_ code: String) -> Bool {
         let prefixes = ["600", "601", "603", "605", "000", "001", "002", "003"]
         return code.utf8.count == 6 && code.utf8.allSatisfy { (48...57).contains($0) }
             && prefixes.contains(String(code.prefix(3))) && code != "000000"
@@ -111,7 +111,7 @@ struct BrokerSimulation: Sendable {
         return Int(text)
     }
 
-    private static func money(_ text: String) -> Decimal? {
+    static func money(_ text: String) -> Decimal? {
         guard text.utf8.count <= 18, text.range(of: #"\A[0-9]{1,15}(?:\.[0-9]{1,2})?\z"#,
                                                   options: .regularExpression) != nil else { return nil }
         return MarketNumber.parse(text)

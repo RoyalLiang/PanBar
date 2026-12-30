@@ -107,13 +107,27 @@ final class ScreenReviewTests: XCTestCase {
             try data.write(to: output.appendingPathComponent(name + ".png"))
         }
 
-        try await capture(BrokerPracticeSheet(), "broker-setup", 640, 456)
+        try await capture(BrokerPracticeSheet(), "broker-setup", 640, 482)
         var paper = BrokerSimulation.sample(.cms)
         let buy = try paper.preview(.buy, code: "600000", quantity: "300", limit: "10.00")
         try paper.confirm(buy)
         try paper.fill(buy, shares: 100)
-        try await capture(BrokerPracticeSheet(initial: paper), "broker-orders", 640, 538, dark: true)
+        try await capture(BrokerPracticeSheet(initial: paper), "broker-orders", 640, 612, dark: true)
 
+        for (i, name) in [(1, "agent"), (2, "rules"), (3, "risk")] {
+            try await capture(BrokerPracticeSheet(initial: .sample(.eastmoney), page: i),
+                              "broker-" + name, 640, 612, dark: i == 2)
+        }
+        let sampleFeed = """
+        {"version":1,"broker":"eastmoney","source":"emt","connection":"BCED4081-B5FD-4693-87A4-EA1342A47090",
+         "capturedAt":"20260605103000","cash":"12000.00","positions":[{"code":"600000","total":800,"sellable":500}],
+         "fills":[]}
+        """
+        let markTime = try XCTUnwrap(QuoteClock.compact("20260605103030", market: .a))
+        var feed = try BrokerFeed(preview: BrokerFeed.Snapshot(Data(sampleFeed.utf8), broker: .eastmoney, now: markTime))
+        try feed.authorize(at: markTime)
+        try feed.refresh(Data(sampleFeed.replacingOccurrences(of: "103000", with: "103010").utf8), now: markTime)
+        try await capture(BrokerFeedView(broker: .eastmoney, preview: feed) { _ in }, "broker-sync", 596, 510)
         for pane in SettingsRootView.Pane.allCases where pane.rawValue != "debug" {
             nav.selectedPane = pane
             if pane == .research { nav.researchTarget = symbol }

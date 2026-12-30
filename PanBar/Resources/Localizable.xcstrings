@@ -1,6 +1,426 @@
 {
   "sourceLanguage" : "zh-Hans",
   "strings" : {
+    "link.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Read-only sync and reconciliation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只读同步与成交对账" } }
+      }
+    },
+    "link.actual" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Available cash change" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可用资金变化" } }
+      }
+    },
+    "link.baseline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The first snapshot is the baseline. Reconciliation starts on the next complete update." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "首次快照作为基准。收到下一份完整快照后开始核对。" } }
+      }
+    },
+    "link.changed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Session, source or trading day changed. Sync stopped. Choose the file again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终端会话、来源或交易日已改变。同步已停止，请重新选择。" } }
+      }
+    },
+    "link.conflict" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Missing or conflicting fills. Sync stopped at the last accepted snapshot." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交记录缺失或冲突，已停止同步并保留上次快照。" } }
+      }
+    },
+    "link.count" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld positions \u00b7 %ld fills today" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%ld 只持仓 · 今日 %ld 笔成交" } }
+      }
+    },
+    "link.delta" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%ld new fills, %ld with unknown fees" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新增 %ld 笔成交，%ld 笔费用待核对" } }
+      }
+    },
+    "link.difference" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Differences or fees to review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "存在差异或费用待核对" } }
+      }
+    },
+    "link.disclaimer" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reads the selected local file only while open. No credentials saved or automatic portfolio changes." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅在窗口打开期间按授权读取本地文件，不保存券商凭据，不自动修改组合。" } }
+      }
+    },
+    "link.expected" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trade cash flow less known fees" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成交净额（仅扣已知费用）" } }
+      }
+    },
+    "link.grant" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allow sync every 10 seconds for this session" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "允许本次每 10 秒同步" } }
+      }
+    },
+    "link.instructions" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose the .panbar.json file from your authorized terminal. Check broker and session before enabling sync. Snapshots must be at most 120 seconds old." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择授权终端适配器生成的 .panbar.json 文件，核对券商和会话标识后再授权。仅接收最近 120 秒的快照。" } }
+      }
+    },
+    "link.invalid" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cannot read a complete snapshot. Check the broker, file format and time." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法读取完整的只读快照。请核对券商、文件格式与时间。" } }
+      }
+    },
+    "link.match" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cash and share changes match" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资金与持仓数量变化已核对" } }
+      }
+    },
+    "link.note" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compared with the first snapshot. Reservations, transfers, fees, taxes or query timing may cause differences." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "相对首次快照核对。未成交冻结、入出金、税费和数据时差都可能造成差额。" } }
+      }
+    },
+    "link.on" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Read-only sync active" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在只读同步" } }
+      }
+    },
+    "link.practice" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop sync and copy into simulator" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止同步并复制到模拟账户" } }
+      }
+    },
+    "link.residual" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unexplained cash difference" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未解释资金差额" } }
+      }
+    },
+    "link.revoke" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Revoke and clear" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "撤销并清空" } }
+      }
+    },
+    "link.select" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose terminal snapshot" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择终端快照文件" } }
+      }
+    },
+    "link.shares" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Share difference" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "股数差异" } }
+      }
+    },
+    "link.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stale or out-of-order snapshot. Select a current file." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "快照过期或时间回退，请重新选择最新文件。" } }
+      }
+    },
+    "link.stopped" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sync has no active authorization." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次同步未授权。" } }
+      }
+    },
+    "plan.advance" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Next sample tick" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "下一笔模拟行情" } }
+      }
+    },
+    "plan.analysisHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Draft from a verified daily setup and existing Agent evidence. Budget caps notional at the current quote. Confirm each simulated order. No new model requests." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "以最近确认的日线形态和 Agent 已选证据生成模拟草案。预算限制委托金额，限价取当前行情。买卖均需逐笔确认，不新增模型请求。" } }
+      }
+    },
+    "plan.applied" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Session limits updated" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次风控参数已更新" } }
+      }
+    },
+    "plan.apply" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apply limits" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "应用风控" } }
+      }
+    },
+    "plan.arm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review and arm" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "核对并启用条件单" } }
+      }
+    },
+    "plan.armHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Set either or both bounds. The first hit cancels the other. Default is manual review. Auto submits a simulated limit order and waits for a later matching tick. Feed loss or closing stops monitoring." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上下限可只填一项，任一触发后另一项失效。默认等待确认。自动模式在触发后提交模拟限价单，后续报价满足限价才模拟成交。断流或关闭窗口会停止。" } }
+      }
+    },
+    "plan.authorize" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm this simulated rule" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认本次模拟条件单" } }
+      }
+    },
+    "plan.auto" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Auto-submit and fill in simulation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动模拟委托与成交" } }
+      }
+    },
+    "plan.budget" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Plan budget (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计划金额上限（元）" } }
+      }
+    },
+    "plan.busy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop monitoring and resolve open orders first." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先停止条件单并处理未成交委托。" } }
+      }
+    },
+    "plan.cashError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Insufficient budget, free cash or sellable shares." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预留资金、预算或可卖数量不足。" } }
+      }
+    },
+    "plan.coverage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Uses same-day snapshots and fresh market ticks. Add the symbol to holdings or watchlist. Plans also need daily reviews." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅使用当日快照和盘中有效报价。请先将标的加入持仓或自选，计划还需开启日线复盘。" } }
+      }
+    },
+    "plan.demoEvidence" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Synthetic daily bars. Reassess if the close falls back to the breakout level." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "演示使用合成日线，若收盘回落至原突破位需重新评估。" } }
+      }
+    },
+    "plan.events" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Session events" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次操作记录" } }
+      }
+    },
+    "plan.evidenceError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No current verified daily setup, or evidence conflicts. Use 600000 in the demo." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺少最新已核实的日线信号，或证据存在分歧。示例计划使用 600000。" } }
+      }
+    },
+    "plan.expired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Data or plan changed. Review again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "行情或计划已变化，请重新核对。" } }
+      }
+    },
+    "plan.generate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Draft for review" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "生成待确认计划" } }
+      }
+    },
+    "plan.generated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Simulation plan ready" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已生成模拟计划" } }
+      }
+    },
+    "plan.limitError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check order size, cumulative limits and input values." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请检查单笔上限、累计额度和输入金额。" } }
+      }
+    },
+    "plan.limitsHint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Turnover counts fills and outstanding orders. Cancellation releases the remainder. A weight cap below 100% requires fresh marks for all holdings and pending buys." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "累计额度包括已成交和未成交部分，撤单释放剩余额度。单股上限低于 100% 时，所有持仓和待买入标的都需有效报价。" } }
+      }
+    },
+    "plan.localAI" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local AI evidence" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机 AI 证据" } }
+      }
+    },
+    "plan.localRules" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local rules" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本机规则" } }
+      }
+    },
+    "plan.lower" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Lower trigger (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "低价触发（元）" } }
+      }
+    },
+    "plan.manual" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Orders" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手动委托" } }
+      }
+    },
+    "plan.mark" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mark" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "参考价" } }
+      }
+    },
+    "plan.matched" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Auto-filled in simulation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动模拟成交" } }
+      }
+    },
+    "plan.notify" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review on trigger" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "触发后人工确认" } }
+      }
+    },
+    "plan.quoteError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No valid same-day quote or snapshot. Action stopped." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺少当日有效行情或快照，已暂停操作。" } }
+      }
+    },
+    "plan.remoteAI" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote Agent evidence" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端 Agent 证据" } }
+      }
+    },
+    "plan.reserve" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cash reserve (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预留资金（元）" } }
+      }
+    },
+    "plan.risk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Limits and log" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "风控与记录" } }
+      }
+    },
+    "plan.riskError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Drawdown reached its watch level. No buy plan drafted." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "回撤已达关注线，未生成买入计划。" } }
+      }
+    },
+    "plan.rules" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Conditions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "条件单" } }
+      }
+    },
+    "plan.single" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Per order (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "单笔上限（元）" } }
+      }
+    },
+    "plan.stop" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop now" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "立即停止" } }
+      }
+    },
+    "plan.stopLoss" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop loss (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "止损触发价（元）" } }
+      }
+    },
+    "plan.stopped" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Monitoring stopped. Open automatic order cancelled." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已停止监控，自动余单已撤销" } }
+      }
+    },
+    "plan.takeProfit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Take profit (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "止盈触发价（元）" } }
+      }
+    },
+    "plan.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Agent plan" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Agent 计划" } }
+      }
+    },
+    "plan.triggerError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Set the lower trigger below and the upper trigger above the current price." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "低价条件须低于现价，高价条件须高于现价。" } }
+      }
+    },
+    "plan.triggered" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Triggered. Review simulated order." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "条件已触发，请核对模拟委托" } }
+      }
+    },
+    "plan.turnover" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Session cap (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次累计上限（元）" } }
+      }
+    },
+    "plan.upper" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Upper trigger (CNY)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "高价触发（元）" } }
+      }
+    },
+    "plan.used" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Committed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已用额度" } }
+      }
+    },
+    "plan.weight" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Maximum position weight" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "单股仓位上限" } }
+      }
+    },
+    "plan.weightError" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Projected position exceeds the weight limit." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预计单股仓位超过限制。" } }
+      }
+    },
+    "plan.working" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Automatic limit order pending" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动限价单待成交" } }
+      }
+    },
     "paper.title" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "A-share order simulator" } },
