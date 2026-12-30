@@ -175,6 +175,18 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "买卖方向" } }
       }
     },
+    "paper.choose" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a code or select a position" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输入代码或选择持仓，查看可卖数量" } }
+      }
+    },
+    "paper.unlisted" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No matching position in this simulation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本次模拟中没有匹配的持仓" } }
+      }
+    },
     "paper.position" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Held %ld  \u00b7  Sellable %ld" } },

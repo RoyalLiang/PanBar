@@ -23,6 +23,10 @@ struct BrokerPracticeSheet: View {
     init(initial: BrokerSimulation? = nil) {
         _broker = State(initialValue: initial?.broker ?? .eastmoney)
         _session = State(initialValue: initial)
+        if let order = initial?.orders.first {
+            _entry = State(initialValue: Entry(code: order.code, price: NSDecimalNumber(decimal: order.price).stringValue,
+                                             shares: String(order.shares), side: order.side))
+        }
     }
 
     var body: some View {
@@ -47,7 +51,7 @@ struct BrokerPracticeSheet: View {
                 Text(verbatim: problem).foregroundColor(.red).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .padding(PaneMetrics.inset).frame(width: 640, height: 590).panBarControls()
+        .padding(PaneMetrics.inset).frame(width: 640, height: session == nil ? 456 : 538).panBarControls()
         .interactiveDismissDisabled(busy)
         .onChange(of: refresher.privacyHidden) { hidden in if hidden { session = nil; dismiss() } }
         .onChange(of: entry) { _ in preview = nil; problem = nil }
@@ -111,7 +115,13 @@ struct BrokerPracticeSheet: View {
                 Text(L("trade.sell")).tag(BrokerSimulation.Side.sell)
             }.labelsHidden().pickerStyle(.segmented).frame(width: 160)
             Spacer()
-            Text(String(format: L("paper.position"), position.total, position.sellable)).monospacedDigit()
+            if entry.code.isEmpty {
+                Text(L("paper.choose")).foregroundColor(.secondary)
+            } else if book.positions[entry.code] == nil {
+                Text(L("paper.unlisted")).foregroundColor(.secondary)
+            } else {
+                Text(String(format: L("paper.position"), position.total, position.sellable)).monospacedDigit()
+            }
         }
         Text(L("paper.rules")).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
         if let preview {
